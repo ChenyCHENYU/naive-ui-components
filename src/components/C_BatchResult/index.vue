@@ -53,7 +53,7 @@
   </section>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="K extends string | number">
   import { h, computed } from 'vue'
   import { NButton, NSelect, NTag, NPagination } from 'naive-ui'
   import C_Table from '../C_Table/index.vue'
@@ -63,11 +63,11 @@
   import { useBatchResults } from './data'
 
   defineOptions({ name: 'C_BatchResult' })
-  const props = withDefaults(defineProps<BatchResultProps>(), {
+  const props = withDefaults(defineProps<BatchResultProps<K>>(), {
     pageSize: 20,
     showRetry: true,
   })
-  const emit = defineEmits<BatchResultEmits>()
+  const emit = defineEmits<BatchResultEmits<K>>()
   const {
     filter,
     page,
@@ -87,7 +87,7 @@
     skipped: 'default',
   } as const
   const columns = computed(() => {
-    const result: TableColumn<BatchOperationResult>[] = [
+    const result: TableColumn<BatchOperationResult<K>>[] = [
       { key: 'key', title: t('batch.id'), minWidth: 130 },
       {
         key: 'status',
@@ -118,7 +118,7 @@
     }
     return result
   })
-  const tableConfig = computed<TableConfig<BatchOperationResult>>(() => ({
+  const tableConfig = computed<TableConfig<BatchOperationResult<K>>>(() => ({
     locale: props.locale,
     density: 'compact',
     pagination: false,

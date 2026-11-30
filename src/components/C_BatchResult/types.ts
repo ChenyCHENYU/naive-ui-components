@@ -1,8 +1,8 @@
 import type { BatchOperationResult } from '../../core/batchPatch'
 import type { ComponentLocale } from '../../core/contracts'
 
-export interface BatchResultProps {
-  results: readonly BatchOperationResult[]
+export interface BatchResultProps<K extends string | number = string | number> {
+  results: readonly BatchOperationResult<K>[]
   title?: string
   pageSize?: number
   /** Hide the retry action when displaying a read-only result. */
@@ -10,6 +10,6 @@ export interface BatchResultProps {
   locale?: ComponentLocale
 }
 
-export interface BatchResultEmits {
-  retry: [keys: (string | number)[]]
+export interface BatchResultEmits<K extends string | number = string | number> {
+  retry: [keys: K[]]
 }

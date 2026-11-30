@@ -102,6 +102,24 @@ describe('公式编译与试算共用语法规则', () => {
 })
 
 describe('Cron 工作区不显示过期计划', () => {
+  test('外部回填的合法值可以替换当前非法原文', async () => {
+    const scope = effectScope()
+    const valid = '0 0 9 * * ?'
+    const props = reactive<CronProps>({ modelValue: valid })
+    const editor = scope.run(() => useCronEditor(props))!
+    try {
+      props.modelValue = 'invalid'
+      await nextTick()
+      expect(editor.draft.value).toBe('invalid')
+      expect(editor.validation.value.valid).toBe(false)
+      props.modelValue = valid
+      await nextTick()
+      expect(editor.draft.value).toBe(valid)
+      expect(editor.validation.value.valid).toBe(true)
+    } finally {
+      scope.stop()
+    }
+  })
   test('空指定值不扩大成每秒执行；不指定日期自动交给星期', () => {
     const parser = useCronParser()
     parser.cronValue.value.second.mode = 'specific'

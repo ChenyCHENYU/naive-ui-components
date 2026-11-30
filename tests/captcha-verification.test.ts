@@ -71,7 +71,7 @@ describe('captcha verification contract', () => {
       verifier: () => new Promise(() => undefined),
       signal: controller.signal,
     })
-    controller.abort()
+    controller.abort('timeout')
 
     try {
       await pending

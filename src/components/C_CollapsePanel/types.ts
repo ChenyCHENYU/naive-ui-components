@@ -23,6 +23,7 @@ export interface CollapsePanelProps {
   variant?: CollapsePanelVariant
   expandIconPosition?: ExpandIconPosition
   bordered?: boolean
+  /** 切换存储范围时重新初始化展开状态，受控的 activeKeys 始终优先。 */
   persistKey?: string
 }
 

@@ -136,6 +136,7 @@ bun run changeset       # Record changes and release level
 bun run version         # Update package version and CHANGELOG
 bun run verify          # Run all pre-publish checks
 bun run test:browser    # Run browser regressions against the distributable build
+bun run test:performance # Check organization charts, table interactions, and editing
 npm pack --dry-run      # Review the files npm will ship
 bun run release         # Publish pending Changesets releases
 ```

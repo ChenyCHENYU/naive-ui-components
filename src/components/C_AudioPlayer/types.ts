@@ -40,14 +40,14 @@ export interface AudioPlayerProps {
 }
 
 /** Default props */
-export const DEFAULT_AUDIO_PLAYER_PROPS: Partial<AudioPlayerProps> = {
+export const DEFAULT_AUDIO_PLAYER_PROPS = {
   initialIndex: 0,
   showPlaylist: true,
   showCover: true,
   autoplay: false,
   mode: 'list',
   theme: 'default',
-}
+} satisfies Omit<AudioPlayerProps, 'tracks'>
 
 /** Keep an external initial index inside the current playlist. */
 export function normalizeTrackIndex(index: number, count: number): number {

@@ -103,9 +103,9 @@ export interface CronProps extends CronConfig {
 export interface CronExpose {
   /** 获取当前表达式 */
   getValue: () => string
-  /** 设置表达式 */
-  setValue: (expression: string) => void
-  /** 重置为默认 */
+  /** 保存输入原文，返回该表达式是否通过校验。 */
+  setValue: (expression: string) => boolean
+  /** 重置为组件挂载时的表达式。 */
   reset: () => void
   /** 校验当前表达式 */
   validate: () => CronValidation

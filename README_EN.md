@@ -16,6 +16,7 @@
     <a href="#quick-start">Quick start</a> ·
     <a href="#capability-map">Capabilities</a> ·
     <a href="#integration-recipes">Integration recipes</a> ·
+    <a href="#imports-and-styles">Imports</a> ·
     <a href="./docs/components.en.md">Component catalog</a> ·
     <a href="https://www.tzagileteam.com/robot/components/preface">Online docs</a> ·
     <a href="https://robotadmin.cn">Live demo</a> ·
@@ -27,7 +28,7 @@
 
 **Naive UI Components** is a Vue 3 library extracted from [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) and published independently as `@robot-admin/naive-ui-components`. It provides typed configuration for forms, tables, entity pickers, and workspaces. The host application owns endpoints, permissions, and task execution.
 
-The current repository version is **0.41.1**. See the [changelog](./CHANGELOG.md) for release details.
+The current repository version is **0.41.2**. See the [changelog](./CHANGELOG.md) for release and upgrade details.
 
 ## Quick start
 
@@ -50,7 +51,7 @@ The package root, `C_Breadcrumb`, and `C_TagsView` require `vue-router@^4.6.4` o
     C_Form,
     defineFormOptions,
   } from '@robot-admin/naive-ui-components/C_Form'
-  import '@robot-admin/naive-ui-components/C_Form/style.css'
+  import '@robot-admin/naive-ui-components/C_Form/base.css'
 
   const draft = ref({ name: '' })
   const fields = defineFormOptions<typeof draft.value>([
@@ -68,9 +69,41 @@ The package root, `C_Breadcrumb`, and `C_TagsView` require `vue-router@^4.6.4` o
 
 Pass a save handler to `config.onSubmit`. Use `useCForm()` when code outside the template needs to read, update, or validate the form. See [forms and tables](./docs/guides/usage.en.md#recommended-c_form--c_table-setup) for full examples.
 
-### Use public props directly
+### Select materials from a table
 
-Pass simple props directly, as in `<C_Progress :percentage="62.5" />`. When you extract props into a configuration object, import its public type, such as `ProgressProps`, from the component subpath and check it with `satisfies`. See the [waterfall guide](./docs/guides/waterfall.md) for business fields inferred in slots.
+```vue
+<script setup lang="ts">
+  import { ref } from 'vue'
+  import {
+    C_DataPicker,
+    createLocalDataPickerSource,
+  } from '@robot-admin/naive-ui-components/C_DataPicker'
+  import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
+
+  const selected = ref<number[]>([])
+  const source = createLocalDataPickerSource({
+    rows: [{ id: 1, name: 'Hot-rolled coil' }],
+    rowKey: 'id',
+    value: row => row.id,
+    label: row => row.name,
+  })
+  const columns = [{ key: 'name', title: 'Material' }]
+</script>
+
+<template>
+  <C_DataPicker
+    v-model="selected"
+    :source="source"
+    :columns="columns"
+    title="Select materials"
+    multiple
+  />
+</template>
+```
+
+`source.value` determines the selected value type. With `multiple`, the component writes an array. Single selection writes a value or `null`. The guide covers remote pagination, label resolution, and form field mapping. [Entity picker guide](./docs/guides/data-picker.md)
+
+`C_BatchResult` infers the retry keys from the result rows. `C_SectionNav` infers the `select` event key from the navigation items. Import public types from component subpaths when sharing configuration across pages. [Batch results](./docs/guides/batch-results.md) · [Section navigation](./docs/guides/data-workflows.md#多区域校验和导航)
 
 ## Capability map
 
@@ -110,6 +143,8 @@ Provide a reactive `persistPrefix` via `TABLE_GLOBAL_CONFIG_KEY`, then give each
 
 Use full styles for built-in rich-text fields. Ordinary forms and tables can use `C_Form/base.css` and `C_Table/base.css`, or `importStyle: 'base'` with the resolver. See [import strategies](./docs/guides/usage.en.md#import-strategies) for configuration examples.
 
+`C_Table` loads its column settings panel the first time it opens. `C_DataPicker` loads its candidate table when the picker opens. `check:consumer-size` measures the initial bundle and the JavaScript loaded when opening the picker separately. [Runtime performance guide](./docs/guides/runtime-performance.md)
+
 ## Documentation
 
 | Document                                                                                                                                  | Coverage                                                               |
@@ -127,9 +162,13 @@ Use Node.js 20.19+ and the Bun version pinned in the repository's `packageManage
 ```bash
 bun install --frozen-lockfile
 bun run verify
+bun run test:browser
+bun run test:performance
 ```
 
-`verify` runs static checks, unit and component tests, packaged-consumer checks, and bundle budget checks. For interactive demos, run `bun run build` followed by `bun run dev:search-workflows` and open the [local scene gallery](http://127.0.0.1:4188/scenes.html). Run `bun run test:browser` after `verify` to check browser interactions.
+`verify` runs type checks, unit and component tests, packaged-consumer checks, and bundle budget checks. Run the Chromium, Firefox, and WebKit regressions against the resulting build, followed by the Chromium performance cases for multiple tables, editable fields, and organization charts. Before your first browser run, execute `bun run playwright install chromium firefox webkit`. [Verification and releases](./docs/engineering.en.md#publishing)
+
+For interactive demos, run `bun run build` and then `bun run dev:search-workflows`. [Local scene gallery](http://127.0.0.1:4188/scenes.html)
 
 ## Robot ecosystem
 

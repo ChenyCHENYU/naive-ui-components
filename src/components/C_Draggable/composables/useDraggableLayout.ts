@@ -112,12 +112,12 @@ export function useDraggableLayout<T extends object = DraggableItem>(
 
   const getItemTitle = (item: T): string => {
     if (props.itemTitle) return props.itemTitle(item)
+    const id = readItemField(item, 'id')
     return String(
       readItemField(item, 'title') ||
         readItemField(item, 'name') ||
         readItemField(item, 'label') ||
-        String(readItemField(item, 'id')) ||
-        '未命名项目'
+        (id == null || id === '' ? '未命名项目' : id)
     )
   }
 
@@ -175,11 +175,12 @@ export function useDraggableLayout<T extends object = DraggableItem>(
     if (item && validIndex(oldIndex)) emit('item-remove', item, oldIndex)
   }
 
+  // 兼容旧版手动接线。列表的 v-model 是变更的唯一入口。
   const handleUpdate = () => {}
 
   const addItem = (item: T, index?: number): void => {
     const list = [...internalList.value]
-    if (typeof index === 'number' && index >= 0 && index <= list.length) {
+    if (validIndex(index) && index <= list.length) {
       list.splice(index, 0, item)
     } else {
       list.push(item)
@@ -188,7 +189,7 @@ export function useDraggableLayout<T extends object = DraggableItem>(
   }
 
   const removeItem = (index: number): T | null => {
-    if (index >= 0 && index < internalList.value.length) {
+    if (validIndex(index) && index < internalList.value.length) {
       const list = [...internalList.value]
       const [removed] = list.splice(index, 1)
       internalList.value = list
@@ -200,9 +201,9 @@ export function useDraggableLayout<T extends object = DraggableItem>(
   const moveItem = (fromIndex: number, toIndex: number): boolean => {
     const list = internalList.value
     if (
-      fromIndex >= 0 &&
+      validIndex(fromIndex) &&
       fromIndex < list.length &&
-      toIndex >= 0 &&
+      validIndex(toIndex) &&
       toIndex < list.length &&
       fromIndex !== toIndex
     ) {

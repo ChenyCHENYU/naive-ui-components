@@ -10,7 +10,7 @@
   <div class="c-form-default">
     <template
       v-for="(item, index) in formItems"
-      :key="item.key ?? index"
+      :key="fieldNodeKey(item, `default-item-${index}`)"
     >
       <component :is="item" />
     </template>
@@ -18,15 +18,14 @@
 </template>
 
 <script setup lang="ts">
-  import { type VNode } from 'vue'
+  import type { VNode } from 'vue'
+  import { fieldNodeKey } from '../fieldNode'
 
-  interface Props {
+  defineProps<{
     formItems: VNode[]
-    layoutConfig?: any
-    options?: any[]
-  }
-
-  defineProps<Props>()
+    layoutConfig?: unknown
+    options?: readonly unknown[]
+  }>()
 </script>
 
 <style scoped>

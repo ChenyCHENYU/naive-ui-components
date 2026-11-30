@@ -53,23 +53,11 @@
 
   defineOptions({ name: 'C_Editor' })
 
-  interface EditorInstance {
-    getHtml(): string
-    setHtml(html: string): void
-    disable(): void
-    enable(): void
-    destroy(): void
-    isDestroyed: boolean
-  }
-
-  import type { EditorProps } from './types'
-
-  interface Emits {
-    (e: 'update:modelValue', value: string): void
-    (e: 'editor-mounted', editor: EditorInstance): void
-    (e: 'editor-change', html: string): void
-    (e: 'error', error: Error): void
-  }
+  import type {
+    EditorProps,
+    EditorEmits,
+    RichTextEditorInstance as EditorInstance,
+  } from './types'
 
   const props = withDefaults(defineProps<EditorProps>(), {
     modelValue: '',
@@ -79,7 +67,7 @@
     height: 240,
   })
 
-  const emit = defineEmits<Emits>()
+  const emit = defineEmits<EditorEmits>()
   const defaultEditorId = `editor-${useId()}`
   let disposed = false
   let creationVersion = 0

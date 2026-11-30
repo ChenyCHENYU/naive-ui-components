@@ -18,6 +18,7 @@ export interface RecurrenceRule {
 }
 
 export interface RecurrenceEditorProps {
+  /** Editable draft. A selected cutoff date can remain empty until the user picks it. */
   modelValue: RecurrenceRule | null
   disabled?: boolean
   density?: ComponentDensity

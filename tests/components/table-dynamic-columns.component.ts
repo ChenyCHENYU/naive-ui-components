@@ -167,6 +167,7 @@ test('drawer edits survive fresh definitions and reset to the latest server defa
     await wrapper
       .get('.column-settings-btn[aria-label="mdi:cog"]')
       .trigger('click')
+    await vi.dynamicImportSettled()
     await flushPromises()
     const settings = wrapper.getComponent({ name: 'ColumnSettings' })
     settings.vm.$emit('change', [

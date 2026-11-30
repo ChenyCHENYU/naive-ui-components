@@ -164,6 +164,7 @@ export function useTagsView(options: UseTagsViewOptions = {}) {
     return null
   }
 
+  // 相对关闭保留首项和固定项。全部关闭只保留显式固定的标签。
   const removeOtherTags = (index: number) => {
     tagsViewList.value = tagsViewList.value.filter(
       (tag, position) => position === 0 || tag.meta?.affix || position === index

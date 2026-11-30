@@ -91,7 +91,9 @@ const totalSize = files.reduce(
 // 为物理产物留 22 KiB，审批入口单独约束首屏 JS 和 CSS，其他入口预算不变。
 // 后台任务面板、主题桥接和编辑会话保护的双格式产物实测超出旧上限 31,244 B，补 32 KiB。
 // 导出范围、页签查询和关联回填的双格式产物实测超出旧上限 17,116 B，补 18 KiB。
-const totalLimit = 5 * 1024 * 1024 + 232 * 1024
+// 状态边界修复、类型声明和列设置懒加载使双格式产物超出旧上限约 7 KiB，留 8 KiB。
+// CSS 闭包和各组件的 gzip 入口限额沿用原值。
+const totalLimit = 5 * 1024 * 1024 + 240 * 1024
 if (totalSize - sheetJsSize > totalLimit) {
   failures.push(
     `dist excluding reviewed SheetJS: ${totalSize - sheetJsSize} bytes > ${totalLimit} bytes`

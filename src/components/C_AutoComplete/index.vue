@@ -80,8 +80,12 @@
   setup
   lang="ts"
   generic="
-    R extends object = AutoCompleteOptionItem,
-    F extends object = Record<string, unknown>
+    R extends object = never,
+    F extends object = Record<string, unknown>,
+    S extends string | AutoCompleteOptionItem = Extract<
+      R,
+      AutoCompleteOptionItem
+    >
   "
 >
   import { computed, ref, useSlots, useTemplateRef, watch } from 'vue'
@@ -94,12 +98,21 @@
   import type { AutoCompleteOptionItem, AutoCompleteProps } from './types'
 
   defineOptions({ name: 'C_AutoComplete', inheritAttrs: false })
-  const props = withDefaults(defineProps<AutoCompleteProps<R, F>>(), {
+  // 文本建议只有 value/label；纯对象和远程建议仍把原行类型交给使用方。
+  type SuggestionRow = R | (S extends string ? AutoCompleteOptionItem : S)
+  type SuggestionsProps = Omit<
+    AutoCompleteProps<R, F>,
+    'options' | 'renderLabel'
+  > & {
+    options?: readonly S[]
+    renderLabel?: (row: NoInfer<SuggestionRow>) => import('vue').VNodeChild
+  }
+  const props = withDefaults(defineProps<SuggestionsProps>(), {
     filterable: true,
   })
   const emit = defineEmits<{
     'update:modelValue': [value: string]
-    select: [row: R]
+    select: [row: SuggestionRow]
   }>()
   const slots = useSlots()
   const forwardedSlots = computed(() =>
@@ -130,13 +143,13 @@
         ? {
             value: option,
             label: option,
-            row: { value: option, label: option },
+            row: { value: option, label: option } as SuggestionRow,
             disabled: false,
           }
         : {
             value: option.value,
             label: option.label ?? option.value,
-            row: option,
+            row: option as SuggestionRow,
             disabled: Boolean(option.disabled),
           }
     )
@@ -185,7 +198,7 @@
         ? entriesByValue.value.get(option.value)
         : undefined
     return entry && props.renderLabel
-      ? props.renderLabel(entry.row as R)
+      ? props.renderLabel(entry.row)
       : (entry?.label ?? '')
   }
   let selectionText: string | undefined
@@ -205,7 +218,7 @@
     if (!entry || entry.disabled) return
     selectionText = entry.text
     remote.close()
-    emit('select', entry.row as R)
+    emit('select', entry.row)
   }
   function focus() {
     if (blocked.value) return

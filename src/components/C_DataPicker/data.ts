@@ -18,8 +18,13 @@ import type {
   DataPickerRequest,
   DataPickerValue,
 } from './types'
-import { getPickerRowKey, getPickerValue, validatePickerPage } from './source'
-export { isPickerValue } from './source'
+import {
+  getPickerRowKey,
+  getPickerValue,
+  isPickerValue,
+  validatePickerPage,
+} from './source'
+export { isPickerValue }
 import { usePickerHistory } from './usePickerHistory'
 import { usePickerResolver } from './usePickerResolver'
 import { usePickerBatchPaste } from './usePickerBatchPaste'
@@ -31,8 +36,9 @@ const NATIVE_PAGE_LIMIT = 30
 function normalizeValues(
   value: DataPickerProps<object>['modelValue']
 ): DataPickerValue[] {
-  if (value == null) return []
-  return [...new Set(Array.isArray(value) ? value : [value as DataPickerValue])]
+  // 外部模型和候选行使用同一身份校验，避免非有限值进入回显查询。
+  const values = Array.isArray(value) ? value : [value]
+  return [...new Set(values.filter(isPickerValue))]
 }
 
 /** 只复用 C_Table 的公开选择 API，不依赖内部行索引或 DOM。 */

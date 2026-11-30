@@ -199,30 +199,15 @@
   const themeStyle = useComponentTheme()
 
   const props = withDefaults(
-    defineProps<{
-      tracks: AudioPlayerProps['tracks']
-      initialIndex?: number
-      showPlaylist?: boolean
-      showCover?: boolean
-      autoplay?: boolean
-      mode?: AudioPlayerProps['mode']
-      theme?: AudioPlayerProps['theme']
-    }>(),
-    {
-      initialIndex: DEFAULT_AUDIO_PLAYER_PROPS.initialIndex,
-      showPlaylist: DEFAULT_AUDIO_PLAYER_PROPS.showPlaylist,
-      showCover: true,
-      autoplay: DEFAULT_AUDIO_PLAYER_PROPS.autoplay,
-      mode: DEFAULT_AUDIO_PLAYER_PROPS.mode,
-      theme: DEFAULT_AUDIO_PLAYER_PROPS.theme,
-    }
+    defineProps<AudioPlayerProps>(),
+    DEFAULT_AUDIO_PLAYER_PROPS
   )
 
   const emit = defineEmits<{
     play: [index: number]
     pause: []
     ended: [index: number]
-    modeChange: [mode: string]
+    modeChange: [mode: NonNullable<AudioPlayerProps['mode']>]
     error: [error: unknown]
   }>()
 

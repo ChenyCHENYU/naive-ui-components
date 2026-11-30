@@ -54,6 +54,28 @@ const open = async (wrapper: ReturnType<typeof mount>) => {
   await flushPromises()
 }
 
+test('model readback omits nonfinite values and preserves zero', async () => {
+  const adapter = source()
+  const wrapper = mount(C_DataPicker<Entity, Filters>, {
+    props: {
+      source: adapter,
+      columns,
+      multiple: true,
+      modelValue: [NaN, 0, Infinity, 0],
+    },
+  })
+  try {
+    await flushPromises()
+    expect(adapter.resolve).toHaveBeenCalledExactlyOnceWith(
+      [0],
+      expect.any(AbortSignal)
+    )
+    expect(wrapper.text()).toContain('零')
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test.each([true, false])(
   'query submissions preserve only the owned navigation field (navigation=%s)',
   async navigated => {

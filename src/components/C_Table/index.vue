@@ -87,7 +87,7 @@
           :title="t('table.settings')"
           clickable
           class="column-settings-btn"
-          @click="showSettingsPanel = true"
+          @click="openColumnSettings"
         />
       </div>
     </div>
@@ -289,24 +289,15 @@
     />
 
     <!-- 列设置抽屉 -->
-    <NDrawer
+    <ColumnSettingsDrawer
+      v-if="settingsOpened"
       v-model:show="showSettingsPanel"
-      width="min(420px, calc(100vw - 24px))"
-      placement="right"
-      :mask-closable="true"
-    >
-      <NDrawerContent
-        :title="t('table.columnSettings')"
-        :style="componentTheme"
-        closable
-      >
-        <ColumnSettings
-          :columns="reactiveColumns"
-          @change="onColumnSettingsChange"
-          @reset="resetColumnSettings"
-        />
-      </NDrawerContent>
-    </NDrawer>
+      :title="t('table.columnSettings')"
+      :theme="componentTheme"
+      :columns="reactiveColumns"
+      @change="onColumnSettingsChange"
+      @reset="resetColumnSettings"
+    />
   </div>
 </template>
 
@@ -340,8 +331,6 @@
     NModal,
     NSpace,
     NButton,
-    NDrawer,
-    NDrawerContent,
   } from 'naive-ui'
   import type {
     TableColumn,
@@ -356,7 +345,10 @@
     createEditModeChecker,
     type TableConfig,
   } from './composables/useTableConfig'
-  import { useTableManager } from './composables/useTableManager'
+  import {
+    useTableManager,
+    type InternalTableEvent,
+  } from './composables/useTableManager'
   import { useTableViewport } from './composables/useTableViewport'
   import { useTableActions } from './composables/useTableActions'
   import { useTableColumns } from './composables/useTableColumns'
@@ -376,7 +368,6 @@
   } from './composables/useTableExport'
   import type { TableExportScope } from './exportTypes'
   import { generateFormOptions, generateFormRenderers } from './data'
-  import ColumnSettings from './components/ColumnSettings/index.vue'
   import C_Icon from '../C_Icon/index.vue'
   import C_ActionBar from '../C_ActionBar/index.vue'
   import { useActionTask } from '../../composables/useActionTask'
@@ -409,6 +400,9 @@
   const ExportMenu = defineAsyncComponent(
     () => import('./components/ExportMenu.vue')
   )
+  const ColumnSettingsDrawer = defineAsyncComponent(
+    () => import('./components/ColumnSettings/ColumnSettingsDrawer.vue')
+  )
 
   /* ================= Props（极简 API） ================= */
 
@@ -422,9 +416,6 @@
   const publicEmit = defineEmits<TableEmits<T, C>>()
 
   // 内部状态引擎使用规范化记录；公开事件始终保留 props 推导的业务模型。
-  type InternalTableEvent = {
-    [K in keyof TableEmits]: [event: K, ...args: TableEmits[K]]
-  }[keyof TableEmits]
   const emit = publicEmit as unknown as (...event: InternalTableEvent) => void
   const tableRef = ref<DataTableInst | null>(null)
   const tableWrapperRef = ref<HTMLElement>()
@@ -1313,6 +1304,13 @@
   }
 
   /* ================= 列设置 ================= */
+
+  // 首次打开才加载抽屉，随后由 Drawer 接管显隐和离场动画。
+  const settingsOpened = ref(false)
+  function openColumnSettings() {
+    settingsOpened.value = true
+    showSettingsPanel.value = true
+  }
 
   const nativeResizedWidths = new Map<DataTableRowKey, number>()
   const renewNativeTable = () => {

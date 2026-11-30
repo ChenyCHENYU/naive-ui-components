@@ -79,7 +79,12 @@
 <script
   setup
   lang="ts"
-  generic="T extends object, TFilters extends object = Record<string, unknown>"
+  generic="
+    T extends object,
+    TFilters extends object = Record<string, unknown>,
+    M extends boolean = boolean,
+    V extends DataPickerValue = DataPickerValue
+  "
 >
   import {
     computed,
@@ -102,16 +107,25 @@
     DataPickerProps,
     DataPickerEmits,
     DataPickerSelectionContext,
+    DataPickerValue,
   } from './types'
   import { useDataPicker } from './data'
   import PickerPanel from './PickerPanel.vue'
   defineOptions({ name: 'C_DataPicker' })
-  const props = withDefaults(defineProps<DataPickerProps<T, TFilters>>(), {
-    pageSize: 20,
-    showTrigger: true,
-    showActions: true,
-  })
-  const emit = defineEmits<DataPickerEmits<T>>()
+  const props = withDefaults(
+    defineProps<DataPickerProps<T, TFilters, M, V>>(),
+    {
+      pageSize: 20,
+      showTrigger: true,
+      showActions: true,
+    }
+  )
+  const emit = defineEmits<DataPickerEmits<T, M, V>>()
+  // 内核按 multiple 生成值，并在来源边界校验编码；公开事件保留这两个类型。
+  const emitToHost = emit as <E extends keyof DataPickerEmits<T>>(
+    event: E,
+    ...args: DataPickerEmits<T>[E]
+  ) => void
   const slots = defineSlots<{
     selected?(props: DataPickerSelectionContext<T>): unknown
     trigger?(props: {
@@ -155,7 +169,7 @@
   const { t } = useComponentLocale(() => props.locale)
   const state = useDataPicker(
     props,
-    emit,
+    emitToHost,
     tableRef,
     () => resolvedDensity.value,
     () => popover.value && !fullModal.value

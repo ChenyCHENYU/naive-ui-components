@@ -168,16 +168,24 @@
   watch(
     () => [
       props.scope,
+      props.history?.scope,
       props.source,
       props.source.request,
       props.source.resolve,
+      props.source.resolveCodes,
+      props.source.rowKey,
+      props.source.value,
+    ],
+    // 通用选择器统一失效数据会话；人员视图只在内嵌模式恢复操作入口。
+    openInline,
+    { flush: 'post' }
+  )
+  watch(
+    () => [
       props.organization?.searchSource?.scope,
       props.organization?.searchSource?.request,
     ],
-    () => {
-      picker.value?.reset()
-      openInline()
-    }
+    reset
   )
   let filterBaseline = cloneData([props.initialValues, props.fixedFilters])
   watch(

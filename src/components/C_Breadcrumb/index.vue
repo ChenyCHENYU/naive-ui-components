@@ -322,9 +322,17 @@
   }
   const closePanel = (restoreFocus = false): void => {
     openKey.value = null
-    if (restoreFocus)
+    const trigger = triggerElement
+    if (restoreFocus && trigger)
       void nextTick(() => {
-        if (!disposed && triggerElement?.isConnected) triggerElement.focus()
+        // 选择后可能立即打开另一处面包屑，不抢新面板的焦点。
+        if (
+          !disposed &&
+          openKey.value === null &&
+          triggerElement === trigger &&
+          trigger.isConnected
+        )
+          trigger.focus()
       })
   }
   /** 键盘焦点离开浮层时关闭，保留用户的新焦点位置。 */

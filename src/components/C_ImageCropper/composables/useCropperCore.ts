@@ -1,7 +1,7 @@
-import { getCurrentScope, onScopeDispose, ref, type Ref } from 'vue'
+import { getCurrentScope, onScopeDispose, shallowRef, type Ref } from 'vue'
 import type { CropOutputFormat, CropResult } from '../types'
 
-interface CropperInstance {
+export interface CropperInstance {
   rotateLeft: () => void
   rotateRight: () => void
   changeScale: (step: number) => void
@@ -20,15 +20,17 @@ const EXPORT_TIMEOUT_MS = 15_000
 
 /** Manage the vue-cropper instance and serialize a single crop snapshot. */
 export function useCropperCore(options: UseCropperCoreOptions = {}) {
-  const cropperRef = ref<CropperInstance | null>(null)
+  const cropperRef = shallowRef<CropperInstance | null>(null)
   const pendingExports = new Set<(error: Error) => void>()
   let disposed = false
+  function cancelExports(reason = 'Image changed during crop export') {
+    const error = new Error(reason)
+    for (const cancel of pendingExports) cancel(error)
+  }
   if (getCurrentScope())
     onScopeDispose(() => {
       disposed = true
-      for (const cancel of pendingExports)
-        cancel(new Error('Image cropper was disposed'))
-      pendingExports.clear()
+      cancelExports('Image cropper was disposed')
     })
 
   function rotateLeft() {
@@ -153,5 +155,6 @@ export function useCropperCore(options: UseCropperCoreOptions = {}) {
     zoom,
     reset,
     getCropResult,
+    cancelExports,
   }
 }

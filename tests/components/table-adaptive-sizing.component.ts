@@ -199,6 +199,7 @@ test('zero-effect resize leaves automatic columns adaptive and reset returns a m
   await flushPromises()
   expect(widths(wrapper)[1]).toBe(100)
   await wrapper.get('.column-settings-btn').trigger('click')
+  await vi.dynamicImportSettled()
   await flushPromises()
   wrapper.getComponent({ name: 'ColumnSettings' }).vm.$emit('reset')
   await flushPromises()

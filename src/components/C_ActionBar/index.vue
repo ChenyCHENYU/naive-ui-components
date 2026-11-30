@@ -95,6 +95,7 @@
     defineAsyncComponent,
     defineComponent,
     ref,
+    type DirectiveArguments,
     type PropType,
   } from 'vue'
   import { NButton, NTooltip, NDropdown, NDivider } from 'naive-ui'
@@ -206,6 +207,14 @@
       (action.autoLoading !== false && actionTasks.isRunning(taskKey))
     )
 
+  // 按钮、更多菜单和实际执行入口使用同一组可执行条件。
+  const canRunAction = (action: ActionItem, taskKey: string) =>
+    !isActionDisabled(action, taskKey) && !isActionLoading(action, taskKey)
+
+  const canRunItem = (item: ActionDropdownItem) =>
+    resolveActionState(item.disabled) !== true &&
+    resolveActionState(item.show) !== false
+
   const handleActionClick = async ({ action, taskKey }: ActionEntry) => {
     if (action.dropdown && action.dropdown.length > 0) return
     try {
@@ -215,9 +224,7 @@
           emit('action-click', action)
           await action.onClick?.()
         },
-        () =>
-          !isActionDisabled(action, taskKey) &&
-          !isActionLoading(action, taskKey)
+        () => canRunAction(action, taskKey)
       )
     } catch (error) {
       emit('action-error', error, action)
@@ -236,11 +243,7 @@
           emit('dropdown-click', item, action)
           await item.onClick?.()
         },
-        () =>
-          !isActionDisabled(action, taskKey) &&
-          !isActionLoading(action, taskKey) &&
-          resolveActionState(item.disabled) !== true &&
-          resolveActionState(item.show) !== false
+        () => canRunAction(action, taskKey) && canRunItem(item)
       )
     } catch (error) {
       emit('action-error', error, action, item)
@@ -253,8 +256,7 @@
     return {
       label,
       icon,
-      disabled:
-        isActionDisabled(action, taskKey) || isActionLoading(action, taskKey),
+      disabled: !canRunAction(action, taskKey),
     }
   }
 
@@ -270,6 +272,7 @@
     emits: ['click', 'dropdown-select'],
     setup(props, { emit }) {
       const action = computed(() => props.action)
+      const canRun = () => canRunAction(action.value, props.taskKey)
       const resolvedAction = computed(() => resolveLabeledAction(action.value))
       const buttonSize = computed(
         () =>
@@ -300,23 +303,14 @@
               key: item.key,
               label: item.label,
               icon: icon ? () => renderActionIcon(icon, 14) : undefined,
-              disabled:
-                isActionDisabled(action.value, props.taskKey) ||
-                isActionLoading(action.value, props.taskKey) ||
-                resolveActionState(item.disabled),
+              disabled: !canRun() || resolveActionState(item.disabled),
             }
           })
       })
 
       const handleDropdownSelect = (key: string) => {
         const item = resolvedAction.value.dropdown?.find(d => d.key === key)
-        if (
-          item &&
-          !isActionDisabled(action.value, props.taskKey) &&
-          !isActionLoading(action.value, props.taskKey) &&
-          resolveActionState(item.disabled) !== true &&
-          resolveActionState(item.show) !== false
-        ) {
+        if (item && canRun() && canRunItem(item)) {
           emit('dropdown-select', item)
         }
       }
@@ -324,11 +318,7 @@
       const createButtonVNode = (onClick?: () => void) => {
         const { icon, buttonProps } = resolvedAction.value
         const notifyNativeClick = (event: MouseEvent) => {
-          if (
-            isActionDisabled(action.value, props.taskKey) ||
-            isActionLoading(action.value, props.taskKey)
-          )
-            return
+          if (!canRun()) return
           onClick?.()
           const listeners = buttonProps?.onClick
           if (Array.isArray(listeners))
@@ -354,9 +344,10 @@
           }
         )
 
-        return resolvedAction.value.directives &&
-          resolvedAction.value.directives.length > 0
-          ? withDirectives(button, resolvedAction.value.directives as any)
+        const { directives } = resolvedAction.value
+        // Vue 运行时接受省略的尾部参数，兼容边界无需复制指令数组。
+        return directives?.length
+          ? withDirectives(button, directives as DirectiveArguments)
           : button
       }
 
@@ -380,9 +371,7 @@
         return h(
           NDropdown,
           {
-            disabled:
-              isActionDisabled(action.value, props.taskKey) ||
-              isActionLoading(action.value, props.taskKey),
+            disabled: !canRun(),
             options: dropdownOptions.value,
             onSelect: handleDropdownSelect,
           },

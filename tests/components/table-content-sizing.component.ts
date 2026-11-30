@@ -219,6 +219,7 @@ test('reset cancels pending width storage and returns the native cache to measur
   resize(183, 183, target as Parameters<typeof resize>[2], () => 80)
   await flushPromises()
   await wrapper.get('.column-settings-btn').trigger('click')
+  await vi.dynamicImportSettled()
   await flushPromises()
   wrapper.getComponent({ name: 'ColumnSettings' }).vm.$emit('reset')
   await flushPromises()

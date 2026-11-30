@@ -316,6 +316,7 @@
   import { ref, computed, watch, watchEffect, type VNode } from 'vue'
   import { VueDraggable } from 'vue-draggable-plus'
   import type { FormOption } from '../../types'
+  import { fieldNodePath } from '../fieldNode'
 
   /* 接口定义 */
   interface CustomArea {
@@ -333,7 +334,7 @@
     controlSize?: 'small' | 'medium' | 'large'
     options?: FormOption[]
     formItems?: VNode[]
-    formData?: Record<string, any>
+    formData?: Record<string, unknown>
   }
 
   const props = withDefaults(defineProps<Props>(), {
@@ -344,7 +345,13 @@
 
   const emit = defineEmits<{
     'fields-change': [fields: FormOption[]]
-    'export-data': [data: any]
+    'export-data': [
+      data: {
+        layout: CustomArea[]
+        formData: Record<string, unknown>
+        timestamp: string
+      },
+    ]
   }>()
 
   /* 响应式状态 */
@@ -354,24 +361,24 @@
   const editingTitleId = ref<string | number>('')
 
   /* 计算属性 */
-  const allFormOptions = computed(() => {
+  const allFormOptions = computed<FormOption[]>(() => {
     if (props.options?.length > 0) {
       return props.options
     }
 
-    return (
-      props.formItems
-        ?.map((item: VNode) => {
-          const itemProps = item.props as any
-          return {
-            prop: itemProps?.path || '',
-            label: itemProps?.label || itemProps?.path || '',
-            type: 'input',
-            show: true,
-          } as FormOption
-        })
-        .filter(option => option.prop) || []
-    )
+    return props.formItems.flatMap(item => {
+      const path = fieldNodePath(item)
+      if (!path) return []
+      const label: unknown = item.props?.label
+      return [
+        {
+          prop: path,
+          label: typeof label === 'string' && label ? label : path,
+          type: 'input',
+          show: true,
+        },
+      ]
+    })
   })
 
   const totalFieldsCount = computed(() =>
@@ -397,10 +404,7 @@
 
   const getFormItemForField = (field: FormOption) => {
     return (
-      props.formItems?.find((item: VNode) => {
-        const itemProps = item.props as any
-        return itemProps?.path === field.prop
-      }) || null
+      props.formItems.find(item => fieldNodePath(item) === field.prop) ?? null
     )
   }
 

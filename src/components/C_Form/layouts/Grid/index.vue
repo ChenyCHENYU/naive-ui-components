@@ -88,6 +88,7 @@
   import type { GridLayoutConfig, FormOption } from '../../types'
   import C_Icon from '../../../C_Icon/index.vue'
   import { useGridWidth } from './useGridWidth'
+  import { fieldNodeKey } from '../fieldNode'
 
   /* ================= 类型定义 ================= */
 
@@ -210,8 +211,8 @@
   /**
    * 获取表单项key
    */
-  const getItemKey = (item: VNode, index: number): string =>
-    String(item.key) || (item.props as any)?.path || `grid-item-${index}`
+  const getItemKey = (item: VNode, index: number) =>
+    fieldNodeKey(item, `grid-item-${index}`)
 
   /**
    * 获取布局属性值

@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import C_Login from '../../src/components/C_Login/index.vue'
+import C_Captcha from '../../src/components/C_Captcha/index.vue'
 
 type Mode = 'password' | 'captcha' | 'register'
 const forms: { validate: ReturnType<typeof vi.fn> }[] = []
@@ -175,3 +176,39 @@ test.each(['password', 'captcha'] as const)(
     }
   }
 )
+
+test('changing login mode requires a fresh proof for the remounted password challenge', async () => {
+  const { wrapper, event } = await prepare('password')
+  try {
+    await wrapper.setProps({
+      features: { captchaVerify: true, qrcodeLogin: false },
+    })
+    const proof = {
+      token: 'proof-1',
+      timestamp: 1,
+      type: 'puzzle-captcha',
+      verifiedBy: 'server',
+    } as const
+    wrapper.getComponent(C_Captcha).vm.$emit('success', proof)
+    await flushPromises()
+    await wrapper.get('.c-login__submit-btn').trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted(event)?.[0]?.[0]).toMatchObject({
+      captchaToken: proof.token,
+      captchaTimestamp: proof.timestamp,
+      captchaType: proof.type,
+      captchaVerifiedBy: proof.verifiedBy,
+    })
+
+    await enterMode(wrapper, 'captcha')
+    await wrapper.get('.c-login__back-btn').trigger('click')
+    expect(
+      wrapper.get('.c-login__submit-btn').attributes('disabled')
+    ).toBeDefined()
+    await wrapper.get('.c-login__submit-btn').trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted(event)).toHaveLength(1)
+  } finally {
+    wrapper.unmount()
+  }
+})

@@ -159,7 +159,6 @@
   const { t } = useComponentLocale()
   const props = withDefaults(defineProps<TreeProps<T>>(), {
     mode: 'custom',
-    density: 'default',
     draggable: undefined,
     showLine: undefined,
     defaultExpandAll: undefined,

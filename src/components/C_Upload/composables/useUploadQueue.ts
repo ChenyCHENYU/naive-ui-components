@@ -7,6 +7,7 @@ import type {
   UploadFileItem,
   UploadRequestOptions,
 } from '../types'
+import { sendUploadRequest } from '../uploadRequest'
 
 interface UseUploadQueueOptions {
   scheduler?: UploadScheduler
@@ -81,7 +82,7 @@ export function useUploadQueue(options: UseUploadQueueOptions) {
       activeRequests.set(file.uid, { abort: () => undefined, settle })
       syncActiveCount()
       try {
-        const send = options.customRequest?.value ?? defaultRequest
+        const send = options.customRequest?.value ?? sendUploadRequest
         const request = options.scheduler
           ? options.scheduler(send, requestOptions)
           : send(requestOptions)
@@ -143,43 +144,4 @@ export function useUploadQueue(options: UseUploadQueueOptions) {
     abort,
     abortAll,
   }
-}
-
-function defaultRequest(options: UploadRequestOptions) {
-  const xhr = new XMLHttpRequest()
-  xhr.open('POST', options.action)
-
-  Object.entries(options.headers ?? {}).forEach(([key, value]) => {
-    xhr.setRequestHeader(key, value)
-  })
-
-  xhr.upload.addEventListener('progress', event => {
-    if (event.lengthComputable) {
-      options.onProgress?.(Math.round((event.loaded / event.total) * 100))
-    }
-  })
-
-  xhr.addEventListener('load', () => {
-    if (xhr.status >= 200 && xhr.status < 300) {
-      let response: unknown = xhr.responseText
-      try {
-        response = JSON.parse(xhr.responseText)
-      } catch {
-        // Non-JSON responses remain text.
-      }
-      options.onSuccess?.(response)
-    } else {
-      options.onError?.(new Error(`上传失败: HTTP ${xhr.status}`))
-    }
-  })
-  xhr.addEventListener('error', () => options.onError?.(new Error('网络错误')))
-
-  const formData = new FormData()
-  formData.append('file', options.file, options.filename)
-  Object.entries(options.data ?? {}).forEach(([key, value]) => {
-    formData.append(key, String(value))
-  })
-  xhr.send(formData)
-
-  return { abort: () => xhr.abort() }
 }

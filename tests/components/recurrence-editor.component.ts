@@ -4,6 +4,7 @@ import C_RecurrenceEditor from '../../src/components/C_RecurrenceEditor/index.vu
 import {
   formatRecurrenceRule,
   parseRecurrenceRule,
+  tryFormatRecurrenceRule,
 } from '../../src/components/C_RecurrenceEditor/rule'
 
 test('supported RFC 5545 recurrence rules are canonical and unsupported rules do not silently lose data', () => {
@@ -57,4 +58,25 @@ test('the controlled editor emits independent drafts and removes frequency-speci
     frequency: 'weekly',
     weekdays: ['MO', 'WE'],
   })
+})
+
+test('an unfinished cutoff date can be previewed without bypassing save validation', async () => {
+  const wrapper = mount(C_RecurrenceEditor, {
+    props: { modelValue: { frequency: 'weekly' } },
+  })
+  await wrapper.findAll('select').at(-1)?.setValue('until')
+  const draft = {
+    frequency: 'weekly',
+    end: { type: 'until', date: '' },
+  } as const
+  expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([draft])
+  expect(tryFormatRecurrenceRule(draft)).toBeNull()
+  expect(() => formatRecurrenceRule(draft)).toThrow(RangeError)
+  expect(tryFormatRecurrenceRule(null)).toBe('')
+
+  await wrapper.setProps({ modelValue: draft })
+  await wrapper.get('input[type="date"]').setValue('2028-02-29')
+  const complete = { ...draft, end: { ...draft.end, date: '2028-02-29' } }
+  expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([complete])
+  expect(tryFormatRecurrenceRule(complete)).toBe('FREQ=WEEKLY;UNTIL=20280229')
 })

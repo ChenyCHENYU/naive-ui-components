@@ -1,6 +1,7 @@
 /**
  * C_FilePreview 文件预览组件类型定义
  */
+import type { StyleValue } from 'vue'
 
 /** 支持的文件类型 */
 export type FilePreviewType = 'pdf' | 'word' | 'excel' | 'unknown'
@@ -30,7 +31,7 @@ export interface ExcelCell {
   colspan?: number
   merged?: boolean
   hidden?: boolean
-  style?: any
+  style?: StyleValue
 }
 
 /** Excel 行数据 */
@@ -49,7 +50,8 @@ export interface ExcelColumn {
 export interface ExcelSheet {
   name: string
   data: ExcelRow[]
-  merges: any[]
+  /** 工作簿的零基合并范围，保留起止坐标供分页使用。 */
+  merges: Array<{ s: { r: number; c: number }; e: { r: number; c: number } }>
   columns: ExcelColumn[]
   /** 按需展开工作表，避免首次预览创建整个工作簿的单元格对象。 */
   load?: () => { data: ExcelRow[]; columns: ExcelColumn[] }

@@ -455,6 +455,7 @@
 <script setup lang="ts">
   import {
     ref,
+    shallowRef,
     computed,
     provide,
     defineAsyncComponent,
@@ -473,6 +474,7 @@
     WorkflowEmits,
     WorkflowExpose,
     WorkflowSlots,
+    WorkflowViewport,
   } from './types'
   import { NODE_TYPE_OPTIONS } from './data'
   import { cloneData, isDataEqual } from '../../utils/data'
@@ -516,7 +518,7 @@
     color: 'var(--workflow-text)',
   }))
   const message = useComponentFeedback()
-  const vueFlowRef = ref()
+  const vueFlowRef = shallowRef<WorkflowViewport>()
   const addMenuRef = ref<HTMLElement>()
   const boundedMenuPosition = ref({ x: 0, y: 0 })
 
@@ -669,9 +671,8 @@
       emit('validate-error', errors)
       return
     }
-    const data = getCurrentWorkflowData()
-    emit('save', data)
-    message.success('工作流保存成功')
+    // 组件交付已校验的快照，持久化成功由执行保存的宿主确认。
+    emit('save', getCurrentWorkflowData())
   }
 
   const previewWorkflow = (): void => {

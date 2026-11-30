@@ -198,34 +198,37 @@ export function useChatScroll(options: ChatScrollOptions) {
   )
   const summary = () => {
     const messages = options.messages.value
-    return [
-      options.contactId.value,
-      messages.length,
-      messages[0]?.id,
-      messages[messages.length - 1]?.id,
-      messages[messages.length - 1]?.content,
-      options.loadingHistory.value,
-      options.virtual.value,
-    ] as const
+    const last = messages[messages.length - 1]
+    return {
+      contactId: options.contactId.value,
+      count: messages.length,
+      firstId: messages[0]?.id,
+      lastId: last?.id,
+      // Streaming replies can change the viewport without changing the message IDs.
+      lastContent: last?.content,
+      loadingHistory: options.loadingHistory.value,
+      virtual: options.virtual.value,
+    }
   }
   type Summary = ReturnType<typeof summary>
   const prepended = (next: Summary, previous: Summary) =>
-    next[1] > previous[1] &&
-    previous[1] > 0 &&
-    next[2] !== previous[2] &&
-    (next[3] === previous[3] ||
-      options.messages.value.some(message => message.id === previous[2]))
+    next.count > previous.count &&
+    previous.count > 0 &&
+    next.firstId !== previous.firstId &&
+    (next.lastId === previous.lastId ||
+      options.messages.value.some(message => message.id === previous.firstId))
   const replaced = (next: Summary, previous: Summary) =>
-    next[1] > 0 &&
-    previous[1] > 0 &&
-    next[2] !== previous[2] &&
-    next[3] !== previous[3]
+    next.count > 0 &&
+    previous.count > 0 &&
+    next.firstId !== previous.firstId &&
+    next.lastId !== previous.lastId
   function preserveViewport(
     next: Summary,
     previous: Summary,
     list: HTMLElement
   ) {
-    const saved = next[6] || previous[6] ? captureAnchor(list) : undefined
+    const saved =
+      next.virtual || previous.virtual ? captureAnchor(list) : undefined
     if (saved) restoreAnchor(saved)
     else preserveHeight(list.scrollTop, list.scrollHeight)
   }
@@ -235,7 +238,7 @@ export function useChatScroll(options: ChatScrollOptions) {
     list: HTMLElement
   ) =>
     replaced(next, previous) ||
-    previous[1] === 0 ||
+    previous.count === 0 ||
     (!scrollIntentPending &&
       (nearBottom(list) || (followsBottom && geometryChanged(list))))
   function handleModeChange(
@@ -250,13 +253,16 @@ export function useChatScroll(options: ChatScrollOptions) {
     summary,
     (next, previous) => {
       const list = element()
-      if (!previous || next[0] !== previous[0] || !list) {
+      if (!previous || next.contactId !== previous.contactId || !list) {
         scrollToBottom()
         return
       }
-      if (prepended(next, previous) || next[5] !== previous[5]) {
+      if (
+        prepended(next, previous) ||
+        next.loadingHistory !== previous.loadingHistory
+      ) {
         preserveViewport(next, previous, list)
-      } else if (next[6] !== previous[6]) {
+      } else if (next.virtual !== previous.virtual) {
         handleModeChange(next, previous, list)
       } else if (shouldFollowBottom(next, previous, list)) {
         scrollToBottom()

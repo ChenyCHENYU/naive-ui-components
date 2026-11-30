@@ -149,11 +149,11 @@
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import type {
     NotificationCenterProps,
+    NotificationCenterEmits,
     NotificationCenterSlots,
     NotificationCenterExpose,
     NotificationMessage,
     NotificationCategory,
-    WSConnectionStatus,
   } from './types'
   import { useNotificationCore } from './composables/useNotificationCore'
   import NotificationBadge from './components/NotificationBadge.vue'
@@ -173,17 +173,7 @@
     storageKey: 'notification_center',
   })
 
-  const emit = defineEmits<{
-    itemClick: [message: NotificationMessage]
-    read: [ids: string[]]
-    allRead: [category?: NotificationCategory]
-    delete: [ids: string[]]
-    unreadChange: [count: number]
-    wsStatusChange: [status: WSConnectionStatus]
-    newMessage: [message: NotificationMessage]
-    navigate: [url: string]
-    viewAll: []
-  }>()
+  const emit = defineEmits<NotificationCenterEmits>()
 
   defineSlots<NotificationCenterSlots>()
 

@@ -178,7 +178,7 @@
             <div class="preview-header-row">
               <div class="preview-meta">
                 <NTag
-                  :type="fileConfig.tagType as any"
+                  :type="fileConfig.tagType"
                   size="small"
                 >
                   <template #icon>

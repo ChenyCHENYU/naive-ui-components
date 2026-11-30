@@ -20,7 +20,6 @@
       @end="handleEnd"
       @add="handleAdd"
       @remove="handleRemove"
-      @update="handleUpdate"
     >
       <div
         v-for="(item, index) in internalList"
@@ -131,7 +130,6 @@
     handleEnd,
     handleAdd,
     handleRemove,
-    handleUpdate,
     addItem,
     removeItem,
     moveItem,

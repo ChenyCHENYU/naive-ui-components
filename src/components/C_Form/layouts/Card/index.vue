@@ -95,7 +95,7 @@
 
         <template
           v-for="(item, index) in formItems"
-          :key="item.key ?? index"
+          :key="fieldNodeKey(item, `card-item-${index}`)"
         >
           <component :is="item" />
         </template>
@@ -203,7 +203,7 @@
             <!-- 表单项 -->
             <template
               v-for="(item, index) in group.items"
-              :key="item.key ?? index"
+              :key="fieldNodeKey(item, `card-item-${index}`)"
             >
               <component :is="item" />
             </template>
@@ -268,6 +268,7 @@
   import type { CardLayoutConfig, FormOption, GroupConfig } from '../../types'
   import { getDataPath } from '../../../../utils/data'
   import C_Icon from '../../../C_Icon/index.vue'
+  import { fieldNodeKey } from '../fieldNode'
 
   /**
    * 分组配置接口

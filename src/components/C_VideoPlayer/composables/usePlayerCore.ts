@@ -136,14 +136,12 @@ export function usePlayerCore(props: VideoPlayerProps) {
 
   /** 构建完整 xgplayer 配置 */
   function buildConfig(): IPlayerOptions {
-    const sourceType = props.sourceType ?? detectSourceType(props.url)
     const config: IPlayerOptions = {
       ...buildCoreConfig(),
       ...buildPlaybackConfig(),
       ...buildFeatureConfig(),
     }
     applyExtendedConfig(config)
-    ;(config as Record<string, unknown>).__sourceType = sourceType
     return config
   }
 
@@ -175,9 +173,8 @@ export function usePlayerCore(props: VideoPlayerProps) {
     playerState.value = 'loading'
 
     const config = buildConfig()
-    const sourceType = (config as Record<string, unknown>)
-      .__sourceType as VideoSourceType
-    delete (config as Record<string, unknown>).__sourceType
+    // 协议只决定构造器，播放器配置直接使用 SDK 的公开类型。
+    const sourceType = props.sourceType ?? detectSourceType(props.url)
 
     let PlayerConstructor: typeof import('xgplayer').default
     try {

@@ -40,7 +40,7 @@
 
 ## 重复计划和扫码
 
-`C_RecurrenceEditor` 用 `v-model` 编辑结构化重复规则。`parseRecurrenceRule` 与 `formatRecurrenceRule` 支持日、周、月、年、次数和全天截止日期，请在提交前序列化。全天规则的 `UNTIL` 使用 `YYYYMMDD`。应用保存带时区的精确起止时间，并通过相应日历协议处理带时间的截止条件。超出此编辑器范围的规则会被明确拒绝。 [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545#section-3.3.10)
+`C_RecurrenceEditor` 用 `v-model` 编辑结构化重复规则。`tryFormatRecurrenceRule(rule)` 可用于实时预览，草稿未填完或无效时返回 `null`，未设置重复时返回空字符串。提交时用 `formatRecurrenceRule(rule)` 严格校验并序列化。全天规则的 `UNTIL` 使用 `YYYYMMDD`。应用保存带时区的精确起止时间，并通过相应日历协议处理带时间的截止条件。超出此编辑器范围的规则会被明确拒绝。 [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545#section-3.3.10)
 
 `C_ScanInput` 保留普通输入和扫码枪的回车提交，结果保持字符串。设置 `camera` 或 `photo` 后可启用相应入口。支持原生 `BarcodeDetector` 的环境可直接识别，其他环境可提供 `decode(source, signal)` 适配器。摄像头退出、业务 `scope` 更新与卸载都会释放媒体资源。 [BarcodeDetector](https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector)
 

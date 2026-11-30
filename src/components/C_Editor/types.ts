@@ -8,3 +8,20 @@ export interface EditorProps {
   height?: number
   theme?: 'light' | 'dark'
 }
+
+/** editor-mounted 提供的编辑器能力，可作为业务回调参数。 */
+export interface RichTextEditorInstance {
+  getHtml(): string
+  setHtml(html: string): void
+  disable(): void
+  enable(): void
+  destroy(): void
+  isDestroyed: boolean
+}
+
+export interface EditorEmits {
+  'update:modelValue': [value: string]
+  'editor-mounted': [editor: RichTextEditorInstance]
+  'editor-change': [html: string]
+  error: [error: Error]
+}

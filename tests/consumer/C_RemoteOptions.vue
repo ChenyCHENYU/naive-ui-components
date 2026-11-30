@@ -44,6 +44,7 @@
   const local = [
     { value: 'Hello', label: 'Greeting', email: 'local@example.test' },
   ]
+  const mixed = ['Default text', ...local]
 </script>
 <template>
   <C_Select
@@ -66,6 +67,16 @@
   <C_AutoComplete
     v-model="text"
     :options="local"
+    @select="row => (email = row.email)"
+  />
+  <C_AutoComplete
+    v-model="text"
+    :options="mixed"
+    @select="row => (email = typeof row.email === 'string' ? row.email : '')"
+  />
+  <!-- @vue-expect-error A text suggestion has no business email. -->
+  <C_AutoComplete
+    :options="mixed"
     @select="row => (email = row.email)"
   />
 </template>

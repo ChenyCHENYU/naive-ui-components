@@ -22,6 +22,21 @@ const settle = async () => {
   await flushPromises()
 }
 
+test('a bare multiple attribute activates multi-select', () => {
+  const source: DataPickerSourceInput<Entity> = {
+    rowKey: 'id',
+    label: row => row.name,
+    request: async () => ({ rows: entities, total: entities.length }),
+  }
+  const wrapper = mount(C_DataPicker<Entity>, {
+    props: { source, columns },
+    attrs: { multiple: '' },
+  })
+
+  expect(wrapper.props('multiple')).toBe(true)
+  wrapper.unmount()
+})
+
 test.each([30, 31])(
   'candidate count %i controls the real table delegate independently of pageSize',
   async count => {

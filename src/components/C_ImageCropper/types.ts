@@ -1,4 +1,15 @@
+import type { CSSProperties } from 'vue'
+
 export type CropOutputFormat = 'png' | 'jpeg' | 'webp'
+
+/** vue-cropper 实时预览事件中视图实际读取的字段。 */
+export interface CropperPreviewData {
+  w: number
+  h: number
+  url: string
+  div: CSSProperties
+  img: CSSProperties
+}
 
 export interface AspectRatioPreset {
   label: string

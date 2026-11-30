@@ -28,27 +28,12 @@
     useComponentTheme,
     useComponentColorMode,
   } from '../../composables/useComponentTheme'
-  import type {
-    BPMNDiagramData,
-    DiagramConfig,
-    DiagramData,
-    DiagramExpose,
-  } from './types'
+  import type { DiagramConfig, DiagramData, DiagramExpose } from './types'
   import { fromBpmnCells, toBpmnCells, type BpmnCell } from './bpmnAdapter'
 
   defineOptions({ name: 'C_AntV' })
 
-  interface Props extends DiagramConfig {
-    type: 'er' | 'bpmn' | 'uml'
-    data?: DiagramData
-    width?: string | number
-    height?: string | number
-    readonly?: boolean
-    showToolbar?: boolean
-    theme?: 'light' | 'dark'
-  }
-
-  const props = withDefaults(defineProps<Props>(), {
+  const props = withDefaults(defineProps<DiagramConfig>(), {
     width: '100%',
     height: '600px',
     readonly: false,
@@ -92,7 +77,7 @@
 
     const adaptedData =
       props.type === 'bpmn' && props.data && 'nodes' in props.data
-        ? toBpmnCells(props.data as BPMNDiagramData)
+        ? toBpmnCells(props.data)
         : props.data
 
     return {
@@ -106,12 +91,8 @@
   }
 
   const handleDataChange = (data: DiagramData | BpmnCell[]) => {
-    emit(
-      'data-change',
-      props.type === 'bpmn' && Array.isArray(data)
-        ? fromBpmnCells(data)
-        : (data as DiagramData)
-    )
+    if (!Array.isArray(data)) emit('data-change', data)
+    else if (props.type === 'bpmn') emit('data-change', fromBpmnCells(data))
   }
 
   defineExpose({

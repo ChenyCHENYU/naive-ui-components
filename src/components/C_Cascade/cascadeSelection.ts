@@ -12,22 +12,29 @@ function requestedValues(
   ]
 }
 
+/** Share a single ancestor walk across options, validation and emitted labels. */
+export function projectCascadeLevels(
+  data: CascadeItem[],
+  requested: Array<string | number | null>
+) {
+  let options = data
+  return Array.from({ length: 3 }, (_, level) => {
+    const value = requested[level] ?? null
+    const current = options
+    const selected =
+      value === null ? undefined : current.find(item => item.value === value)
+    options = selected?.children ?? []
+    return { options: current, selected }
+  })
+}
+
 /** Keep only a valid ancestor-to-child path; numeric zero is a valid value. */
 export function normalizeCascadeSelection(
   data: CascadeItem[],
   modelValue?: CascadeValue,
   current: Array<string | number | null> = [null, null, null]
 ): Array<string | number | null> {
-  const requested = requestedValues(modelValue, current)
-  const selected: Array<string | number | null> = [null, null, null]
-  let options = data
-  for (let level = 0; level < selected.length; level++) {
-    const value = requested[level]
-    if (value === null) break
-    const item = options.find(option => option.value === value)
-    if (!item) break
-    selected[level] = item.value
-    options = item.children ?? []
-  }
-  return selected
+  return projectCascadeLevels(data, requestedValues(modelValue, current)).map(
+    ({ selected }) => selected?.value ?? null
+  )
 }

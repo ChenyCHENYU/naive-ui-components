@@ -175,12 +175,21 @@ export function useCollapsePanel(options: UseCollapsePanelOptions) {
     }
   }
 
-  /* ─── 同步外部 v-model 变化 ───────────────────── */
+  // 公开组合函数允许调用方切换存储键后立即操作，先初始化当前范围。
+  watch(
+    persistKey,
+    () => {
+      internalKeys.value = resolveInitialKeys()
+      renderedOnce.value = new Set(internalKeys.value)
+    },
+    { flush: 'sync' }
+  )
+
   watch(
     () => externalKeys.value?.slice(),
-    newVal => {
+    keys => {
       // 仅确认后的键会触发懒挂载、变更事件和持久化。
-      if (newVal !== undefined) commitKeys(newVal)
+      if (keys !== undefined) commitKeys(keys)
     }
   )
 

@@ -222,7 +222,7 @@
   const locked = computed(() => props.disabled || props.readonly)
   const contentRef = ref<HTMLElement | null>(null)
   const radioValue = ref<'city' | 'province'>('city')
-  const searchValue = ref('')
+  const searchValue = ref<string | number | null>(null)
 
   function updateVisible(open: boolean) {
     visible.value = open && !locked.value
@@ -275,27 +275,24 @@
     }
   })
 
-  const searchOptions = computed((): SelectOption[] => {
-    if (radioValue.value === 'city') {
-      const options: SelectOption[] = []
-      Object.values(cityDataByLetter.value).forEach(cities => {
-        ;(cities as CityItem[]).forEach(city => {
-          options.push({
+  // 搜索键用于区分同名地区，公开模型和列表点击仍返回原有名称。
+  const searchOptions = computed<(SelectOption & { name: string })[]>(() =>
+    radioValue.value === 'city'
+      ? Object.values(cityDataByLetter.value).flatMap(cities =>
+          cities.map(city => ({
             label: city.name,
-            value: city.name,
-          })
-        })
-      })
-      return options
-    } else {
-      return allProvinces.value.flatMap(province =>
-        province.data.map(city => ({
-          label: `${city} (${province.name})`,
-          value: city,
-        }))
-      )
-    }
-  })
+            value: city.id,
+            name: city.name,
+          }))
+        )
+      : allProvinces.value.flatMap(province =>
+          province.data.map((city, index) => ({
+            label: `${city} (${province.name})`,
+            value: `${province.name}:${index}`,
+            name: city,
+          }))
+        )
+  )
 
   const handleCitySelect = (cityName: string): void => {
     if (locked.value) return
@@ -304,11 +301,12 @@
     visible.value = false
   }
 
-  const handleSearchSelect = (value: string): void => {
-    if (value) {
-      handleCitySelect(value)
-      searchValue.value = ''
-    }
+  const handleSearchSelect = (value: string | number | null): void => {
+    const option = searchOptions.value.find(
+      candidate => candidate.value === value
+    )
+    if (option) handleCitySelect(option.name)
+    searchValue.value = null
   }
 
   const scrollToLetter = (letter: string): void => {

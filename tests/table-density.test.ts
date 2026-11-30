@@ -67,6 +67,48 @@ describe('shared density and concise table config', () => {
     ).toMatchObject({ size: 'small', editMode: 'cell' })
   })
 
+  test('table feature switches preserve defaults and explicit options', () => {
+    const features = [
+      'expand',
+      'selection',
+      'virtualScroll',
+      'columnDrag',
+      'tree',
+    ] as const
+    for (const feature of features) {
+      expect(resolveConfig({ [feature]: true })).toEqual(
+        resolveConfig({ [feature]: {} })
+      )
+      expect(resolveConfig({ [feature]: false })).toEqual(resolveConfig())
+      expect(resolveConfig({ [feature]: { enabled: false } })).toEqual(
+        resolveConfig()
+      )
+    }
+    expect(
+      resolveConfig({
+        expand: { enabled: false, defaultExpandedKeys: [7] },
+        selection: {
+          maxSelection: 2,
+          parentChildLink: { enabled: true, mode: 'strict' },
+        },
+        virtualScroll: { itemHeight: 48 },
+        columnDrag: { animationDuration: 0 },
+        tree: { childrenKey: 'rows', indent: 0, defaultExpandAll: true },
+      })
+    ).toMatchObject({
+      expandable: false,
+      defaultExpandedKeys: [7],
+      maxSelection: 2,
+      enableParentChildLink: true,
+      parentChildLinkMode: 'strict',
+      virtualItemHeight: 48,
+      columnDragAnimationDuration: 0,
+      treeChildrenKey: 'rows',
+      treeIndent: 0,
+      treeDefaultExpandAll: true,
+    })
+  })
+
   test('edit shorthand preserves global save hooks and works as a global default', () => {
     const onSave = () => undefined
     const defaults: TableConfig = {

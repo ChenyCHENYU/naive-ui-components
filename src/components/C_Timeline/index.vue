@@ -169,9 +169,14 @@
   // ===== 展开状态 =====
   const expandedMap = reactive(new Map<string | number, boolean>())
 
-  // 初始化展开状态
+  // 展开状态只依赖条目身份和默认配置，正文更新无需深度遍历整条记录。
   watch(
-    () => props.items,
+    () =>
+      props.items.map(({ id, collapsible, defaultExpanded }) => ({
+        id,
+        collapsible,
+        defaultExpanded,
+      })),
     items => {
       const present = new Set(items.map(item => item.id))
       for (const id of expandedMap.keys()) {
@@ -183,7 +188,7 @@
         }
       })
     },
-    { immediate: true, deep: true }
+    { immediate: true }
   )
 
   const toggleExpand = (item: TimelineItem) => {
@@ -242,13 +247,13 @@
 
   // ===== 暴露 =====
   defineExpose({
-    /** 展开全部 */
+    /** 展开全部可折叠项。批量更新不会发出单条 expand 事件。 */
     expandAll: () => {
       props.items.forEach(item => {
         if (item.collapsible) expandedMap.set(item.id, true)
       })
     },
-    /** 折叠全部 */
+    /** 折叠全部可折叠项。批量更新不会发出单条 expand 事件。 */
     collapseAll: () => {
       props.items.forEach(item => {
         if (item.collapsible) expandedMap.set(item.id, false)

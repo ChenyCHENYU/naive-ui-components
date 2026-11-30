@@ -25,6 +25,7 @@
 <script setup lang="ts">
   import { computed, type VNode, type CSSProperties } from 'vue'
   import type { LayoutProps, FormOption, ItemLayoutConfig } from '../../types'
+  import { fieldNodeKey } from '../fieldNode'
 
   /* ================= 组件属性 ================= */
 
@@ -110,18 +111,8 @@
   /**
    * 获取表单项的唯一key
    */
-  const getItemKey = (item: VNode, index: number): string => {
-    if (item.key != null) {
-      return String(item.key)
-    }
-
-    const itemProps = item.props as any
-    if (itemProps?.path) {
-      return itemProps.path
-    }
-
-    return `form-item-${index}`
-  }
+  const getItemKey = (item: VNode, index: number) =>
+    fieldNodeKey(item, `form-item-${index}`)
 
   /**
    * 获取表单项样式

@@ -44,7 +44,10 @@ export interface AvatarGroupProps {
 }
 
 /** 默认 Props */
-export const DEFAULT_AVATAR_GROUP_PROPS: Partial<AvatarGroupProps> = {
+export const DEFAULT_AVATAR_GROUP_PROPS: Omit<
+  Required<AvatarGroupProps>,
+  'items'
+> = {
   max: 5,
   size: 40,
   overlap: -10,

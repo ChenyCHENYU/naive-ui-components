@@ -77,6 +77,18 @@ export function formatRecurrenceRule(rule: RecurrenceRule | null): string {
     .join(';')
 }
 
+/** Preview an editable rule. Null represents an incomplete or invalid draft. */
+export function tryFormatRecurrenceRule(
+  rule: RecurrenceRule | null
+): string | null {
+  try {
+    return formatRecurrenceRule(rule)
+  } catch (error) {
+    if (error instanceof RangeError) return null
+    throw error
+  }
+}
+
 function readTokens(input: string) {
   const tokens = new Map<string, string>()
   for (const pair of input.split(';')) {

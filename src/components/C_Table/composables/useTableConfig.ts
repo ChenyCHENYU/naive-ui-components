@@ -406,68 +406,31 @@ const resolveEdit = (
 }
 
 const resolveExpand = (expand: ExpandConfig | boolean | undefined) => {
-  if (!expand)
-    return {
-      expandable: false,
-      defaultExpandedKeys: undefined,
-      onLoadExpandData: undefined,
-      onExpandError: undefined,
-      renderExpandContent: undefined,
-      rowExpandable: undefined,
-    }
-  if (expand === true)
-    return {
-      expandable: true,
-      defaultExpandedKeys: undefined,
-      onLoadExpandData: undefined,
-      onExpandError: undefined,
-      renderExpandContent: undefined,
-      rowExpandable: undefined,
-    }
+  const options = typeof expand === 'boolean' ? undefined : expand
   return {
-    expandable: expand.enabled !== false,
-    defaultExpandedKeys: expand.defaultExpandedKeys,
-    onLoadExpandData: expand.onLoadData,
-    onExpandError: expand.onError,
-    renderExpandContent: expand.renderContent,
-    rowExpandable: expand.rowExpandable,
+    expandable: expand === true || (!!options && options.enabled !== false),
+    defaultExpandedKeys: options?.defaultExpandedKeys,
+    onLoadExpandData: options?.onLoadData,
+    onExpandError: options?.onError,
+    renderExpandContent: options?.renderContent,
+    rowExpandable: options?.rowExpandable,
   }
 }
 
 const resolveSelection = (selection: SelectionConfig | boolean | undefined) => {
-  if (!selection)
-    return {
-      enableSelection: false,
-      defaultCheckedKeys: undefined,
-      rowCheckable: undefined,
-      maxSelection: undefined,
-      enableChildSelection: false,
-      childRowCheckable: undefined,
-      enableParentChildLink: false,
-      parentChildLinkMode: 'loose' as ParentChildLinkMode,
-    }
-  if (selection === true)
-    return {
-      enableSelection: true,
-      defaultCheckedKeys: undefined,
-      rowCheckable: undefined,
-      maxSelection: undefined,
-      enableChildSelection: false,
-      childRowCheckable: undefined,
-      enableParentChildLink: false,
-      parentChildLinkMode: 'loose' as ParentChildLinkMode,
-    }
-  const child = selection.childSelection || {}
-  const link = selection.parentChildLink || {}
+  const options = typeof selection === 'object' && selection ? selection : {}
+  const child = options.childSelection ?? {}
+  const link = options.parentChildLink ?? {}
+  const parentChildLinkMode: ParentChildLinkMode = link.mode || 'loose'
   return {
-    enableSelection: selection.enabled !== false,
-    defaultCheckedKeys: selection.defaultCheckedKeys,
-    rowCheckable: selection.rowCheckable,
-    maxSelection: selection.maxSelection,
+    enableSelection: !!selection && options.enabled !== false,
+    defaultCheckedKeys: options.defaultCheckedKeys,
+    rowCheckable: options.rowCheckable,
+    maxSelection: options.maxSelection,
     enableChildSelection: child.enabled || false,
     childRowCheckable: child.childRowCheckable,
     enableParentChildLink: link.enabled || false,
-    parentChildLinkMode: (link.mode || 'loose') as ParentChildLinkMode,
+    parentChildLinkMode,
   }
 }
 
@@ -571,18 +534,11 @@ const resolveToolbar = (
 const resolveVirtualScroll = (
   vs: VirtualScrollConfig | boolean | undefined
 ) => {
-  if (!vs)
-    return {
-      virtualScroll: false,
-      virtualItemHeight: 34,
-      virtualMaxHeight: 600,
-    }
-  if (vs === true)
-    return { virtualScroll: true, virtualItemHeight: 34, virtualMaxHeight: 600 }
+  const options = typeof vs === 'boolean' ? undefined : vs
   return {
-    virtualScroll: vs.enabled !== false,
-    virtualItemHeight: vs.itemHeight ?? 34,
-    virtualMaxHeight: vs.maxHeight ?? 600,
+    virtualScroll: vs === true || (!!options && options.enabled !== false),
+    virtualItemHeight: options?.itemHeight ?? 34,
+    virtualMaxHeight: options?.maxHeight ?? 600,
   }
 }
 
@@ -595,45 +551,21 @@ const resolveSummary = (summary: SummaryConfig | undefined) => {
 }
 
 const resolveColumnDrag = (cd: ColumnDragConfig | boolean | undefined) => {
-  if (!cd)
-    return {
-      enableColumnDrag: false,
-      columnDragHandleClass: undefined,
-      columnDragAnimationDuration: 150,
-    }
-  if (cd === true)
-    return {
-      enableColumnDrag: true,
-      columnDragHandleClass: undefined,
-      columnDragAnimationDuration: 150,
-    }
+  const options = typeof cd === 'boolean' ? undefined : cd
   return {
-    enableColumnDrag: cd.enabled !== false,
-    columnDragHandleClass: cd.handleClass,
-    columnDragAnimationDuration: cd.animationDuration ?? 150,
+    enableColumnDrag: cd === true || (!!options && options.enabled !== false),
+    columnDragHandleClass: options?.handleClass,
+    columnDragAnimationDuration: options?.animationDuration ?? 150,
   }
 }
 
 const resolveTree = (tree: TreeConfig | boolean | undefined) => {
-  if (!tree)
-    return {
-      treeEnabled: false,
-      treeChildrenKey: 'children',
-      treeIndent: 16,
-      treeDefaultExpandAll: false,
-    }
-  if (tree === true)
-    return {
-      treeEnabled: true,
-      treeChildrenKey: 'children',
-      treeIndent: 16,
-      treeDefaultExpandAll: false,
-    }
+  const options = typeof tree === 'boolean' ? undefined : tree
   return {
-    treeEnabled: tree.enabled !== false,
-    treeChildrenKey: tree.childrenKey ?? 'children',
-    treeIndent: tree.indent ?? 16,
-    treeDefaultExpandAll: tree.defaultExpandAll ?? false,
+    treeEnabled: tree === true || (!!options && options.enabled !== false),
+    treeChildrenKey: options?.childrenKey ?? 'children',
+    treeIndent: options?.indent ?? 16,
+    treeDefaultExpandAll: options?.defaultExpandAll ?? false,
   }
 }
 

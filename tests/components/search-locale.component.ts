@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { NSelect } from 'naive-ui'
+import { NDatePicker, NSelect } from 'naive-ui'
 import { expect, test, vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
 import FormSearchComponent from '../../src/components/C_FormSearch/index.vue'
@@ -25,6 +25,43 @@ const fields: SearchFormItem[] = [
   { type: 'select', prop: 'custom', placeholder: 'Business choice', list: [] },
   { type: 'select', prop: 'empty', placeholder: '', list: [] },
 ]
+
+test('日期区间占位文案跟随语言，显式配置保持优先', async () => {
+  const locale = reactive<ComponentLocale>({ locale: 'en-US' })
+  const wrapper = mount(Search, {
+    props: {
+      formItemList: [
+        { type: 'date-range', prop: 'range' },
+        {
+          type: 'date-range',
+          prop: 'explicitRange',
+          attrs: { startPlaceholder: 'Created after' },
+        },
+      ],
+      config: { locale },
+    },
+  })
+  const placeholders = () =>
+    wrapper
+      .findAllComponents(NDatePicker)
+      .map(picker => [
+        picker.props('startPlaceholder'),
+        picker.props('endPlaceholder'),
+      ])
+  await vi.waitFor(() =>
+    expect(placeholders()).toEqual([
+      ['Start time', 'End time'],
+      ['Created after', 'End time'],
+    ])
+  )
+  locale.locale = 'zh-CN'
+  await nextTick()
+  expect(placeholders()).toEqual([
+    ['开始时间', '结束时间'],
+    ['Created after', '结束时间'],
+  ])
+  wrapper.unmount()
+})
 
 test('static and remote search select defaults follow local locale without replacing explicit text', async () => {
   const locale = reactive<ComponentLocale>({ locale: 'en-US' })

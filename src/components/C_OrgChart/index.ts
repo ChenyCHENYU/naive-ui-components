@@ -6,7 +6,7 @@
  */
 
 import OrgChart from './index.vue'
-import type { ComponentPublicInstance, PublicProps } from 'vue'
+import type { ComponentPublicInstance, EmitFn, PublicProps } from 'vue'
 import type {
   OrgChartEmits,
   OrgChartExpose,
@@ -26,19 +26,7 @@ type ChartInstance<T extends object> = Omit<
 > & {
   $props: OrgChartProps<T> & ChartListeners<T> & PublicProps
   $slots: OrgChartSlots<T>
-  $emit: {
-    (event: 'node-click', ...args: OrgChartEmits<T>['node-click']): void
-    (event: 'node-expand', ...args: OrgChartEmits<T>['node-expand']): void
-    (event: 'node-collapse', ...args: OrgChartEmits<T>['node-collapse']): void
-    (
-      event: 'update:selectedKey',
-      ...args: OrgChartEmits<T>['update:selectedKey']
-    ): void
-    (
-      event: 'update:expandedKeys',
-      ...args: OrgChartEmits<T>['update:expandedKeys']
-    ): void
-  }
+  $emit: EmitFn<OrgChartEmits<T>>
 }
 
 /** 保留旧版 InstanceType 模板 ref，同时保留 SFC 的泛型调用签名。 */

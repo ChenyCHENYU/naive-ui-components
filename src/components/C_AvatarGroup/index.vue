@@ -6,26 +6,23 @@
   <div
     class="c-avatar-group"
     :style="themeStyle"
-    :class="{ 'is-rtl': mergedProps.direction === 'rtl' }"
+    :class="{ 'is-rtl': props.direction === 'rtl' }"
   >
     <NTooltip
       v-for="(item, idx) in visibleItems"
       :key="item.id"
-      :disabled="!mergedProps.showTooltip"
+      :disabled="!props.showTooltip"
       placement="top"
     >
       <template #trigger>
         <component
-          :is="mergedProps.clickable ? 'button' : 'div'"
-          :type="mergedProps.clickable ? 'button' : undefined"
-          :aria-label="mergedProps.clickable ? item.name : undefined"
+          :is="props.clickable ? 'button' : 'div'"
+          :type="props.clickable ? 'button' : undefined"
+          :aria-label="props.clickable ? item.name : undefined"
           class="c-avatar-group__item"
-          :class="[
-            `is-${mergedProps.shape}`,
-            { 'is-clickable': mergedProps.clickable },
-          ]"
+          :class="[`is-${props.shape}`, { 'is-clickable': props.clickable }]"
           :style="itemStyle(idx)"
-          @click="mergedProps.clickable && emit('itemClick', item)"
+          @click="props.clickable && emit('itemClick', item)"
         >
           <img
             v-if="item.src"
@@ -45,7 +42,7 @@
           </div>
 
           <span
-            v-if="mergedProps.showStatus && item.status"
+            v-if="props.showStatus && item.status"
             class="c-avatar-group__status"
             :style="statusStyle(item.status)"
           />
@@ -61,22 +58,20 @@
     >
       <template #trigger>
         <component
-          :is="mergedProps.overflowClickable ? 'button' : 'div'"
-          :type="mergedProps.overflowClickable ? 'button' : undefined"
+          :is="props.overflowClickable ? 'button' : 'div'"
+          :type="props.overflowClickable ? 'button' : undefined"
           :aria-label="
-            mergedProps.overflowClickable
+            props.overflowClickable
               ? t('avatarGroup.more', { count: overflowCount })
               : undefined
           "
           class="c-avatar-group__overflow"
           :class="[
-            `is-${mergedProps.shape}`,
-            { 'is-clickable': mergedProps.overflowClickable },
+            `is-${props.shape}`,
+            { 'is-clickable': props.overflowClickable },
           ]"
           :style="overflowStyle"
-          @click="
-            mergedProps.overflowClickable && emit('overflowClick', hiddenItems)
-          "
+          @click="props.overflowClickable && emit('overflowClick', hiddenItems)"
         >
           +{{ overflowCount }}
         </component>
@@ -111,29 +106,8 @@
   const { t } = useAvatarGroupLocale()
 
   const props = withDefaults(
-    defineProps<{
-      items: AvatarGroupProps['items']
-      max?: number
-      size?: number
-      overlap?: number
-      shape?: AvatarGroupProps['shape']
-      showStatus?: boolean
-      showTooltip?: boolean
-      clickable?: boolean
-      overflowClickable?: boolean
-      direction?: AvatarGroupProps['direction']
-    }>(),
-    {
-      max: DEFAULT_AVATAR_GROUP_PROPS.max,
-      size: DEFAULT_AVATAR_GROUP_PROPS.size,
-      overlap: DEFAULT_AVATAR_GROUP_PROPS.overlap,
-      shape: DEFAULT_AVATAR_GROUP_PROPS.shape,
-      showStatus: DEFAULT_AVATAR_GROUP_PROPS.showStatus,
-      showTooltip: DEFAULT_AVATAR_GROUP_PROPS.showTooltip,
-      clickable: DEFAULT_AVATAR_GROUP_PROPS.clickable,
-      overflowClickable: DEFAULT_AVATAR_GROUP_PROPS.overflowClickable,
-      direction: DEFAULT_AVATAR_GROUP_PROPS.direction,
-    }
+    defineProps<AvatarGroupProps>(),
+    DEFAULT_AVATAR_GROUP_PROPS
   )
 
   const emit = defineEmits<{
@@ -141,46 +115,37 @@
     overflowClick: [hiddenItems: AvatarItem[]]
   }>()
 
-  const mergedProps = computed(() => ({
-    ...DEFAULT_AVATAR_GROUP_PROPS,
-    ...props,
-  }))
-
-  const visibleItems = computed(() => {
-    const max = Math.max(0, Math.floor(mergedProps.value.max!))
-    return props.items.length > max ? props.items.slice(0, max) : props.items
-  })
-
-  const hiddenItems = computed(() => {
-    const max = Math.max(0, Math.floor(mergedProps.value.max!))
-    return props.items.length > max ? props.items.slice(max) : []
-  })
+  const max = computed(() => Math.max(0, Math.floor(props.max)))
+  const visibleItems = computed(() =>
+    props.items.length > max.value
+      ? props.items.slice(0, max.value)
+      : props.items
+  )
+  const hiddenItems = computed(() =>
+    props.items.length > max.value ? props.items.slice(max.value) : []
+  )
 
   const overflowCount = computed(() => hiddenItems.value.length)
 
-  const initialsFontSize = computed(
-    () => `${Math.round(mergedProps.value.size! * 0.38)}px`
-  )
+  const initialsFontSize = computed(() => `${Math.round(props.size * 0.38)}px`)
 
   /** 计算头像项定位样式 */
   function itemStyle(idx: number) {
-    const s = mergedProps.value.size!
-    const overlap = mergedProps.value.overlap!
+    const { size, overlap } = props
     return {
-      width: `${s}px`,
-      height: `${s}px`,
+      width: `${size}px`,
+      height: `${size}px`,
       marginLeft: idx === 0 ? '0' : `${overlap}px`,
     }
   }
 
   const overflowStyle = computed(() => {
-    const s = mergedProps.value.size!
-    const overlap = mergedProps.value.overlap!
+    const { size, overlap } = props
     return {
-      width: `${s}px`,
-      height: `${s}px`,
+      width: `${size}px`,
+      height: `${size}px`,
       marginLeft: `${overlap}px`,
-      fontSize: `${Math.round(s * 0.32)}px`,
+      fontSize: `${Math.round(size * 0.32)}px`,
     }
   })
 
@@ -193,7 +158,7 @@
 
   /** 状态点表达语义；头像姓名色仍保持稳定，不随主题改变。 */
   function statusStyle(status: string) {
-    const dotSize = Math.max(8, Math.round(mergedProps.value.size! * 0.24))
+    const dotSize = Math.max(8, Math.round(props.size * 0.24))
     return {
       width: `${dotSize}px`,
       height: `${dotSize}px`,
