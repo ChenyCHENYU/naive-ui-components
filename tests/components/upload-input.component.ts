@@ -132,6 +132,44 @@ test('a remove observer switching records preserves the new attachment with the 
   expect(wrapper.vm.getFileList()).toEqual([next])
 })
 
+test('a progress callback switching records stops dispatching the old upload batch', async () => {
+  const request = vi.fn<CustomUploadRequest>(() => ({ abort: vi.fn() }))
+  const stored: UploadFileItem = {
+    uid: 'record-B',
+    name: 'record-B.txt',
+    size: 1,
+    type: 'text/plain',
+    status: 'success',
+    percent: 100,
+  }
+  const wrapper = mount(Upload, {
+    props: {
+      multiple: true,
+      customRequest: request,
+      onProgress: () => wrapper.vm.replaceFileList([stored]),
+    },
+  })
+  try {
+    dispatchDrop(
+      wrapper.get('.upload-area').element,
+      [],
+      [new File(['old'], 'a1.txt'), new File(['old'], 'a2.txt')]
+    )
+    await flushPromises()
+    expect(request).toHaveBeenCalledTimes(2)
+    request.mock.calls[0]?.[0].onSuccess?.({ id: 'a1' })
+    request.mock.calls[1]?.[0].onSuccess?.({ id: 'a2' })
+    await flushPromises()
+    expect(wrapper.emitted('progress')).toHaveLength(1)
+    expect(wrapper.emitted('success')).toBeUndefined()
+    expect(wrapper.emitted('finish')).toBeUndefined()
+    expect(wrapper.emitted('change')?.at(-1)).toEqual([[stored]])
+    expect(wrapper.vm.getFileList()).toEqual([stored])
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test.each(['drop', 'paste'] as const)(
   'single upload accepts one matching file per %s',
   async source => {

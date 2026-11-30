@@ -315,6 +315,7 @@ describe('table sorting, filtering and pagination integration', () => {
     await wrapper
       .get('.column-settings-btn[aria-label="mdi:cog"]')
       .trigger('click')
+    await vi.dynamicImportSettled()
     await flushPromises()
     wrapper
       .getComponent({ name: 'ColumnSettings' })

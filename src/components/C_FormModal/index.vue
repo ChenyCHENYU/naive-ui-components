@@ -160,6 +160,7 @@
     resolveFormModalStyles(props.width, density.value)
   )
   const formModel = computed<T>({
+    // 打开新会话前编辑器可暂时没有草稿；真实字段初值由 C_Form 配置补齐。
     get: () => props.editor.model.value ?? ({} as T),
     set: value => {
       if (!saving.value) props.editor.setModel(value)

@@ -6,7 +6,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import type { FormulaEditorProps, FormulaVariable } from '../types'
-import { DEFAULT_FUNCTIONS } from '../constants'
+import { DEFAULT_FUNCTIONS, FORMULA_EDITOR_DEFAULTS } from '../constants'
 import { useFormulaParser } from './useFormulaParser'
 
 type SampleValue = number | string | boolean
@@ -17,18 +17,31 @@ export function useFormulaEditor(props: FormulaEditorProps) {
     variables: props.config?.variables ?? props.variables ?? [],
     functions: props.config?.functions ?? props.functions ?? DEFAULT_FUNCTIONS,
     sampleData: props.config?.sampleData ?? props.sampleData ?? {},
-    disabled: props.config?.disabled ?? props.disabled ?? false,
+    disabled:
+      props.config?.disabled ??
+      props.disabled ??
+      FORMULA_EDITOR_DEFAULTS.disabled,
     placeholder:
       props.config?.placeholder ??
       props.placeholder ??
       '例如：[完成值] / [目标值] * 100',
     height: props.config?.height ?? props.height ?? 'auto',
-    showPreview: props.config?.showPreview ?? props.showPreview ?? true,
-    showKeyboard: props.config?.showKeyboard ?? props.showKeyboard ?? true,
+    showPreview:
+      props.config?.showPreview ??
+      props.showPreview ??
+      FORMULA_EDITOR_DEFAULTS.showPreview,
+    showKeyboard:
+      props.config?.showKeyboard ??
+      props.showKeyboard ??
+      FORMULA_EDITOR_DEFAULTS.showKeyboard,
     showVariablePanel:
-      props.config?.showVariablePanel ?? props.showVariablePanel ?? true,
+      props.config?.showVariablePanel ??
+      props.showVariablePanel ??
+      FORMULA_EDITOR_DEFAULTS.showVariablePanel,
     editableSampleData:
-      props.config?.editableSampleData ?? props.editableSampleData ?? true,
+      props.config?.editableSampleData ??
+      props.editableSampleData ??
+      FORMULA_EDITOR_DEFAULTS.editableSampleData,
     templates: props.config?.templates ?? props.templates ?? [],
   }))
   const initialFormula = props.modelValue ?? ''

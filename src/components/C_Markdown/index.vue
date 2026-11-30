@@ -141,9 +141,7 @@
     () => props.editorId || `c-markdown-editor-${instanceUid}`
   )
 
-  const wordCount = computed(() => {
-    return props.modelValue?.length || 0
-  })
+  const wordCount = computed(() => latestText.value.length)
   const effectiveMode = computed(() =>
     props.disabled ? 'preview' : props.mode
   )
@@ -192,12 +190,13 @@
     () => props.modelValue,
     newValue => {
       latestText.value = newValue ?? ''
-      if (props.showWordCount) {
-        emit('word-count-change', newValue?.length || 0)
-      }
-    },
-    { immediate: true }
+    }
   )
+
+  // 本地输入和父级回填共用文本变更出口，相同内容的 v-model 回写只通知一次。
+  watch(latestText, text => {
+    if (props.showWordCount) emit('word-count-change', text.length)
+  })
 
   const handleInput = (value: string) => {
     if (disposed) return
@@ -207,9 +206,6 @@
     }
     latestText.value = value
     emit('update:modelValue', value)
-    if (props.showWordCount) {
-      emit('word-count-change', value.length)
-    }
   }
 
   const handleHtmlChanged = (html: string) => {

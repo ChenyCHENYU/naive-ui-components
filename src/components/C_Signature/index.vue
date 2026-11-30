@@ -185,6 +185,7 @@
     ExportOptions,
     PenConfig,
     PenMode,
+    SignatureEmits,
     SignatureExpose,
     SignaturePoint,
     SignatureProps,
@@ -204,16 +205,7 @@
     maxHistory: 50,
   })
 
-  const emit = defineEmits<{
-    'start-draw': []
-    drawing: [point: SignaturePoint]
-    'end-draw': [stroke: SignatureStroke]
-    clear: []
-    undo: []
-    redo: []
-    change: [data: SignatureStroke[]]
-    error: [error: Error]
-  }>()
+  const emit = defineEmits<SignatureEmits>()
 
   const canvasRef = ref<HTMLCanvasElement | null>(null)
   const canvasWrapperRef = ref<HTMLElement | null>(null)

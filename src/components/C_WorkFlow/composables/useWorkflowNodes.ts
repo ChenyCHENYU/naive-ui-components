@@ -44,6 +44,7 @@ import type {
   NodeType,
   MenuPosition,
   WorkflowEmits,
+  WorkflowViewport,
 } from '../types'
 import {
   NODE_TITLES,
@@ -100,7 +101,7 @@ function isInputTarget(target: EventTarget | null): boolean {
 export function useWorkflowNodes(
   props: WorkflowProps,
   emit: EmitFn,
-  vueFlowRef: Ref
+  vueFlowRef: Ref<WorkflowViewport | null | undefined>
 ) {
   const message = useComponentFeedback()
 
@@ -607,7 +608,7 @@ export function useWorkflowNodes(
     }
     afterActiveTick(() => {
       if (vueFlowRef.value !== target) return
-      target.fitView({
+      target.fitView?.({
         padding: '50px',
         includeHiddenNodes: false,
         minZoom: 0.5,

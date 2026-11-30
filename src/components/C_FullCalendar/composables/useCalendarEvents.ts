@@ -1,6 +1,11 @@
-import { ref, shallowRef, computed, watch } from 'vue'
+import { ref, shallowRef, computed, watch, type EmitFn } from 'vue'
 import { useComponentFeedback } from '../../../component-config'
-import type { CalendarEvent, CalendarProps, CalendarEditForm } from '../types'
+import type {
+  CalendarEvent,
+  CalendarProps,
+  CalendarEditForm,
+  CalendarEmits,
+} from '../types'
 import {
   EVENT_COLORS,
   DEFAULT_EDIT_FORM,
@@ -24,24 +29,16 @@ import zhCn from '@fullcalendar/core/locales/zh-cn'
 import { buildLocalEventRange } from '../calendarDate'
 import { cloneData, isDataEqual } from '../../../utils/data'
 
-type EmitFn = {
-  (event: 'update:events', events: CalendarEvent[]): void
-  (event: 'event-added', eventData: CalendarEvent): void
-  (event: 'event-updated', eventData: Partial<CalendarEvent>): void
-  (event: 'event-deleted', eventData: { id: string; title: string }): void
-  (event: 'event-dropped', eventData: Partial<CalendarEvent>): void
-  (event: 'event-resized', eventData: Partial<CalendarEvent>): void
-}
-
 let fallbackEventId = 0
 const createEventId = () =>
   globalThis.crypto?.randomUUID?.() ??
   `calendar-${Date.now()}-${++fallbackEventId}`
 
-/**
- *
- */
-export function useCalendarEvents(props: CalendarProps, emit: EmitFn) {
+/** 在组件与 FullCalendar 之间维护受控事件和编辑会话。 */
+export function useCalendarEvents(
+  props: CalendarProps,
+  emit: EmitFn<CalendarEmits>
+) {
   const message = useComponentFeedback()
   const calendarRef = ref<{ getApi: () => CalendarApi } | null>(null)
 

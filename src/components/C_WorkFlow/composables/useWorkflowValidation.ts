@@ -10,6 +10,7 @@ import type {
   WorkflowEdge,
   ValidationError,
   WorkflowConditionField,
+  WorkflowViewport,
 } from '../types'
 import { FIELD_DISPLAY_NAMES, ERROR_TYPE_TEXTS } from '../data'
 import { validateWorkflowStructure } from './workflowStructure'
@@ -29,7 +30,7 @@ export interface WorkflowValidationOptions {
 export function useWorkflowValidation(
   nodes: Ref<WorkflowNode[]>,
   edges: Ref<WorkflowEdge[]>,
-  vueFlowRef: Ref,
+  vueFlowRef: Ref<WorkflowViewport | null | undefined>,
   options?: WorkflowValidationOptions
 ) {
   const message = useComponentFeedback()
@@ -135,7 +136,7 @@ export function useWorkflowValidation(
     const node = nodes.value.find(n => n.id === nodeId)
     if (!node || !vueFlowRef.value) return
 
-    vueFlowRef.value.setCenter(node.position.x, node.position.y, {
+    vueFlowRef.value.setCenter?.(node.position.x, node.position.y, {
       zoom: 1.2,
       duration: 800,
     })

@@ -36,7 +36,7 @@
         :results="results"
       >
         <C_BatchResult
-          :results="resultRows"
+          :results="results ?? []"
           :locale="locale"
           :show-retry="false"
         />
@@ -259,10 +259,6 @@
   watch(review, () => {
     issuePage.value = 1
   })
-  // Retry policy stays with the caller because a preview may have committed only some rows.
-  const resultRows = computed(
-    () => results.value?.map(row => ({ ...row, retryable: false })) ?? []
-  )
   const onFile = (event: Event) => {
     const input = event.target
     if (!(input instanceof HTMLInputElement)) return

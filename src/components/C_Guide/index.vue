@@ -65,7 +65,15 @@
 
 <script setup lang="ts">
   import { useComponentTheme } from '../../composables/useComponentTheme'
-  import { computed, onBeforeUnmount, ref, watch } from 'vue'
+  import {
+    computed,
+    onActivated,
+    onBeforeUnmount,
+    onDeactivated,
+    ref,
+    watch,
+  } from 'vue'
+  import { claimDriverSession } from './driverSession'
   import { NTooltip, NButton } from 'naive-ui'
   import type { Driver, PopoverDOM } from 'driver.js'
   import C_Icon from '../C_Icon/index.vue'
@@ -129,6 +137,7 @@
   let disposeActiveGuide: (() => void) | undefined
   let completeActiveAction: ((action: string) => boolean) | undefined
   let generation = 0
+  let active = true
 
   /** 读取当前引导的完成状态；存储不可用时仍允许使用。 */
   const isCompleted = (): boolean => {
@@ -238,15 +247,21 @@
     force = false,
     fromStepId?: string
   ): Promise<void> => {
-    if (shouldSkipStart(force)) return
+    if (!active || shouldSkipStart(force)) return
     stopGuide()
     const request = generation
     loading.value = true
+    let releaseDriver: (() => void) | undefined
     try {
       const { driver } = await import('driver.js')
       if (request !== generation) return
       const start = resolveStart(fromStepId)
       if (!start) return
+      releaseDriver = claimDriverSession(document, stopGuide)
+      if (request !== generation) {
+        releaseDriver()
+        return
+      }
       const { activeSteps, initialIndex } = start
       let reason: 'close' | 'complete' | 'dispose' | 'skip' = 'close'
       let currentStepIndex = initialIndex
@@ -277,6 +292,7 @@
       const finalizeGuide = (): void => {
         if (finalized) return
         finalized = true
+        releaseDriver?.()
         if (activeDriver === driverObj) {
           activeDriver = null
           disposeActiveGuide = undefined
@@ -291,8 +307,11 @@
         }
       }
       const destroyGuide = (): void => {
-        driverObj.destroy()
-        finalizeGuide()
+        try {
+          driverObj.destroy()
+        } finally {
+          finalizeGuide()
+        }
       }
       const advanceGuide = (): void => {
         if (transitioning || waitingForAction()) return
@@ -386,6 +405,7 @@
       emit('start')
       if (request === generation) driverObj.drive(initialIndex)
     } catch (error) {
+      releaseDriver?.()
       if (request === generation) {
         stopGuide()
         emit('error', error)
@@ -412,8 +432,24 @@
     }
   })
 
-  onBeforeUnmount(stopGuide)
-  watch(() => props.steps, stopGuide)
+  onActivated(() => {
+    active = true
+  })
+  const deactivate = () => {
+    active = false
+    stopGuide()
+  }
+  onDeactivated(deactivate)
+  onBeforeUnmount(deactivate)
+  watch(
+    [
+      () => props.steps,
+      () => (props.persistence?.enabled ? persistKey.value : undefined),
+    ],
+    // 完成记录属于开始时的教程范围，不能在应用切换范围后写入新键。
+    stopGuide,
+    { flush: 'sync' }
+  )
   watch(
     [themeStyle, () => props.theme],
     () => {

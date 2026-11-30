@@ -769,8 +769,8 @@
     )
     return {
       type: date.type,
-      startPlaceholder: '开始时间',
-      endPlaceholder: '结束时间',
+      startPlaceholder: t('search.startTime'),
+      endPlaceholder: t('search.endTime'),
       format: date.format,
       valueFormat: date.format,
       clearable: true,

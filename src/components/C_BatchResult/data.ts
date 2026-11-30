@@ -15,15 +15,18 @@ export const BATCH_STATUSES = [
 ] as const
 
 /** 同一业务key以最后一条为准；分页只挂载当前页行。 */
-export function useBatchResults(props: Readonly<BatchResultProps>) {
+export function useBatchResults<K extends string | number>(
+  props: Readonly<BatchResultProps<K>>
+) {
   const { t } = useComponentLocale(() => props.locale)
   const filter = shallowRef<'all' | BatchOperationResult['status']>('all')
   const page = shallowRef(1)
-  const pageSize = computed(() =>
-    Number.isFinite(props.pageSize) && props.pageSize! > 0
-      ? Math.max(1, Math.trunc(props.pageSize!))
+  const pageSize = computed(() => {
+    const size = props.pageSize ?? 20
+    return Number.isFinite(size) && size > 0
+      ? Math.max(1, Math.trunc(size))
       : 20
-  )
+  })
   const latest = computed(() => [
     ...new Map(props.results.map(result => [result.key, result])).values(),
   ])

@@ -5,6 +5,38 @@ import { nextTick } from 'vue'
 import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
 import type { ActionItem } from '../../src/components/C_ActionBar/types'
 
+test('button directives preserve their optional value, argument and modifiers', () => {
+  const binding = vi.fn()
+  const wrapper = mount(C_ActionBar, {
+    props: {
+      actions: [
+        {
+          label: 'Review',
+          directives: [
+            [
+              {
+                mounted(_, directive) {
+                  binding(directive.value, directive.arg, directive.modifiers)
+                },
+              },
+              'review',
+              'permission',
+              { quiet: true },
+            ],
+          ],
+        },
+      ],
+    },
+  })
+  try {
+    expect(binding).toHaveBeenCalledExactlyOnceWith('review', 'permission', {
+      quiet: true,
+    })
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test('only marked simple actions move into the overflow menu and keep their original execution lock', async () => {
   const callbacks = new Set<() => void>()
   class ControlledObserver {

@@ -37,9 +37,9 @@ export interface TimeRuntimeProps<
   hourStep?: number
   minuteStep?: number
   secondStep?: number
-  startTimeProps?: Record<string, any>
-  endTimeProps?: Record<string, any>
-  attrs?: Record<string, any>
+  startTimeProps?: Record<string, unknown>
+  endTimeProps?: Record<string, unknown>
+  attrs?: Record<string, unknown>
   defaultStartTime?: number | null
   defaultEndTime?: number | null
   defaultSingleTime?: number | null
@@ -64,6 +64,7 @@ export interface TimeEmits<
 > {
   'update:modelValue': [value: TimeModelValue<M, V>]
   change: [value: TimeModelValue<M, V>]
+  /** 旧事件继续输出时间戳；交给 v-model 的值由 valueMode 决定。 */
   'change-range': [startTime: number | null, endTime: number | null]
   'change-single': [time: number | null]
   'change-start': [time: number | null]

@@ -12,6 +12,7 @@ import type {
   UploadedChunksQueryFn,
   MergeChunksFn,
 } from '../types'
+import { sendUploadRequest } from '../uploadRequest'
 
 interface UseChunkUploadOptions {
   scheduler?: UploadScheduler
@@ -364,59 +365,9 @@ export function useChunkUpload(options: UseChunkUploadOptions) {
   }
 }
 
-/** 默认 XMLHttpRequest 上传实现 */
 function defaultUploadRequest(options: UploadRequestOptions) {
-  const xhr = new XMLHttpRequest()
-
-  xhr.open('POST', options.action)
-
-  // 设置请求头
-  if (options.headers) {
-    Object.entries(options.headers).forEach(([key, value]) => {
-      xhr.setRequestHeader(key, value)
-    })
-  }
-
-  // 上传进度
-  xhr.upload.addEventListener('progress', e => {
-    if (e.lengthComputable) {
-      options.onProgress?.(Math.round((e.loaded / e.total) * 100))
-    }
-  })
-
-  xhr.addEventListener('load', () => {
-    if (xhr.status >= 200 && xhr.status < 300) {
-      let response: any
-      try {
-        response = JSON.parse(xhr.responseText)
-      } catch {
-        response = xhr.responseText
-      }
-      options.onSuccess?.(response)
-    } else {
-      options.onError?.(new Error(`上传失败: HTTP ${xhr.status}`))
-    }
-  })
-
-  xhr.addEventListener('error', () => {
-    options.onError?.(new Error('网络错误'))
-  })
-  xhr.addEventListener('abort', () => {
+  // 分片协程等待请求结算，取消时仍需通知它结束当前 Promise。
+  return sendUploadRequest(options, () =>
     options.onError?.(new DOMException('上传已取消', 'AbortError'))
-  })
-
-  const formData = new FormData()
-  formData.append('file', options.file, options.filename)
-
-  if (options.data) {
-    Object.entries(options.data).forEach(([key, value]) => {
-      formData.append(key, String(value))
-    })
-  }
-
-  xhr.send(formData)
-
-  return {
-    abort: () => xhr.abort(),
-  }
+  )
 }

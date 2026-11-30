@@ -8,7 +8,7 @@
   import type { BatchOperationResult } from '@robot-admin/naive-ui-components/data'
   import '@robot-admin/naive-ui-components/C_BatchResult/style.css'
 
-  const results: BatchOperationResult[] = [
+  const results: BatchOperationResult<string>[] = [
     { key: 'ORDER-1', status: 'success' },
     {
       key: 'ORDER-2',
@@ -23,7 +23,7 @@
       retryable: false,
     },
   ]
-  function retry(keys: (string | number)[]) {
+  function retry(keys: string[]) {
     // 使用应用已有的命令适配器；后端仍须再次校验权限、状态、版本和幂等令牌。
     orderActions.retry(keys)
   }
@@ -38,7 +38,7 @@
 </template>
 ```
 
-同一 `key` 多次出现时，以最后一条结果为准，摘要、表格和重试资格保持一致。`retry` 只发送最后状态为 `failure` / `conflict` 且 `retryable: true` 的去重key；后来已成功或跳过的行不会再次发送。失败不等于允许重试。
+`retry` 从 `results` 推断键类型。字符串键得到 `string[]`，数字键得到 `number[]`。同一 `key` 以最后一条结果为准，事件只包含最终状态为 `failure` 或 `conflict` 且标记为 `retryable: true` 的去重键。
 
 默认每页 20 条，可通过 `pageSize` 调整。表格只接收当前页，当前页超过 20 行时启用虚拟滚动。切换状态筛选时回到第一页，结果数量缩小会修正页码。
 

@@ -22,7 +22,7 @@
           :size="16"
           class="mr-2"
         />
-        <span>{{ title || getLanguageTitle(language) }}</span>
+        <span>{{ title || languageTitle }}</span>
       </div>
       <div class="c-code-actions">
         <NTooltip trigger="hover">
@@ -144,7 +144,7 @@
               :size="16"
               class="mr-2"
             />
-            <span>{{ title || getLanguageTitle(language) }}</span>
+            <span>{{ title || languageTitle }}</span>
           </div>
           <NButton
             size="small"
@@ -200,6 +200,7 @@
   })
 
   import type { CodeProps } from './types'
+  import { languagePresentation } from './languagePresentation'
 
   const themeStyle = useComponentTheme()
 
@@ -249,36 +250,15 @@
   }
   refreshHighlighter()
 
-  // 语言图标映射（使用标准的 MDI 图标名称）
-  const languageIcon = computed(() => {
-    const iconMap: Record<string, string> = {
-      javascript: 'mdi:language-javascript',
-      typescript: 'mdi:language-typescript',
-      python: 'mdi:language-python',
-      html: 'mdi:language-html5',
-      css: 'mdi:language-css3',
-      vue: 'mdi:vuejs',
-      react: 'mdi:react',
-      json: 'mdi:code-json',
-      java: 'mdi:language-java',
-      cpp: 'mdi:language-cpp',
-      go: 'mdi:language-go',
-      rust: 'mdi:language-rust',
-      php: 'mdi:language-php',
-      csharp: 'mdi:language-csharp',
-      sql: 'mdi:database',
-      yaml: 'mdi:file-code',
-      xml: 'mdi:xml',
-      markdown: 'mdi:language-markdown',
-      bash: 'mdi:bash',
-      shell: 'mdi:console',
-      powershell: 'mdi:powershell',
-      swift: 'mdi:language-swift',
-      kotlin: 'mdi:language-kotlin',
-      ruby: 'mdi:language-ruby',
-    }
-    return iconMap[props.language.toLowerCase()] || 'mdi:code-braces'
-  })
+  const activeLanguage = computed(
+    () => languagePresentation[props.language.toLowerCase()]
+  )
+  const languageIcon = computed(
+    () => activeLanguage.value?.icon ?? 'mdi:code-braces'
+  )
+  const languageTitle = computed(
+    () => activeLanguage.value?.title ?? props.language.toUpperCase()
+  )
 
   // 代码样式
   const codeStyle = computed(() => {
@@ -365,39 +345,6 @@
     if (value === isFullscreen.value) return
     isFullscreen.value = value
     emit('fullscreen', value)
-  }
-
-  /**
-   * 获取编程语言的显示标题
-   */
-  function getLanguageTitle(lang: string): string {
-    const titleMap: Record<string, string> = {
-      javascript: 'JavaScript',
-      typescript: 'TypeScript',
-      python: 'Python',
-      java: 'Java',
-      cpp: 'C++',
-      csharp: 'C#',
-      php: 'PHP',
-      go: 'Go',
-      rust: 'Rust',
-      html: 'HTML',
-      css: 'CSS',
-      json: 'JSON',
-      bash: 'Bash',
-      shell: 'Shell',
-      yaml: 'YAML',
-      xml: 'XML',
-      markdown: 'Markdown',
-      sql: 'SQL',
-      powershell: 'PowerShell',
-      swift: 'Swift',
-      kotlin: 'Kotlin',
-      ruby: 'Ruby',
-      vue: 'Vue',
-      react: 'React',
-    }
-    return titleMap[lang.toLowerCase()] || lang.toUpperCase()
   }
 
   defineExpose({

@@ -52,11 +52,12 @@ export interface ActionItem {
   onClick?: () => unknown
   /** 视觉属性透传。disabled/loading 与动作状态合并；onClick 作为原生点击观察者保留。 */
   buttonProps?: Partial<ButtonProps>
-  directives?: Array<
-    | [Directive, any?]
-    | [Directive, any, string?]
-    | [Directive, any, string?, Record<string, boolean>?]
-  >
+  directives?: [
+    directive: Directive,
+    value?: unknown,
+    argument?: string,
+    modifiers?: Record<string, boolean>,
+  ][]
 }
 
 /** Shared identity for inline and overflow rendering. */

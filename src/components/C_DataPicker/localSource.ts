@@ -1,9 +1,12 @@
 import { getPickerValue } from './source'
-import type { DataPickerSourceInput } from './types'
+import type { DataPickerSourceInput, DataPickerValue } from './types'
 
 /** 本地候选沿用远程选择器的分页和名称回显协议。 */
-export interface LocalDataPickerSourceOptions<T extends object> extends Pick<
-  DataPickerSourceInput<T>,
+export interface LocalDataPickerSourceOptions<
+  T extends object,
+  V extends DataPickerValue = DataPickerValue,
+> extends Pick<
+  DataPickerSourceInput<T, Record<string, unknown>, V>,
   'rowKey' | 'label' | 'value' | 'debounce' | 'minChars'
 > {
   rows: readonly T[]
@@ -14,14 +17,21 @@ export interface LocalDataPickerSourceOptions<T extends object> extends Pick<
 }
 
 /** 用已有数组构建可搜索、可分页且支持初值回显的候选源。 */
-export function createLocalDataPickerSource<T extends object>({
+export function createLocalDataPickerSource<
+  T extends object,
+  V extends DataPickerValue = DataPickerValue,
+>({
   rows,
   searchText,
   code,
   ...identity
-}: LocalDataPickerSourceOptions<T>): DataPickerSourceInput<T> {
+}: LocalDataPickerSourceOptions<T, V>): DataPickerSourceInput<
+  T,
+  Record<string, unknown>,
+  V
+> {
   const getSearchText = searchText ?? identity.label
-  const source: DataPickerSourceInput<T> = {
+  const source: DataPickerSourceInput<T, Record<string, unknown>, V> = {
     ...identity,
     request: async ({ page, pageSize, search, signal }) => {
       signal.throwIfAborted()
@@ -37,7 +47,7 @@ export function createLocalDataPickerSource<T extends object>({
     },
     resolve: async (values, signal) => {
       signal.throwIfAborted()
-      const selected = new Set(values)
+      const selected = new Set<DataPickerValue>(values)
       return rows.filter(row => selected.has(getPickerValue(identity, row)))
     },
   }

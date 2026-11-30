@@ -170,7 +170,11 @@
     primaryColor: themeColor('primary'),
   })
 
-  const getTaskTableTheme = (colors: ReturnType<typeof getThemeConfig>) => {
+  type GanttThemeColors = ReturnType<typeof getThemeConfig>
+  const defaultTimelineScales: GanttConstructorOptions['timelineHeader']['scales'] =
+    presetConfigs.basic.timelineHeader.scales
+
+  const getTaskTableTheme = (colors: GanttThemeColors) => {
     const cell = {
       bgColor: colors.gridBg,
       color: colors.textColor,
@@ -220,8 +224,8 @@
       : { ...line, lineColor: line?.lineColor ?? color }
 
   const applyThemeToTimelineHeader = (
-    timelineHeader: any,
-    themeColors: any
+    timelineHeader: GanttConstructorOptions['timelineHeader'] | undefined,
+    themeColors: GanttThemeColors
   ) => ({
     ...timelineHeader,
     backgroundColor:
@@ -234,7 +238,7 @@
       timelineHeader?.verticalLine,
       themeColors.lineColor
     ),
-    scales: timelineHeader?.scales?.map((scale: any) => ({
+    scales: (timelineHeader?.scales ?? defaultTimelineScales).map(scale => ({
       ...scale,
       style: {
         ...scale.style,
@@ -243,7 +247,10 @@
     })),
   })
 
-  const applyThemeToGrid = (grid: any, themeColors: any) => ({
+  const applyThemeToGrid = (
+    grid: GanttConstructorOptions['grid'],
+    themeColors: GanttThemeColors
+  ) => ({
     ...grid,
     backgroundColor: grid?.backgroundColor ?? themeColors.gridBg,
     horizontalLine: withLineColor(grid?.horizontalLine, themeColors.lineColor),
@@ -252,7 +259,7 @@
 
   const applyThemeToFrame = (
     frame: GanttOptions['frame'],
-    themeColors: ReturnType<typeof getThemeConfig>
+    themeColors: GanttThemeColors
   ) => ({
     ...frame,
     outerFrameStyle: {
@@ -270,11 +277,11 @@
   })
 
   const buildGanttOptions = (
-    finalConfig: any,
+    finalConfig: Partial<GanttConstructorOptions>,
     processedData: GanttTask[],
-    tableTheme: any,
-    themeColors: any
-  ) => ({
+    tableTheme: typeof import('@visactor/vtable').themes.DEFAULT,
+    themeColors: GanttThemeColors
+  ): GanttConstructorOptions => ({
     ...finalConfig,
     records: processedData,
     underlayBackgroundColor:
@@ -310,7 +317,8 @@
   ) => {
     const isDark = colorMode.value === 'dark'
     return buildGanttOptions(
-      config,
+      // 预设和用户补丁合并保留 SDK 回调，主题补全只在此边界读取 SDK 字段。
+      config as Partial<GanttConstructorOptions>,
       records,
       isDark ? themes.DARK : themes.DEFAULT,
       getThemeConfig()

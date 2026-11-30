@@ -153,7 +153,7 @@
     label: '',
   })
   const themeVars = useThemeVars()
-  // 每个实例拥有独立渐变，多个表格同时加载时也不会互相串色。
+  // useId 在同一 Vue 应用内唯一。同页多个应用需设置各自的 app.config.idPrefix。
   const id = useId()
   const orbitGradientId = `c-loading-orbit-${id}`
   const surfaceGradientId = `c-loading-surface-${id}`

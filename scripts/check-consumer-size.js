@@ -56,7 +56,7 @@ const cases = [
     // The responsive toolbar configuration and entry boundary add under 2 KiB.
     budget: 252 * 1024,
     lazyFields: true,
-    forbiddenComponents: /\/ExportMenu\d*\.js$/,
+    forbiddenComponents: /\/(?:ExportMenu|ColumnSettingsDrawer)\d*\.js$/,
   },
   {
     name: 'C_Select',

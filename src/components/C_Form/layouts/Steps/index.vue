@@ -145,6 +145,7 @@
   } from 'vue'
   import type { StepConfig, StepsLayoutConfig } from '../../types'
   import C_Icon from '../../../C_Icon/index.vue'
+  import { fieldNodeKey, fieldNodePath } from '../fieldNode'
 
   /* ================= 类型定义 ================= */
   interface StepWithItems {
@@ -264,18 +265,8 @@
   })
 
   /* ================= 工具方法 ================= */
-  const getItemKey = (item: VNode, index: number): string => {
-    if (item.key != null) {
-      return String(item.key)
-    }
-
-    const itemProps = item.props as Record<string, any> | null
-    if (itemProps?.path) {
-      return itemProps.path
-    }
-
-    return `step-item-${index}`
-  }
+  const getItemKey = (item: VNode, index: number) =>
+    fieldNodeKey(item, `step-item-${index}`)
 
   const validateCurrentStep = async (): Promise<boolean> => {
     const stepKey = stepsWithItems.value[currentStep.value]?.config.key
@@ -447,7 +438,7 @@
   ): Promise<boolean> => {
     if (!hasSteps.value) return isCurrent()
     const optionIndex = props.formItems.findIndex(
-      item => item.props?.path === field
+      item => fieldNodePath(item) === field
     )
     if (optionIndex < 0) return false
     const key =

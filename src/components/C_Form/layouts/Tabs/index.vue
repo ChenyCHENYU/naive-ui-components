@@ -150,6 +150,7 @@
     TabsLayoutConfig,
   } from '../../types'
   import C_Icon from '../../../C_Icon/index.vue'
+  import { fieldNodeKey } from '../fieldNode'
 
   /* ================= 类型定义 ================= */
   interface TabWithItems {
@@ -252,18 +253,8 @@
   })
 
   /* ================= 工具方法 ================= */
-  const getItemKey = (item: VNode, index: number): string => {
-    if (item.key != null) {
-      return String(item.key)
-    }
-
-    const itemProps = item.props as Record<string, unknown> | null
-    if (itemProps?.path) {
-      return String(itemProps.path)
-    }
-
-    return `tab-item-${index}`
-  }
+  const getItemKey = (item: VNode, index: number) =>
+    fieldNodeKey(item, `tab-item-${index}`)
 
   const validateCurrentTab = async (): Promise<boolean> => {
     const source = currentTab.value

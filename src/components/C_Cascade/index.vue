@@ -25,10 +25,13 @@
 <script lang="ts" setup>
   import { ref, computed, watch } from 'vue'
   import { NSelect } from 'naive-ui'
-  import { normalizeCascadeSelection } from './cascadeSelection'
+  import {
+    normalizeCascadeSelection,
+    projectCascadeLevels,
+  } from './cascadeSelection'
   import { useComponentDensity } from '../../composables/useComponentDensity'
   import { resolveComponentDensity } from '../../core/density'
-  import type { CascadeItem, CascadeProps, CascadeValue } from './types'
+  import type { CascadeProps, CascadeValue } from './types'
 
   defineOptions({ name: 'C_Cascade' })
 
@@ -51,19 +54,13 @@
   const levels = [0, 1, 2]
   const selectedValues = ref<(string | number | null)[]>([null, null, null])
 
-  const getLevelData = (level: number): CascadeItem[] => {
-    if (level === 0) return props.data
-    if (selectedValues.value[level - 1] === null) return []
-    const parentData = getLevelData(level - 1)
-    return (
-      parentData.find(x => x.value === selectedValues.value[level - 1])
-        ?.children || []
-    )
-  }
+  const projected = computed(() =>
+    projectCascadeLevels(props.data, selectedValues.value)
+  )
 
   const levelOptions = computed(() =>
-    levels.map(level =>
-      getLevelData(level).map(item => ({
+    projected.value.map(({ options }) =>
+      options.map(item => ({
         label: item.label,
         value: item.value,
       }))
@@ -73,7 +70,7 @@
   const isLevelLocked = (index: number) =>
     props.disabled ||
     props.readonly ||
-    (index > 0 && selectedValues.value[index - 1] === null)
+    (index > 0 && !projected.value[index - 1]?.selected)
 
   const handleChange = (index: number, value: unknown) => {
     if (isLevelLocked(index)) return
@@ -81,6 +78,12 @@
       value !== null &&
       typeof value !== 'string' &&
       typeof value !== 'number'
+    )
+      return
+    // 候选数据更新后，已打开的选择器可能仍发出上一组选项的键。
+    if (
+      value !== null &&
+      !projected.value[index]?.options.some(item => item.value === value)
     )
       return
     selectedValues.value[index] = value
@@ -93,10 +96,7 @@
   }
 
   const getSelectedItem = (index: number) => {
-    const value = selectedValues.value[index]
-    if (value === null) return null
-    const data = getLevelData(index)
-    const item = data.find(i => i.value === value)
+    const item = projected.value[index]?.selected
     return item ? { label: item.label, value: item.value } : null
   }
 

@@ -246,6 +246,8 @@ export interface NotificationCenterEmits {
   wsStatusChange: [status: WSConnectionStatus]
   /** 收到新消息 */
   newMessage: [message: NotificationMessage]
+  /** 已通过导航地址校验的消息链接，由宿主决定如何打开。 */
+  navigate: [url: string]
 }
 
 /** 组件 Expose */

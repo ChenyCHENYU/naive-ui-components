@@ -95,6 +95,7 @@ test.each([false, true])(
     const componentUid = wrapper.getComponent(C_Table).vm.$.uid
     const nativeUid = wrapper.getComponent(NDataTable).vm.$.uid
     await wrapper.get('.column-settings-btn').trigger('click')
+  await vi.dynamicImportSettled()
     await flushPromises()
     wrapper.getComponent({ name: 'ColumnSettings' }).vm.$emit(
       'change',
@@ -264,6 +265,7 @@ test('reset clears only the active account key and preserves another account sav
   await flushPromises()
   expect(localStorage.getItem(storedKey('tenant-a/user-a'))).not.toBeNull()
   await wrapper.get('.column-settings-btn').trigger('click')
+  await vi.dynamicImportSettled()
   await flushPromises()
   wrapper.getComponent({ name: 'ColumnSettings' }).vm.$emit('reset')
   await flushPromises()

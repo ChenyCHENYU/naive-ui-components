@@ -38,33 +38,13 @@
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { computed, ref, toRef, watch, onMounted } from 'vue'
   import { useQRCode } from './composables/useQRCode'
-  import type {
-    ErrorCorrectionLevel,
-    ExportType,
-    LogoOptions,
-    QRCodeExpose,
-    RenderMode,
-  } from './types'
+  import type { ExportType, QRCodeExpose, QRCodeProps } from './types'
   import { sanitizeSvg } from '../../utils/html'
 
   defineOptions({ name: 'C_QRCode' })
   const themeStyle = useComponentTheme()
 
-  interface Props {
-    value: string
-    size?: number
-    color?: string
-    bgColor?: string
-    errorCorrectionLevel?: ErrorCorrectionLevel
-    margin?: number
-    mode?: RenderMode
-    logo?: LogoOptions
-    showBorder?: boolean
-    label?: string
-    showLabel?: boolean
-  }
-
-  const props = withDefaults(defineProps<Props>(), {
+  const props = withDefaults(defineProps<QRCodeProps>(), {
     size: 200,
     color: '#000000',
     bgColor: '#FFFFFF',

@@ -41,7 +41,15 @@
 
 <script setup lang="ts">
   import { useComponentTheme } from '../../composables/useComponentTheme'
-  import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+  import {
+    computed,
+    nextTick,
+    onActivated,
+    onBeforeUnmount,
+    onDeactivated,
+    ref,
+    watch,
+  } from 'vue'
   import ContextMenuItems from './ContextMenuItems.vue'
   import {
     DEFAULT_CONTEXT_MENU_PROPS,
@@ -72,7 +80,9 @@
   const visible = ref(false)
   const position = ref({ x: 0, y: 0 })
   const menuRef = ref<HTMLElement>()
-  let previousFocus: HTMLElement | null = null
+  let previousFocus: HTMLElement | SVGElement | null = null
+  let menuVersion = 0
+  let active = true
   const scrollPositions = new Map<EventTarget, [number, number]>()
 
   /** 只跟踪影响调用位置的祖先；打开前已发生的滚动通知不应关闭新菜单。 */
@@ -128,7 +138,7 @@
   function moveFocus(delta: number, event: KeyboardEvent) {
     const items = focusableItems(event)
     if (items.length === 0) return
-    const index = items.indexOf(document.activeElement as HTMLElement)
+    const index = items.findIndex(item => item === document.activeElement)
     const next =
       index < 0
         ? delta > 0
@@ -149,8 +159,9 @@
   }))
 
   // ===== 边界校正 =====
-  const adjustPosition = () => {
+  const adjustPosition = (version: number) => {
     nextTick(() => {
+      if (version !== menuVersion) return
       const el = menuRef.value
       if (!el) return
       const rect = el.getBoundingClientRect()
@@ -169,42 +180,62 @@
 
   // ===== 打开/关闭 =====
   const open = (x: number, y: number) => {
-    if (props.disabled) return
+    if (!active || props.disabled) return
+    const version = ++menuVersion
+    const { activeElement } = document
     if (!visible.value)
-      previousFocus = document.activeElement as HTMLElement | null
+      previousFocus =
+        activeElement instanceof HTMLElement ||
+        activeElement instanceof SVGElement
+          ? activeElement
+          : null
     position.value = {
       x: Number.isFinite(x) ? Math.max(0, x) : 0,
       y: Number.isFinite(y) ? Math.max(0, y) : 0,
     }
     rememberScrollPositions(position.value.x, position.value.y)
-    visible.value = true
-    emit('open', { ...position.value })
-    adjustPosition()
     window.addEventListener('resize', close)
     window.addEventListener('scroll', closeOnScroll, true)
+    visible.value = true
+    if (version !== menuVersion) return
+    emit('open', { ...position.value })
+    adjustPosition(version)
 
-    nextTick(() => focusBoundary('first'))
+    nextTick(() => {
+      if (version === menuVersion) focusBoundary('first')
+    })
   }
 
-  const close = () => {
-    if (!visible.value) return
-    visible.value = false
+  const resetMenu = () => {
+    const version = ++menuVersion
+    previousFocus = null
     window.removeEventListener('resize', close)
     window.removeEventListener('scroll', closeOnScroll, true)
     scrollPositions.clear()
+    visible.value = false
+    return version
+  }
+
+  const closeMenu = (restoreFocus: boolean) => {
+    if (!visible.value) return
+    // 关闭事件可以同步打开另一处菜单，旧回调只能恢复自己的触发者。
+    const focusTarget = previousFocus
+    const version = resetMenu()
     emit('close')
+    if (!restoreFocus) return
     nextTick(() => {
-      if (previousFocus?.isConnected)
-        previousFocus.focus({ preventScroll: true })
-      previousFocus = null
+      if (version === menuVersion && focusTarget?.isConnected)
+        focusTarget.focus({ preventScroll: true })
     })
   }
+  const close = () => closeMenu(true)
 
   // ===== 菜单项选择 =====
   const handleSelect = (item: ContextMenuItem) => {
     if (props.disabled || !visible.value) return
+    const version = menuVersion
     emit('select', item)
-    if (props.autoClose) close()
+    if (props.autoClose && version === menuVersion) close()
   }
 
   watch(
@@ -215,11 +246,17 @@
     { flush: 'sync' }
   )
 
+  onActivated(() => {
+    active = true
+  })
+  onDeactivated(() => {
+    // 遮罩传送到 body，缓存页面离开时必须主动关闭。
+    active = false
+    closeMenu(false)
+  })
   onBeforeUnmount(() => {
-    window.removeEventListener('resize', close)
-    window.removeEventListener('scroll', closeOnScroll, true)
-    scrollPositions.clear()
-    visible.value = false
+    active = false
+    resetMenu()
   })
 
   // ===== 暴露 API =====

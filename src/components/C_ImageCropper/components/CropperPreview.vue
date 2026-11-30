@@ -10,15 +10,15 @@
       class="preview-main"
       :class="{ 'preview-main--circular': circular }"
     >
-      <template v-if="hasValidPreview">
+      <template v-if="preview">
         <div
           class="preview-main__viewport"
           :style="mainViewportStyle"
         >
-          <div :style="previewData.div">
+          <div :style="preview.div">
             <img
-              :src="previewData.url"
-              :style="previewData.img"
+              :src="preview.url"
+              :style="preview.img"
               alt="preview"
             />
           </div>
@@ -46,15 +46,15 @@
           :class="{ 'preview-thumb__box--circular': circular }"
           :style="{ width: `${item.size}px`, height: `${item.size}px` }"
         >
-          <template v-if="hasValidPreview">
+          <template v-if="preview">
             <div
               class="preview-thumb__viewport"
               :style="getThumbViewportStyle(item.size)"
             >
-              <div :style="previewData.div">
+              <div :style="preview.div">
                 <img
-                  :src="previewData.url"
-                  :style="previewData.img"
+                  :src="preview.url"
+                  :style="preview.img"
                   alt="thumb"
                 />
               </div>
@@ -70,9 +70,10 @@
 <script setup lang="ts">
   import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
   import C_Icon from '../../C_Icon/index.vue'
+  import type { CropperPreviewData } from '../types'
 
   const props = defineProps<{
-    previewData: any
+    previewData: CropperPreviewData | null
     circular?: boolean
   }>()
 
@@ -85,22 +86,21 @@
     { label: '32px', size: 32 },
   ]
 
-  const hasValidPreview = computed(() => {
-    const d = props.previewData
-    return d && d.url && d.w > 0 && d.h > 0
+  const preview = computed(() => {
+    const data = props.previewData
+    return data && data.url && data.w > 0 && data.h > 0 ? data : null
   })
 
   const mainViewportStyle = computed(() => {
-    if (!hasValidPreview.value) return {}
-    const { w } = props.previewData
-    const zoom = mainBoxWidth.value / w
-    return { zoom, overflow: 'hidden' }
+    return preview.value
+      ? { zoom: mainBoxWidth.value / preview.value.w, overflow: 'hidden' }
+      : {}
   })
 
   function getThumbViewportStyle(size: number) {
-    if (!hasValidPreview.value) return {}
-    const { w } = props.previewData
-    return { zoom: size / w, overflow: 'hidden' }
+    return preview.value
+      ? { zoom: size / preview.value.w, overflow: 'hidden' }
+      : {}
   }
 
   let resizeObserver: ResizeObserver | null = null

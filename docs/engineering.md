@@ -137,6 +137,7 @@ bun run changeset       # 记录变更及版本级别
 bun run version         # 更新版本号与 CHANGELOG
 bun run verify          # 发布前完整验证
 bun run test:browser    # 在正式构建产物上运行三浏览器回归
+bun run test:performance # 校验组织图、多表联动与编辑性能
 npm pack --dry-run      # 核对 npm 包的实际文件清单
 bun run release         # 发布 Changesets 中待发布版本
 ```

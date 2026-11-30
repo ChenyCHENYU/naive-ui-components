@@ -15,14 +15,15 @@ export type DataPickerRequest<
 export interface DataPickerSourceInput<
   T extends object,
   TFilters extends object = Record<string, unknown>,
+  V extends DataPickerValue = DataPickerValue,
 > {
   rowKey: TableRowKey<T>
   /** 提交值不同于行键时才需要指定。 */
-  value?(row: T): DataPickerValue
+  value?(row: T): V
   label(row: T): string
   request(query: DataPickerRequest<TFilters>): Promise<OptionPage<T>>
   resolve?(
-    values: readonly DataPickerValue[],
+    values: readonly V[],
     signal: AbortSignal,
     context?: { scope?: string | number }
   ): Promise<readonly T[]>
@@ -106,11 +107,15 @@ export interface DataPickerSource<
 export interface DataPickerProps<
   T extends object,
   TFilters extends object = Record<string, unknown>,
+  M extends boolean = boolean,
+  V extends DataPickerValue = DataPickerValue,
 > {
-  source: DataPickerSourceInput<T, TFilters>
+  source: DataPickerSourceInput<T, TFilters, V>
   columns: TableColumn<T>[]
-  modelValue?: DataPickerValue | readonly DataPickerValue[] | null
-  multiple?: boolean
+  /** 可以读取已有单值或数组，确认事件按 multiple 输出当前模式的形状。 */
+  modelValue?: NoInfer<V | readonly V[]> | null
+  /** 保留 Boolean 运行时声明，Vue 会将模板中的裸属性转换为 true。 */
+  multiple?: M & boolean
   disabled?: boolean
   readonly?: boolean
   clearable?: boolean
@@ -154,8 +159,12 @@ export interface DataPickerProps<
   history?: DataPickerHistoryOptions
 }
 
-export interface DataPickerEmits<T extends object> {
-  'update:modelValue': [value: DataPickerValue | DataPickerValue[] | null]
+export interface DataPickerEmits<
+  T extends object,
+  M extends boolean = boolean,
+  V extends DataPickerValue = DataPickerValue,
+> {
+  'update:modelValue': [value: M extends true ? V[] : V | null]
   /** 仅包含确认时已解析的行，尚未解析的选中值仍保留在 modelValue。 */
   select: [rows: T[]]
   cancel: []

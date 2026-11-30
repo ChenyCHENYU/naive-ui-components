@@ -17,6 +17,7 @@ import { useTreeSearch } from './useTreeSearch'
 import { useTreeNodeRendering } from './useTreeNodeRendering'
 import { treeSearchKey } from '../searchProjection'
 import { resolveComponentDensity } from '../../../core/density'
+import { useComponentDensity } from '../../../composables/useComponentDensity'
 import type {
   TreeNodeData,
   ActionConfig,
@@ -502,7 +503,9 @@ export function useTreeOperations<T extends object = TreeNodeData>(
     return false
   })
   const treeRef = shallowRef<TreeInst>()
-  const density = computed(() => resolveComponentDensity(props.density))
+  // 保留实例覆盖区域的优先级，按钮尺寸和树节点高度从同一值派生。
+  const scopedDensity = useComponentDensity(() => props.density)
+  const density = computed(() => resolveComponentDensity(scopedDensity.value))
   // 业务节点无需 Naive 的字符串索引签名；仅在原生渲染器边界适配一次。
   const treeBindings = computed<NaiveTreeProps>(
     () =>
@@ -529,9 +532,9 @@ export function useTreeOperations<T extends object = TreeNodeData>(
         renderSuffix,
         themeOverrides: {
           nodeHeight:
-            props.density === 'compact'
+            density.value.density === 'compact'
               ? '28px'
-              : props.density === 'comfortable'
+              : density.value.density === 'comfortable'
                 ? '40px'
                 : '34px',
           nodeWrapperPadding: '0',

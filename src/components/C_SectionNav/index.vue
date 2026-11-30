@@ -27,17 +27,17 @@
   </nav>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="K extends string">
   import { computed, type ComponentPublicInstance } from 'vue'
   import { useThemeVars } from 'naive-ui'
   import { useComponentLocale } from '../../composables/useComponentLocale'
   import type { SectionNavItem, SectionNavProps } from './types'
 
   defineOptions({ name: 'C_SectionNav' })
-  const props = defineProps<SectionNavProps>()
+  const props = defineProps<SectionNavProps<K>>()
   const emit = defineEmits<{
-    'update:modelValue': [key: string]
-    select: [key: string]
+    'update:modelValue': [key: K]
+    select: [key: K]
   }>()
   const { t } = useComponentLocale(() => props.locale)
   const theme = useThemeVars()
@@ -48,20 +48,20 @@
     '--c-section-active': theme.value.actionColor,
     '--c-section-radius': theme.value.borderRadius,
   }))
-  const buttons = new Map<string, HTMLButtonElement>()
+  const buttons = new Map<K, HTMLButtonElement>()
   const setButton = (
-    key: string,
+    key: K,
     value: Element | ComponentPublicInstance | null
   ) => {
     if (value instanceof HTMLButtonElement) buttons.set(key, value)
     else buttons.delete(key)
   }
-  const select = (item: SectionNavItem) => {
+  const select = (item: SectionNavItem<K>) => {
     if (item.disabled) return
     emit('update:modelValue', item.key)
     emit('select', item.key)
   }
-  const onKeydown = (event: KeyboardEvent, key: string) => {
+  const onKeydown = (event: KeyboardEvent, key: K) => {
     const enabled = props.items.filter(item => !item.disabled)
     const index = enabled.findIndex(item => item.key === key)
     let next = index

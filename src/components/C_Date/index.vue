@@ -161,55 +161,38 @@
       : 'yyyy-MM-dd'
   })
 
-  // —— 四种基础模式：computed getter/setter 实现受控绑定 ——
-  // 后缀 Model 避免与同名 prop 产生 vue/no-dupe-keys 冲突
-  const singleDateModel = computed<DateValue>({
-    get: () =>
-      props.modelValue !== undefined
-        ? (props.modelValue as DateValue)
-        : (props.singleDate ?? null),
-    set: val => {
-      emits('update:modelValue', modeValue(val))
-      emits('update:singleDate', val)
-      emits('change', modeValue(val))
-    },
-  })
+  /** 标准模型优先，保留各旧双向绑定及其原有通知顺序。 */
+  function bindDateValue<V extends DateModelValue>(
+    readLegacy: () => V,
+    updateLegacy: (value: V) => void
+  ) {
+    return computed<V>({
+      get: () =>
+        props.modelValue === undefined ? readLegacy() : (props.modelValue as V),
+      set: value => {
+        emits('update:modelValue', modeValue(value))
+        updateLegacy(value)
+        emits('change', modeValue(value))
+      },
+    })
+  }
 
-  const singleDateTimeModel = computed<DateValue>({
-    get: () =>
-      props.modelValue !== undefined
-        ? (props.modelValue as DateValue)
-        : (props.singleDateTime ?? null),
-    set: val => {
-      emits('update:modelValue', modeValue(val))
-      emits('update:singleDateTime', val)
-      emits('change', modeValue(val))
-    },
-  })
-
-  const dateRangeModel = computed<DateRangeValue>({
-    get: () =>
-      props.modelValue !== undefined
-        ? (props.modelValue as DateRangeValue)
-        : (props.dateRange ?? null),
-    set: val => {
-      emits('update:modelValue', modeValue(val))
-      emits('update:dateRange', val)
-      emits('change', modeValue(val))
-    },
-  })
-
-  const dateTimeRangeModel = computed<DateRangeValue>({
-    get: () =>
-      props.modelValue !== undefined
-        ? (props.modelValue as DateRangeValue)
-        : (props.dateTimeRange ?? null),
-    set: val => {
-      emits('update:modelValue', modeValue(val))
-      emits('update:dateTimeRange', val)
-      emits('change', modeValue(val))
-    },
-  })
+  const singleDateModel = bindDateValue(
+    () => props.singleDate ?? null,
+    value => emits('update:singleDate', value)
+  )
+  const singleDateTimeModel = bindDateValue(
+    () => props.singleDateTime ?? null,
+    value => emits('update:singleDateTime', value)
+  )
+  const dateRangeModel = bindDateValue(
+    () => props.dateRange ?? null,
+    value => emits('update:dateRange', value)
+  )
+  const dateTimeRangeModel = bindDateValue(
+    () => props.dateTimeRange ?? null,
+    value => emits('update:dateTimeRange', value)
+  )
 
   // —— smart-range：两个独立 ref（prop 名为 smartRange，start/endDate 无命名冲突）——
   const startDate = ref<DateValue>(null)

@@ -1,9 +1,11 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
+import { NButton } from 'naive-ui'
 import C_ImageCropper from '../../src/components/C_ImageCropper/index.vue'
 
 const readers: FakeReader[] = []
+const cropSnapshots: Array<(canvas: HTMLCanvasElement) => void> = []
 class FakeReader {
   static LOADING = 1
   readyState = 0
@@ -29,7 +31,12 @@ vi.mock('vue-cropper', async () => {
     VueCropper: defineComponent({
       name: 'VueCropper',
       props: ['img'],
-      setup(props) {
+      emits: ['img-load'],
+      setup(props, { expose }) {
+        expose({
+          getCropChecked: (capture: (canvas: HTMLCanvasElement) => void) =>
+            cropSnapshots.push(capture),
+        })
         return () => h('div', { 'data-image': props.img })
       },
     }),
@@ -38,6 +45,7 @@ vi.mock('vue-cropper', async () => {
 
 afterEach(() => {
   readers.length = 0
+  cropSnapshots.length = 0
   vi.unstubAllGlobals()
 })
 
@@ -47,6 +55,59 @@ const prepare = () => {
     props: { src: 'seed', showPreview: false, showToolbar: false },
   })
 }
+
+test('reopening the same modal image invalidates the earlier confirmation', async () => {
+  const wrapper = mount(C_ImageCropper, {
+    props: {
+      src: 'same-image',
+      modal: true,
+      showPreview: false,
+      showToolbar: false,
+    },
+    global: {
+      stubs: {
+        NModal: {
+          props: ['show'],
+          template: '<div v-if="show"><slot/><slot name="footer"/></div>',
+        },
+      },
+    },
+  })
+  async function startCrop() {
+    wrapper.vm.open()
+    await nextTick()
+    wrapper.getComponent({ name: 'VueCropper' }).vm.$emit('img-load', 'success')
+    await nextTick()
+    const button = wrapper
+      .findAllComponents(NButton)
+      .find(item => item.text() === '确认裁剪')!
+    await button.trigger('click')
+  }
+  try {
+    await startCrop()
+    wrapper.vm.close()
+    await startCrop()
+    expect(cropSnapshots).toHaveLength(2)
+    const canvas = document.createElement('canvas')
+    const encode = vi
+      .spyOn(canvas, 'toDataURL')
+      .mockReturnValue('data:image/png;base64,test')
+    vi.spyOn(canvas, 'toBlob').mockImplementation(callback =>
+      callback(new Blob(['new']))
+    )
+    cropSnapshots[0]!(canvas)
+    await flushPromises()
+    expect(encode).not.toHaveBeenCalled()
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+    cropSnapshots[1]!(canvas)
+    await flushPromises()
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
+    expect(wrapper.emitted('crop')).toHaveLength(1)
+    expect(wrapper.emitted('error')).toBeUndefined()
+  } finally {
+    wrapper.unmount()
+  }
+})
 
 test('a newer crop file aborts the previous reader and ignores its late result', async () => {
   const wrapper = prepare()

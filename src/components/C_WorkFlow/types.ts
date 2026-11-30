@@ -2,7 +2,14 @@
  * 工作流相关类型定义
  */
 import type { VNodeChild } from 'vue'
+import type { FitViewParams, SetCenterOptions } from '@vue-flow/core'
 import type { WorkflowPeopleOptions } from './people'
+
+/** 画布控制只依赖两种 SDK 操作，不向节点及验证逻辑传递完整实例。 */
+export interface WorkflowViewport {
+  fitView?: (options?: FitViewParams) => void
+  setCenter?: (x: number, y: number, options?: SetCenterOptions) => void
+}
 
 /* 基础用户类型 */
 export interface User {
@@ -222,6 +229,7 @@ export interface WorkflowEmits {
   change: [value: WorkflowData]
   'node-click': [node: WorkflowNode]
   'edge-click': [edge: WorkflowEdge]
+  /** 已通过验证的保存请求。业务保存与成功反馈由宿主负责。 */
   save: [data: WorkflowData]
   'validate-error': [errors: ValidationError[]]
 }

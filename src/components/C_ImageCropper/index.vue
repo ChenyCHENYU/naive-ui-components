@@ -25,7 +25,7 @@
         @rotate="rotate"
         @flip-x="flipX"
         @flip-y="flipY"
-        @zoom="core.zoom"
+        @zoom="zoom"
         @reset="handleReset"
       />
       <div class="c-image-cropper__workspace">
@@ -113,7 +113,7 @@
         @rotate="rotate"
         @flip-x="flipX"
         @flip-y="flipY"
-        @zoom="core.zoom"
+        @zoom="zoom"
         @reset="handleReset"
       />
       <div class="c-image-cropper__workspace">
@@ -173,18 +173,29 @@
 
 <script setup lang="ts">
   import { useComponentTheme } from '../../composables/useComponentTheme'
-  import { ref, computed, watch, onBeforeUnmount } from 'vue'
+  import {
+    ref,
+    shallowRef,
+    computed,
+    watch,
+    onBeforeUnmount,
+    onDeactivated,
+  } from 'vue'
   import { NModal, NButton, NSpace } from 'naive-ui'
   import { VueCropper } from 'vue-cropper'
   import C_Icon from '../C_Icon/index.vue'
   import type {
     AspectRatioPreset,
-    CropOutputFormat,
+    CropperPreviewData,
     CropResult,
+    ImageCropperEmits,
     ImageCropperExpose,
     ImageCropperProps,
   } from './types'
-  import { useCropperCore } from './composables/useCropperCore'
+  import {
+    useCropperCore,
+    type CropperInstance,
+  } from './composables/useCropperCore'
   import CropperToolbar from './components/CropperToolbar.vue'
   import CropperPreview from './components/CropperPreview.vue'
   import { flipImageSource, type FlipAxis } from './flipImageSource'
@@ -209,13 +220,7 @@
     modalTitle: '图片裁剪',
   })
 
-  const emit = defineEmits<{
-    crop: [result: CropResult]
-    ready: []
-    error: [error: Error]
-    confirm: [result: CropResult]
-    cancel: []
-  }>()
+  const emit = defineEmits<ImageCropperEmits>()
 
   const imgSrc = ref(props.src)
   const currentRatio = ref(props.aspectRatio)
@@ -223,7 +228,8 @@
   const exporting = ref(false)
   const transforming = ref(false)
   const ready = ref(false)
-  const previewData = ref<any>(null)
+  const previewData = shallowRef<CropperPreviewData | null>(null)
+  let session = 0
   let disposed = false
   let activeReader: FileReader | null = null
 
@@ -241,8 +247,8 @@
     cancelFileRead()
   })
 
-  const inlineCropperRef = ref<any>(null)
-  const modalCropperRef = ref<any>(null)
+  const inlineCropperRef = shallowRef<CropperInstance | null>(null)
+  const modalCropperRef = shallowRef<CropperInstance | null>(null)
 
   const activeCropperRef = computed(() =>
     props.modal ? modalCropperRef.value : inlineCropperRef.value
@@ -251,15 +257,6 @@
   const containerHeight = computed(() =>
     typeof props.height === 'number' ? `${props.height}px` : props.height
   )
-
-  const vueCropperOutputType = computed(() => {
-    const map: Record<CropOutputFormat, string> = {
-      png: 'png',
-      jpeg: 'jpeg',
-      webp: 'webp',
-    }
-    return map[props.outputFormat as CropOutputFormat] || 'png'
-  })
 
   const isFixed = computed(() => currentRatio.value > 0)
 
@@ -285,13 +282,13 @@
     { label: '3:2', value: 3 / 2 },
   ]
 
-  const formatRef = computed(() => props.outputFormat as CropOutputFormat)
+  const vueCropperOutputType = computed(() => props.outputFormat)
   const qualityRef = computed(() => props.outputQuality)
   const maxWRef = computed(() => props.maxOutputWidth)
   const maxHRef = computed(() => props.maxOutputHeight)
 
   const core = useCropperCore({
-    format: formatRef,
+    format: vueCropperOutputType,
     quality: qualityRef,
     maxWidth: maxWRef,
     maxHeight: maxHRef,
@@ -301,7 +298,18 @@
     core.cropperRef.value = v
   })
 
-  function handleRealTimePreview(data: any) {
+  // 同一张图关闭后重开也属于新会话，旧导出和翻转不能释放新会话的锁。
+  function invalidateSession() {
+    session++
+    exporting.value = false
+    transforming.value = false
+    core.cancelExports()
+  }
+
+  const canEdit = () =>
+    !disposed && !props.disabled && !transforming.value && !exporting.value
+
+  function handleRealTimePreview(data: CropperPreviewData) {
     previewData.value = data
   }
   function onImgLoad(status: string | Error) {
@@ -315,15 +323,16 @@
       )
   }
   function rotate(angle: number) {
-    if (props.disabled || transforming.value || exporting.value) return
-    core.rotate(angle)
+    if (canEdit()) core.rotate(angle)
+  }
+  function zoom(scale: number) {
+    if (canEdit()) core.zoom(scale)
   }
   function handleRatio(v: number) {
-    if (props.disabled || transforming.value || exporting.value) return
-    currentRatio.value = v
+    if (canEdit()) currentRatio.value = v
   }
   function handleReset() {
-    if (props.disabled || transforming.value || exporting.value) return
+    if (!canEdit()) return
     ready.value = false
     core.reset()
   }
@@ -334,22 +343,16 @@
   }
 
   async function flip(axis: FlipAxis) {
-    if (
-      props.disabled ||
-      transforming.value ||
-      exporting.value ||
-      !imgSrc.value
-    )
-      return
+    if (!canEdit() || !imgSrc.value) return
     transforming.value = true
-    const source = imgSrc.value
+    const currentSession = session
     try {
-      const flipped = await flipImageSource(source, axis)
-      if (!disposed && imgSrc.value === source) imgSrc.value = flipped
+      const flipped = await flipImageSource(imgSrc.value, axis)
+      if (!disposed && currentSession === session) imgSrc.value = flipped
     } catch (error) {
-      reportError(error)
+      if (currentSession === session) reportError(error)
     } finally {
-      transforming.value = false
+      if (currentSession === session) transforming.value = false
     }
   }
 
@@ -364,27 +367,27 @@
   async function getCropResult(): Promise<CropResult> {
     if (disposed || !ready.value || transforming.value)
       throw new Error('Image cropper is not ready')
-    const source = imgSrc.value
+    const currentSession = session
     const result = await core.getCropResult()
-    if (disposed || source !== imgSrc.value || !ready.value)
+    if (disposed || currentSession !== session || !ready.value)
       throw new Error('Image changed during crop export')
     return result
   }
 
   async function handleConfirm() {
-    if (props.disabled || transforming.value || exporting.value || !ready.value)
-      return
+    if (!canEdit() || !ready.value) return
+    const currentSession = session
     exporting.value = true
     try {
       const result = await getCropResult()
-      if (!modalVisible.value) return
+      if (currentSession !== session || !modalVisible.value) return
       emit('confirm', result)
       emit('crop', result)
-      modalVisible.value = false
+      if (currentSession === session) modalVisible.value = false
     } catch (error) {
-      reportError(error)
+      if (currentSession === session) reportError(error)
     } finally {
-      exporting.value = false
+      if (currentSession === session) exporting.value = false
     }
   }
 
@@ -420,9 +423,27 @@
     }
   }
 
-  watch(imgSrc, () => {
-    ready.value = false
-    previewData.value = null
+  watch(
+    [imgSrc, () => props.modal],
+    () => {
+      invalidateSession()
+      ready.value = false
+      previewData.value = null
+    },
+    { flush: 'sync' }
+  )
+  watch(
+    modalVisible,
+    isOpen => {
+      if (!props.modal || isOpen) return
+      cancelFileRead()
+      invalidateSession()
+    },
+    { flush: 'sync' }
+  )
+  onDeactivated(() => {
+    cancelFileRead()
+    invalidateSession()
   })
   watch(
     () => props.src,
@@ -440,14 +461,12 @@
 
   defineExpose<ImageCropperExpose>({
     getCropResult,
-    rotate: core.rotate,
-    zoom: core.zoom,
+    rotate,
+    zoom,
     flipX,
     flipY,
-    reset: core.reset,
-    setAspectRatio: (r: number) => {
-      currentRatio.value = r
-    },
+    reset: handleReset,
+    setAspectRatio: handleRatio,
     loadFile,
     open: (src?: string) => {
       if (src) {

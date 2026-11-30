@@ -100,25 +100,27 @@ export function useCommandSearch(
     const sources = selectSources(config.sources, query.length)
     return sources.length ? { query, scope: config.scope, sources } : undefined
   })
-  const key = shallowRef<number | null>(null)
+  const key = shallowRef<CommandRequest | null>(null)
   const waiting = shallowRef(false)
-  let snapshot: CommandRequest | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
-  let revision = 0
+  let version = 0
   const resource = useDataResource({
     key,
-    load: ({ signal }) => loadGroups(snapshot!, signal),
+    load: ({ key, signal }) => loadGroups(key, signal),
   })
 
   function schedule(value: CommandRequest | undefined, delay: number): void {
+    const ticket = ++version
     clearTimeout(timer)
     key.value = null
+    // An abort listener can synchronously replace the query.
+    if (ticket !== version) return
     waiting.value = value !== undefined
-    if (!value) return
+    if (!value || ticket !== version) return
     timer = setTimeout(() => {
-      snapshot = value
-      key.value = ++revision
-      waiting.value = false
+      if (ticket !== version) return
+      key.value = value
+      if (ticket === version) waiting.value = false
     }, delay)
   }
   watch(
@@ -132,7 +134,10 @@ export function useCommandSearch(
     },
     { immediate: true, flush: 'sync' }
   )
-  onScopeDispose(() => clearTimeout(timer))
+  onScopeDispose(() => {
+    version++
+    clearTimeout(timer)
+  })
 
   const groups = computed(() => resource.data.value ?? [])
   return {

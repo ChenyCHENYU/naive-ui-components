@@ -16,6 +16,7 @@
     <a href="#快速开始">快速开始</a> ·
     <a href="#能力地图">能力地图</a> ·
     <a href="#场景接入">场景接入</a> ·
+    <a href="#按需加载与样式">按需加载</a> ·
     <a href="./docs/components.md">组件目录</a> ·
     <a href="https://www.tzagileteam.com/robot/components/preface">在线文档</a> ·
     <a href="https://robotadmin.cn">在线体验</a> ·
@@ -27,7 +28,7 @@
 
 **Naive UI Components** 是从 [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) 提炼的 Vue 3 组件库，以 `@robot-admin/naive-ui-components` 独立发布。表单、表格、实体选择和工作台可以通过类型化的配置接入。业务接口、权限和任务执行由宿主应用负责。
 
-当前仓库版本 **0.41.1**，各版本的变化见[变更记录](./CHANGELOG.md)。
+当前仓库版本 **0.41.2**，版本变化和升级说明见[变更记录](./CHANGELOG.md)。
 
 ## 快速开始
 
@@ -50,7 +51,7 @@ bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
     C_Form,
     defineFormOptions,
   } from '@robot-admin/naive-ui-components/C_Form'
-  import '@robot-admin/naive-ui-components/C_Form/style.css'
+  import '@robot-admin/naive-ui-components/C_Form/base.css'
 
   const draft = ref({ name: '' })
   const fields = defineFormOptions<typeof draft.value>([
@@ -68,9 +69,41 @@ bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
 
 保存请求可以直接交给 `config.onSubmit`。需要在模板外读写表单或主动验证时，使用 `useCForm()`。完整示例见[表单与表格](./docs/guides/usage.md#c_form--c_table-推荐用法)。
 
-### 直接使用公开 Props
+### 通过表格选择物料
 
-普通组件直接传属性，例如 `<C_Progress :percentage="62.5" />`。把属性抽成对象时，可从组件子路径导入 `ProgressProps` 等公开类型，用 `satisfies` 检查配置。需要在插槽中保留业务字段时，参考[瀑布流的类型推导](./docs/guides/waterfall.md)。
+```vue
+<script setup lang="ts">
+  import { ref } from 'vue'
+  import {
+    C_DataPicker,
+    createLocalDataPickerSource,
+  } from '@robot-admin/naive-ui-components/C_DataPicker'
+  import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
+
+  const selected = ref<number[]>([])
+  const source = createLocalDataPickerSource({
+    rows: [{ id: 1, name: '热轧卷板' }],
+    rowKey: 'id',
+    value: row => row.id,
+    label: row => row.name,
+  })
+  const columns = [{ key: 'name', title: '物料' }]
+</script>
+
+<template>
+  <C_DataPicker
+    v-model="selected"
+    :source="source"
+    :columns="columns"
+    title="选择物料"
+    multiple
+  />
+</template>
+```
+
+`source.value` 决定业务值类型。开启 `multiple` 时回写数组，单选回写单值或 `null`。远程候选提供同样的数据源接口，接入分页、回显和字段回填的方式见[实体选择指南](./docs/guides/data-picker.md)。
+
+`C_BatchResult` 从结果行推断重试键，`C_SectionNav` 从导航项推断 `select` 事件的键。配置需跨页面复用时，可以从各组件子路径导入公开类型。 [批量结果](./docs/guides/batch-results.md) · [分区导航](./docs/guides/data-workflows.md#多区域校验和导航)
 
 ## 能力地图
 
@@ -110,6 +143,8 @@ bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
 
 使用内置富文本字段时导入完整样式。普通表单与表格可以选用 `C_Form/base.css` 和 `C_Table/base.css`，自动导入对应的选项为 `importStyle: 'base'`。配置方式见[导入指南](./docs/guides/usage.md#导入方式)。
 
+`C_Table` 在首次打开列设置时加载设置面板，`C_DataPicker` 在打开选择器时加载候选表格。`check:consumer-size` 分别检查消费端首屏和打开选择器新增的 JavaScript。 [运行时性能指南](./docs/guides/runtime-performance.md)
+
 ## 文档导航
 
 | 文档                                                                                                                 | 内容                                        |
@@ -127,9 +162,13 @@ bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
 ```bash
 bun install --frozen-lockfile
 bun run verify
+bun run test:browser
+bun run test:performance
 ```
 
-`verify` 包含静态检查、单测、组件测试、打包消费检查与体积门禁。交互演示可先运行 `bun run build`，再运行 `bun run dev:search-workflows`，打开 [本地场景演示](http://127.0.0.1:4188/scenes.html)。浏览器回归在 `verify` 完成后通过 `bun run test:browser` 运行。
+`verify` 检查类型、单测、组件测试、打包消费和入口体积。随后在构建产物上运行 Chromium、Firefox、WebKit 回归，以及 Chromium 下的多表、编辑和组织图性能用例。首次运行浏览器测试前，执行 `bun run playwright install chromium firefox webkit`。 [验证与发布](./docs/engineering.md#发布)
+
+本地查看场景时，先运行 `bun run build`，再运行 `bun run dev:search-workflows`。 [本地场景演示](http://127.0.0.1:4188/scenes.html)
 
 ## Robot 生态
 

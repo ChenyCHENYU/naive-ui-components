@@ -15,7 +15,12 @@ import {
   type VNodeChild,
 } from 'vue'
 import type { DataTableRowKey } from 'naive-ui'
-import type { DataRecord, ParentChildLinkMode } from '../types'
+import type {
+  DataRecord,
+  ExpandConfig,
+  ParentChildLinkMode,
+  TableEmits,
+} from '../types'
 import { useRowEdit } from './useRowEdit'
 import { useCellEdit } from './useCellEdit'
 import { useModalEdit } from './useModalEdit'
@@ -56,9 +61,9 @@ interface TableManagerConfig {
   /* 展开配置 */
   expandable: boolean
   defaultExpandedKeys?: DataTableRowKey[]
-  onLoadExpandData?: (row: DataRecord) => Promise<any[]> | any[]
+  onLoadExpandData?: ExpandConfig<DataRecord, unknown>['onLoadData']
   onExpandError?: (error: unknown, row: DataRecord) => void
-  renderExpandContent?: unknown
+  renderExpandContent?: ExpandConfig['renderContent']
   rowExpandable?: (row: DataRecord) => boolean
 
   /* 选择配置 */
@@ -80,11 +85,16 @@ interface TableManagerConfig {
 /**
  * 表格管理器参数接口
  */
+/** 状态管理器和 CRUD 桥接复用公开的事件载荷，业务泛型由组件出口负责。 */
+export type InternalTableEvent = {
+  [K in keyof TableEmits]: [event: K, ...args: TableEmits[K]]
+}[keyof TableEmits]
+
 interface TableManagerParams {
   config: MaybeRefOrGetter<TableManagerConfig>
   data: () => DataRecord[]
   rowKey: (row: DataRecord) => DataTableRowKey
-  emit: (...args: any[]) => unknown
+  emit: (...event: InternalTableEvent) => unknown
   /** 列配置（用于编辑校验） */
   columns?: () => import('../types').TableColumn[]
   /** UI 壳提供加载内容，状态引擎保持可独立调用。 */
@@ -112,7 +122,7 @@ interface EventHandlers {
   onSelectionChange: (
     checkedKeys: DataTableRowKey[],
     checkedRows: DataRecord[],
-    childSelections: Map<DataTableRowKey, DataTableRowKey[]>
+    childSelections?: Map<DataTableRowKey, DataTableRowKey[]>
   ) => void
   onChildSelectionChange: (
     parentKey: DataTableRowKey,
@@ -216,7 +226,7 @@ export function useTableManager(params: TableManagerParams) {
     onSelectionChange: (
       checkedKeys: DataTableRowKey[],
       checkedRows: DataRecord[],
-      childSelections: Map<DataTableRowKey, DataTableRowKey[]>
+      childSelections?: Map<DataTableRowKey, DataTableRowKey[]>
     ) => {
       emit('selection-change', checkedKeys, checkedRows, childSelections)
     },
@@ -316,7 +326,8 @@ export function useTableManager(params: TableManagerParams) {
         return getConfig().defaultExpandedKeys
       },
       get onLoadData() {
-        return getConfig().onLoadExpandData
+        // 展开数据透传给宿主渲染器，旧管理器的子行选择仍按记录处理。
+        return getConfig().onLoadExpandData as ExpandConfig['onLoadData']
       },
       onError: (error: unknown, row: DataRecord) => {
         const handler = getConfig().onExpandError
@@ -324,7 +335,7 @@ export function useTableManager(params: TableManagerParams) {
         else feedback.error(t('table.loadFailed'), error)
       },
       get renderContent() {
-        return getConfig().renderExpandContent as any
+        return getConfig().renderExpandContent
       },
       get rowExpandable() {
         return getConfig().rowExpandable
@@ -355,7 +366,7 @@ export function useTableManager(params: TableManagerParams) {
       },
 
       onExpandChange: eventHandlers.onExpandChange,
-      onSelectionChange: eventHandlers.onSelectionChange as any,
+      onSelectionChange: eventHandlers.onSelectionChange,
       onChildSelectionChange: eventHandlers.onChildSelectionChange,
     })
   }

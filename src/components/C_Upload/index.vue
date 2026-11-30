@@ -69,7 +69,12 @@
   import { useUploadLocale } from './locale'
   import { ref, computed, watch } from 'vue'
   import { NProgress } from 'naive-ui'
-  import type { UploadProps, UploadExpose, UploadFileItem } from './types'
+  import type {
+    UploadProps,
+    UploadExpose,
+    UploadEmits,
+    UploadFileItem,
+  } from './types'
   import { DEFAULT_CHUNK_SIZE, DEFAULT_CONCURRENCY } from './constants'
   import { useUploadCore } from './composables/useUploadCore'
   import UploadArea from './components/UploadArea.vue'
@@ -101,15 +106,7 @@
     defaultFileList: () => [],
   })
 
-  const emit = defineEmits<{
-    change: [fileList: UploadFileItem[]]
-    success: [file: UploadFileItem, response: unknown]
-    error: [file: UploadFileItem, error: Error]
-    progress: [file: UploadFileItem, percent: number]
-    remove: [file: UploadFileItem]
-    finish: [fileList: UploadFileItem[]]
-    exceed: [files: File[], fileList: UploadFileItem[]]
-  }>()
+  const emit = defineEmits<UploadEmits>()
 
   const uploadAreaRef = ref<InstanceType<typeof UploadArea>>()
 
@@ -146,14 +143,14 @@
   /** 处理接收到的文件 */
   function handleFiles(files: File[]) {
     if (props.disabled) return
+    const list = fileList.value
     // 单选限制一次输入；显式目录模式仍接收一批文件。
     const selected =
       props.multiple || props.directory ? files : files.slice(0, 1)
-    const maxCount = Math.max(0, Math.trunc(Number(props.maxCount) || 0))
-    const available =
-      maxCount > 0 ? maxCount - fileList.value.length : selected.length
+    const maxCount = Math.trunc(Number(props.maxCount))
+    const available = maxCount > 0 ? maxCount - list.length : selected.length
     if (selected.length > available) emit('exceed', files, snapshotList())
-    if (available <= 0) return
+    if (available <= 0 || fileList.value !== list) return
 
     const items = addFiles(
       selected.length > available ? selected.slice(0, available) : selected
@@ -191,16 +188,40 @@
 
   // ─── 监听文件状态变化触发事件 ─────────────────
 
-  const previousStates = new Map<
-    string,
-    { status: UploadFileItem['status']; percent: number }
-  >(
+  type UploadState = Pick<UploadFileItem, 'status' | 'percent'>
+  const previousStates = new Map<string, UploadState>(
     fileList.value.map(file => [
       file.uid,
       { status: file.status, percent: file.percent },
     ])
   )
   let finishEmitted = false
+
+  // 状态事件允许同步换单，旧监听任务必须在下一次读写前确认列表身份。
+  function publishFileTransition(list: UploadFileItem[], file: UploadFileItem) {
+    const previous = previousStates.get(file.uid)
+    if (!previous) return true
+    if (previous.percent !== file.percent) {
+      emit('progress', snapshotFile(file), file.percent)
+      if (list !== fileList.value) return false
+    }
+    if (previous.status !== file.status) {
+      switch (file.status) {
+        case 'success':
+        case 'instant':
+          emit('success', snapshotFile(file), file.response)
+          break
+        case 'error':
+          emit(
+            'error',
+            snapshotFile(file),
+            new Error(file.error || t('upload.status.error'))
+          )
+          break
+      }
+    }
+    return list === fileList.value
+  }
 
   watch(
     fileList,
@@ -210,35 +231,13 @@
         if (!currentUids.has(uid)) previousStates.delete(uid)
       })
 
-      // eslint-disable-next-line complexity -- 单次遍历精确派发所有状态跃迁事件。
-      list.forEach(file => {
-        const previous = previousStates.get(file.uid)
-        if (previous && previous.percent !== file.percent) {
-          emit('progress', snapshotFile(file), file.percent)
-        }
-        if (
-          previous &&
-          previous.status !== file.status &&
-          (file.status === 'success' || file.status === 'instant')
-        ) {
-          emit('success', snapshotFile(file), file.response)
-        }
-        if (
-          previous &&
-          previous.status !== 'error' &&
-          file.status === 'error'
-        ) {
-          emit(
-            'error',
-            snapshotFile(file),
-            new Error(file.error || t('upload.status.error'))
-          )
-        }
+      for (const file of list) {
+        if (!publishFileTransition(list, file)) return
         previousStates.set(file.uid, {
           status: file.status,
           percent: file.percent,
         })
-      })
+      }
 
       // 检查是否全部完成
       const allDone =
@@ -249,12 +248,10 @@
             f.status === 'instant' ||
             f.status === 'error'
         )
-      if (allDone) {
-        if (!finishEmitted) emit('finish', snapshotList())
-        finishEmitted = true
-      } else {
-        finishEmitted = false
-      }
+      const finishedNow = allDone && !finishEmitted
+      finishEmitted = allDone
+      if (finishedNow) emit('finish', snapshotList())
+      if (list !== fileList.value) return
       // 传递新快照，让自定义队列同步暂停、恢复、进度及最终状态。
       emit('change', snapshotList())
     },

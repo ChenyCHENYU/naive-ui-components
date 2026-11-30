@@ -5,6 +5,10 @@ export {
   verifyCaptchaProof,
 } from './verification'
 export type {
+  CaptchaVerificationErrorCode,
+  VerifyCaptchaProofOptions,
+} from './verification'
+export type {
   CaptchaEmits,
   CaptchaInstance,
   CaptchaProof,

@@ -166,6 +166,7 @@
     type DynamicFormStateType,
   } from '../../composables/useDynamicFormState'
   import C_Icon from '../../../C_Icon/index.vue'
+  import { fieldNodeKey, fieldNodePath } from '../fieldNode'
 
   /* ================= 接口定义 ================= */
   interface Props {
@@ -245,13 +246,8 @@
   }
 
   /* ================= 工具方法 ================= */
-  const getItemKey = (item: VNode, index: number): string => {
-    return (
-      item.key?.toString() ||
-      (item.props as Record<string, unknown> | null)?.path?.toString() ||
-      `dynamic-item-${index}`
-    )
-  }
+  const getItemKey = (item: VNode, index: number) =>
+    fieldNodeKey(item, `dynamic-item-${index}`)
 
   const getItemSpan = (index: number): number => {
     const span = props.options?.[index]?.layout?.span
@@ -262,10 +258,7 @@
 
   const isDynamicField = (item: VNode): boolean => {
     if (!dynamicState.value) return false
-    const fieldId =
-      (item.props as Record<string, unknown> | null)?.path?.toString() ||
-      item.key?.toString() ||
-      ''
+    const fieldId = fieldNodePath(item) ?? item.key?.toString() ?? ''
     return dynamicState.value.state.dynamicFields.some(
       field => field.prop === fieldId
     )

@@ -93,7 +93,12 @@ export function useCronEditor(props: CronProps) {
   watch(
     () => props.modelValue,
     value => {
-      if (value !== undefined && value !== parser.expression.value) apply(value)
+      // 父级回填只在草稿与已解析模型均一致时跳过，允许回到上一个有效值。
+      if (
+        value !== undefined &&
+        (value !== draft.value || value !== parser.expression.value)
+      )
+        apply(value)
     }
   )
   watch(

@@ -4,6 +4,7 @@ import { defineComponent, h, nextTick, reactive, shallowRef } from 'vue'
 import { NButton, NDrawer, NTag } from 'naive-ui'
 import { VueFlow } from '@vue-flow/core'
 import Workflow from '../../src/components/C_WorkFlow/index.vue'
+import { COMPONENT_FEEDBACK_KEY } from '../../src/component-config'
 import { useWorkflowNodes } from '../../src/components/C_WorkFlow/composables/useWorkflowNodes'
 import { validateWorkflowBranches } from '../../src/components/C_WorkFlow/composables/workflowBranches'
 import type {
@@ -512,9 +513,11 @@ test('an externally replaced model invalidates its open preview and its old conf
 
 test('an equal controlled echo retains preview and confirmation emits once', async () => {
   const data = model()
+  const success = vi.fn()
   const wrapper = mount(Workflow, {
     props: { modelValue: data },
     attachTo: document.body,
+    global: { provide: { [COMPONENT_FEEDBACK_KEY]: { success } } },
   })
   await flushPromises()
   wrapper.vm.previewWorkflow()
@@ -529,4 +532,5 @@ test('an equal controlled echo retains preview and confirmation emits once', asy
   confirm.vm.$emit('click')
   confirm.vm.$emit('click')
   expect(wrapper.emitted('save')).toEqual([[data]])
+  expect(success).not.toHaveBeenCalled()
 })

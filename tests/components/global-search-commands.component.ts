@@ -1,6 +1,8 @@
 import { DOMWrapper, mount } from '@vue/test-utils'
 import { expect, test, vi } from 'vitest'
+import { effectScope, ref } from 'vue'
 import C_GlobalSearch from '../../src/components/C_GlobalSearch/index.vue'
+import { useCommandSearch } from '../../src/components/C_GlobalSearch/composables/useCommandSearch'
 import type {
   GlobalSearchCommandItem,
   GlobalSearchCommandSource,
@@ -25,6 +27,46 @@ async function open(wrapper: Wrapper) {
   return body().get<HTMLInputElement>('.robot-search-input')
 }
 const commandRows = () => body().findAll('[data-command-index]')
+
+test('a query assigned synchronously by an abort listener owns the next search', async () => {
+  vi.useFakeTimers()
+  const scope = effectScope()
+  const query = ref('first')
+  const search = vi.fn<GlobalSearchCommandSource['search']>(
+    (text, { signal }) => {
+      if (text === 'first') {
+        signal.addEventListener(
+          'abort',
+          () => {
+            query.value = 'latest'
+          },
+          { once: true }
+        )
+        return new Promise(() => {})
+      }
+      return [{ key: text, label: text }]
+    }
+  )
+  const options = {
+    sources: [{ key: 'workflows', title: 'Workflows', search }],
+    debounce: 0,
+  }
+  try {
+    scope.run(() =>
+      useCommandSearch(
+        () => options,
+        () => query.value
+      )
+    )
+    await vi.runOnlyPendingTimersAsync()
+    query.value = 'intermediate'
+    await vi.runOnlyPendingTimersAsync()
+    expect(search.mock.calls.map(([text]) => text)).toEqual(['first', 'latest'])
+  } finally {
+    scope.stop()
+    vi.useRealTimers()
+  }
+})
 
 test('jumps from the synchronous menu to a grouped command and restores focus without storing results', async () => {
   const item = { key: 1, label: '发运任务 1', description: '当天待装车' }

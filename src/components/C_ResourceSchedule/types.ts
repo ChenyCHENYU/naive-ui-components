@@ -12,6 +12,7 @@ export interface ResourceScheduleResource {
 }
 
 export interface ResourceScheduleBooking {
+  /** Unique across the board, including bookings on different resources. */
   key: ResourceScheduleKey
   resourceKey: ResourceScheduleKey
   label: string
@@ -37,6 +38,7 @@ export interface ResourceScheduleProps<
   bookings: readonly B[]
   modelValue?: B['key'] | null
   title?: string
+  /** IANA time zone used for labels. Defaults to UTC. */
   timeZone?: string
   /** Including the two range boundaries. Defaults to 7, bounded between 2 and 24. */
   tickCount?: number

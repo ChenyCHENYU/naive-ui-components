@@ -147,6 +147,7 @@
     FormulaEditorExpose,
   } from './types'
   import { useFormulaEditor } from './composables/useFormulaEditor'
+  import { FORMULA_EDITOR_DEFAULTS } from './constants'
   import C_Icon from '../C_Icon/index.vue'
   import FormulaInput from './components/FormulaInput.vue'
   import VariablePanel from './components/VariablePanel.vue'
@@ -155,13 +156,10 @@
   defineOptions({ name: 'C_FormulaEditor' })
   const themeStyle = useComponentTheme()
 
-  const props = withDefaults(defineProps<FormulaEditorProps>(), {
-    disabled: false,
-    showPreview: true,
-    showKeyboard: true,
-    showVariablePanel: true,
-    editableSampleData: true,
-  })
+  const props = withDefaults(
+    defineProps<FormulaEditorProps>(),
+    FORMULA_EDITOR_DEFAULTS
+  )
   const emit = defineEmits<FormulaEditorEmits>()
   const {
     options,

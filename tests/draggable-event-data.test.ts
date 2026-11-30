@@ -186,3 +186,15 @@ test('custom business items need no id or index signature and retain their objec
   expect(draggable.removeItem(0)).toBe(item)
   app.unmount()
 })
+
+test('missing draggable identity uses the fallback title and fractional indices cannot remove a row', () => {
+  const { draggable, unmount } = setupDraggable([{ id: 0 }, { id: 'A' }])
+  try {
+    expect(draggable.getItemTitle({ id: 0 })).toBe('0')
+    expect(draggable.getItemTitle({})).toBe('未命名项目')
+    expect(draggable.removeItem(0.5)).toBeNull()
+    expect(draggable.moveItem(0.5, 1)).toBe(false)
+  } finally {
+    unmount()
+  }
+})

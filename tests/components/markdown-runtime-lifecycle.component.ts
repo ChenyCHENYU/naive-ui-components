@@ -39,6 +39,39 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+test('a controlled input and its matching echo emit the word count once', async () => {
+  const text = ref('')
+  const count = vi.fn()
+  const wrapper = mount(
+    defineComponent({
+      setup: () => () =>
+        h(C_Markdown, {
+          modelValue: text.value,
+          'onUpdate:modelValue': value => {
+            text.value = value
+          },
+          onWordCountChange: count,
+          toolbar: [],
+        }),
+    })
+  )
+  try {
+    expect(count).not.toHaveBeenCalled()
+    wrapper.getComponent(MdEditor).vm.$emit('update:modelValue', 'hello')
+    await nextTick()
+    expect(text.value).toBe('hello')
+    expect(count).toHaveBeenCalledExactlyOnceWith(5)
+    text.value = '外部回填'
+    await nextTick()
+    expect(count.mock.calls).toEqual([[5], [4]])
+    text.value = '同字数的'
+    await nextTick()
+    expect(count.mock.calls).toEqual([[5], [4], [4]])
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test('real MdEditor destroys its CodeMirror observers and late initialization cannot revive them', async () => {
   const wrapper = mount(C_Markdown, {
     attachTo: document.body,

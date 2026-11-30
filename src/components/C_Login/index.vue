@@ -195,7 +195,7 @@
         :require-server-verification="props.requireCaptchaServerVerification"
         :verification-timeout="props.captchaVerificationTimeout"
         @success="handleCaptchaSuccess"
-        @fail="handleCaptchaFail"
+        @fail="clearCaptchaProof"
         @change="handleCaptchaChange"
         @visible-change="emit('captcha-visible-change', $event)"
       />
@@ -517,6 +517,7 @@
     onUnmounted,
     reactive,
     ref,
+    shallowRef,
     watch,
     type Ref,
   } from 'vue'
@@ -738,14 +739,15 @@
   // ===== 密码登录提交 =====
   const handlePasswordSubmit = () =>
     submitValidated('password', passwordFormRef, passwordForm, snapshot => {
+      const proof = captchaProof.value
       emit('submit', {
         ...snapshot,
-        ...(captchaValid.value
+        ...(proof
           ? {
-              captchaToken: captchaToken.value,
-              captchaTimestamp: captchaTimestamp.value,
-              captchaType: captchaType.value,
-              captchaVerifiedBy: captchaVerifiedBy.value,
+              captchaToken: proof.token,
+              captchaTimestamp: proof.timestamp,
+              captchaType: proof.type,
+              captchaVerifiedBy: proof.verifiedBy,
             }
           : {}),
       })
@@ -754,8 +756,7 @@
   // ===== 验证码表单 =====
   const captchaFormRef = ref<FormInst | null>(null)
   const captchaForm = reactive<CaptchaFormData>({ account: '', code: '' })
-  const countdown = ref(0)
-  let countdownTimer: ReturnType<typeof setInterval> | null = null
+  const { countdown, start: startCountdown } = useSendCodeCountdown()
 
   const captchaRules = computed<FormRules>(() => ({
     account: createLoginRules(
@@ -774,40 +775,28 @@
 
   // ===== 人机验证 =====
   const captchaRef = ref<InstanceType<typeof C_Captcha>>()
-  const captchaValid = ref(false)
-  const captchaToken = ref('')
-  const captchaTimestamp = ref(0)
-  const captchaType = ref<CaptchaSuccessPayload['type']>('puzzle-captcha')
-  const captchaVerifiedBy = ref<CaptchaSuccessPayload['verifiedBy']>()
+  const captchaProof = shallowRef<CaptchaSuccessPayload>()
+  const captchaValid = computed(() => Boolean(captchaProof.value))
 
   const handleCaptchaSuccess = (data: CaptchaSuccessPayload) => {
-    captchaValid.value = true
-    captchaToken.value = data.token
-    captchaTimestamp.value = data.timestamp
-    captchaType.value = data.type
-    captchaVerifiedBy.value = data.verifiedBy
+    captchaProof.value = data
   }
-  const handleCaptchaFail = () => {
-    captchaValid.value = false
+  const clearCaptchaProof = () => {
+    captchaProof.value = undefined
   }
   const handleCaptchaChange = (valid: boolean) => {
-    captchaValid.value = valid
-    if (!valid) {
-      captchaToken.value = ''
-      captchaTimestamp.value = 0
-      captchaType.value = 'puzzle-captcha'
-      captchaVerifiedBy.value = undefined
-    }
+    if (!valid) clearCaptchaProof()
   }
 
   const resetCaptcha = () => {
-    captchaValid.value = false
-    captchaToken.value = ''
-    captchaTimestamp.value = 0
-    captchaType.value = 'puzzle-captcha'
-    captchaVerifiedBy.value = undefined
+    clearCaptchaProof()
     captchaRef.value?.reset()
   }
+
+  // 更换登录方式或验证开关会卸载旧挑战，凭据也随之失效。
+  watch([activeTab, () => feat.value.captchaVerify], clearCaptchaProof, {
+    flush: 'sync',
+  })
 
   const handleCaptchaSubmit = () =>
     submitValidated('captcha', captchaFormRef, captchaForm, snapshot =>
@@ -817,20 +806,8 @@
   // ===== 发送验证码 =====
   const handleSendCode = () => {
     const account = captchaForm.account.trim()
-    if (countdown.value > 0 || !MOBILE_PATTERN.test(account)) return
+    if (!MOBILE_PATTERN.test(account) || !startCountdown()) return
     emit('send-code', account)
-    if (countdownTimer) {
-      clearInterval(countdownTimer)
-      countdownTimer = null
-    }
-    countdown.value = 60
-    countdownTimer = setInterval(() => {
-      countdown.value--
-      if (countdown.value <= 0) {
-        clearInterval(countdownTimer!)
-        countdownTimer = null
-      }
-    }, 1000)
   }
 
   // ===== 扫码登录 =====
@@ -848,8 +825,8 @@
     password: '',
     confirmPassword: '',
   })
-  const regCountdown = ref(0)
-  let regCountdownTimer: ReturnType<typeof setInterval> | null = null
+  const { countdown: regCountdown, start: startRegCountdown } =
+    useSendCodeCountdown()
 
   const registerRules = computed<FormRules>(() => ({
     phone: createLoginRules(
@@ -889,20 +866,8 @@
 
   const handleRegSendCode = () => {
     const phone = registerForm.phone.trim()
-    if (regCountdown.value > 0 || !MOBILE_PATTERN.test(phone)) return
+    if (!MOBILE_PATTERN.test(phone) || !startRegCountdown()) return
     emit('register-send-code', phone)
-    if (regCountdownTimer) {
-      clearInterval(regCountdownTimer)
-      regCountdownTimer = null
-    }
-    regCountdown.value = 60
-    regCountdownTimer = setInterval(() => {
-      regCountdown.value--
-      if (regCountdown.value <= 0) {
-        clearInterval(regCountdownTimer!)
-        regCountdownTimer = null
-      }
-    }, 1000)
   }
 
   const handleRegisterSubmit = () =>
@@ -910,18 +875,32 @@
       emit('register-submit', snapshot)
     )
 
-  // ===== 清理定时器 =====
   onUnmounted(() => {
     disposed = true
-    if (countdownTimer) {
-      clearInterval(countdownTimer)
-      countdownTimer = null
-    }
-    if (regCountdownTimer) {
-      clearInterval(regCountdownTimer)
-      regCountdownTimer = null
-    }
   })
+
+  /** 登录和注册各自拥有倒计时。派发事件前先锁定按钮，防止同步回调重复触发。 */
+  function useSendCodeCountdown() {
+    const countdown = ref(0)
+    let timer: ReturnType<typeof setInterval> | undefined
+    const stop = () => {
+      clearInterval(timer)
+      timer = undefined
+    }
+    onUnmounted(stop)
+
+    function start() {
+      if (timer !== undefined) return false
+      countdown.value = 60
+      timer = setInterval(() => {
+        countdown.value--
+        if (countdown.value === 0) stop()
+      }, 1000)
+      return true
+    }
+
+    return { countdown, start }
+  }
 
   // ===== 暴露方法给父组件 =====
   defineExpose({ resetCaptcha })

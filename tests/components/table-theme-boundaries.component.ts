@@ -5,6 +5,7 @@ import {
   NAlert,
   NCard,
   NConfigProvider,
+  NDrawer,
   NEmpty,
   NGrid,
   NGridItem,
@@ -74,10 +75,13 @@ test('table edit Teleport preserves local Provider and explicit semantic colors 
   wrapper.unmount()
 })
 
-test('table settings Drawer receives scoped semantic overrides without copying host width', async () => {
+test('table settings loads on keyboard open, keeps scoped theme, and reopens after close', async () => {
   const { wrapper, primary } = mountTable()
-  await wrapper.get('.column-settings-btn').trigger('click')
-  await flushPromises()
+  expect(wrapper.findComponent(NDrawer).exists()).toBe(false)
+  await wrapper.get('.column-settings-btn').trigger('keydown', { key: 'Enter' })
+  await vi.waitFor(() =>
+    expect(wrapper.findComponent(NDrawer).exists()).toBe(true)
+  )
   const content = document.querySelector<HTMLElement>('.n-drawer-content')!
   expect(content.style.getPropertyValue('--c-theme-bg-card')).toBe('#101820')
   expect(content.style.getPropertyValue('--c-primary')).toBe('#f472b6')
@@ -87,5 +91,11 @@ test('table settings Drawer receives scoped semantic overrides without copying h
   await flushPromises()
   expect(content.style.getPropertyValue('--c-primary')).toBe('#a78bfa')
   expect(content.style.width).toBe('')
+  const drawer = wrapper.getComponent(NDrawer)
+  drawer.vm.$emit('update:show', false)
+  await flushPromises()
+  expect(drawer.props('show')).toBe(false)
+  await wrapper.get('.column-settings-btn').trigger('click')
+  expect(wrapper.getComponent(NDrawer).props('show')).toBe(true)
   wrapper.unmount()
 })

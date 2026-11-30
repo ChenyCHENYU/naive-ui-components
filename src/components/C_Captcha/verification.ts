@@ -20,6 +20,7 @@ export class CaptchaVerificationError extends Error {
 }
 
 let fallbackTokenSequence = 0
+const TIMEOUT = Symbol('captcha-timeout')
 
 /** Create a correlation token. It is not an authentication credential. */
 export function createCaptchaProof(): CaptchaProof {
@@ -75,7 +76,7 @@ export async function verifyCaptchaProof(
   let timeoutId: ReturnType<typeof setTimeout> | undefined
   const timeoutPromise = new Promise<never>((_, reject) => {
     timeoutId = setTimeout(() => {
-      controller.abort('timeout')
+      controller.abort(TIMEOUT)
       reject(
         new CaptchaVerificationError(
           'timeout',
@@ -88,7 +89,8 @@ export async function verifyCaptchaProof(
     controller.signal.addEventListener(
       'abort',
       () => {
-        if (controller.signal.reason === 'timeout') return
+        // Caller-provided abort reasons are arbitrary, including the string "timeout".
+        if (controller.signal.reason === TIMEOUT) return
         reject(
           new CaptchaVerificationError('aborted', 'Verification was cancelled.')
         )

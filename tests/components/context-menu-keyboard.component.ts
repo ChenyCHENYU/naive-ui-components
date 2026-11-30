@@ -1,5 +1,5 @@
 import { DOMWrapper, mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { defineComponent, h, KeepAlive, nextTick, ref } from 'vue'
 import { expect, test } from 'vitest'
 import ContextMenu from '../../src/components/C_ContextMenu/index.vue'
 import type { ContextMenuItem } from '../../src/components/C_ContextMenu/types'
@@ -39,6 +39,64 @@ const nestedItems: ContextMenuItem[] = [
   },
   { key: 'peer', label: 'Peer' },
 ]
+
+test('closing a reopened menu restores the new trigger', async () => {
+  const first = document.createElement('button')
+  const second = document.createElement('button')
+  document.body.append(first, second)
+  first.focus()
+  const wrapper = await open([{ key: 'open', label: 'Open' }])
+  try {
+    wrapper.vm.close()
+    second.focus()
+    wrapper.vm.open(30, 30)
+    await nextTick()
+    expect(focusedLabel()).toBe('Open')
+    wrapper.vm.close()
+    await nextTick()
+    expect(document.activeElement).toBe(second)
+  } finally {
+    wrapper.unmount()
+    first.remove()
+    second.remove()
+  }
+})
+
+test('a cached page leaves no teleported menu or overlay behind', async () => {
+  document.elementsFromPoint = () => []
+  const active = ref(true)
+  const OtherPage = defineComponent(() => () => h('div', 'Other page'))
+  const wrapper = mount(
+    defineComponent(
+      () => () =>
+        h(KeepAlive, null, () =>
+          active.value
+            ? h(ContextMenu, { items: [{ key: 'one', label: 'One' }] })
+            : h(OtherPage)
+        )
+    ),
+    { attachTo: document.body }
+  )
+  try {
+    const menu = wrapper.getComponent(ContextMenu)
+    menu.vm.open(10, 10)
+    await nextTick()
+    expect(document.querySelector('.c-context-menu-overlay')).not.toBeNull()
+    active.value = false
+    await nextTick()
+    expect(document.querySelector('.c-context-menu-overlay')).toBeNull()
+    menu.vm.open(10, 10)
+    await nextTick()
+    expect(document.querySelector('.c-context-menu-overlay')).toBeNull()
+    active.value = true
+    await nextTick()
+    menu.vm.open(10, 10)
+    await nextTick()
+    expect(document.querySelector('.c-context-menu-overlay')).not.toBeNull()
+  } finally {
+    wrapper.unmount()
+  }
+})
 
 test('nested menu vertical keys stay in the current level and skip unavailable items', async () => {
   const wrapper = await open(nestedItems)
