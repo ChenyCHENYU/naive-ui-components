@@ -56,6 +56,54 @@ function clip(
   }
 }
 
+/** The minimum end in each subtree lets us find the lowest available track. */
+class ScheduleTracks {
+  count = 0
+  private capacity = 1
+  private minimumEnds = [Infinity, Infinity]
+
+  place(start: number, end: number): number {
+    let track = this.count
+    if (this.minimumEnds[1] <= start) {
+      let node = 1
+      while (node < this.capacity) {
+        node *= 2
+        if (this.minimumEnds[node] > start) node++
+      }
+      track = node - this.capacity
+    } else {
+      if (track === this.capacity) this.expandCapacity()
+      this.count++
+    }
+
+    let node = this.capacity + track
+    this.minimumEnds[node] = end
+    while (node > 1) {
+      node = Math.floor(node / 2)
+      const next = this.minimumAt(node)
+      if (this.minimumEnds[node] === next) break
+      this.minimumEnds[node] = next
+    }
+    return track
+  }
+
+  private minimumAt(node: number) {
+    return Math.min(this.minimumEnds[node * 2], this.minimumEnds[node * 2 + 1])
+  }
+
+  private expandCapacity() {
+    const { capacity, minimumEnds } = this
+    this.capacity *= 2
+    this.minimumEnds = Array<number>(this.capacity * 2).fill(Infinity)
+    for (let track = 0; track < capacity; track++) {
+      this.minimumEnds[this.capacity + track] = minimumEnds[capacity + track]
+    }
+    for (let node = this.capacity - 1; node > 0; node--) {
+      this.minimumEnds[node] = this.minimumAt(node)
+    }
+  }
+}
+
 function layoutBookings<B extends ResourceScheduleBooking>(
   bookings: readonly B[],
   range: ResourceScheduleRange
@@ -66,12 +114,10 @@ function layoutBookings<B extends ResourceScheduleBooking>(
   })
   items.sort((left, right) => left.start - right.start || right.end - left.end)
 
-  const tracks: number[] = []
+  const tracks = new ScheduleTracks()
   let furthestEnd = -Infinity
   const output = items.map((item, index) => {
-    let track = tracks.findIndex(end => end <= item.start)
-    if (track === -1) track = tracks.length
-    tracks[track] = item.end
+    const track = tracks.place(item.start, item.end)
 
     // The prefix maximum detects overlap with earlier rows. The next start detects
     // overlap with any later row because the array is already ordered by start.
@@ -81,7 +127,7 @@ function layoutBookings<B extends ResourceScheduleBooking>(
     furthestEnd = Math.max(furthestEnd, item.end)
     return { ...item, track, conflict }
   })
-  return { bookings: output, trackCount: Math.max(1, tracks.length) }
+  return { bookings: output, trackCount: Math.max(1, tracks.count) }
 }
 
 /** Group only visible bookings, preserving resource order and caller-owned records. */

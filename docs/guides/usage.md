@@ -650,22 +650,25 @@ const filters: SearchFormItem[] = [
 
 ### 动作配置与异步执行
 
-保留稳定语义 key 和 Promise 回调即可获得文案、图标与互斥执行，不必为每个按钮维护 loading：
+使用稳定的语义 key 继承文案和图标。返回 Promise 的回调由组件管理加载状态和执行锁。
 
 ```ts
 const actions = defineActions([
   { key: 'save', onClick: () => saveCurrentUser() },
   { key: 'refresh', disabled: () => loading.value, onClick: reload },
+  { key: 'publish', label: '发布', cooldownMs: 500, onClick: publishUsers },
   {
     key: 'more',
-    dropdown: [{ key: 'export', label: '导出', onClick: exportUsers }],
+    dropdown: [{ key: 'delete', label: '删除选中项', onClick: deleteUsers }],
   },
 ])
 ```
 
-同一 ActionBar 中重复 key 共享执行锁；重建动作对象、切换左右分组都保留该 key 的 busy 状态。未提供 key 时按分组和位置识别，因此动态列表应显式提供 key。更多菜单与普通按钮遵守相同的 disabled、loading 和异步互斥规则；`autoLoading: false` 只关闭自动 spinner，执行期间继续阻止重复触发。
+普通动作和下拉子项的 `key` 精确匹配 `save`、`submit`、`confirm`、`delete` 或 `remove` 时，默认启用 300 ms 冷却。首次激活立即执行，窗口内的重复操作直接忽略。其他动作支持连续操作。可在动作或下拉子项上用 `cooldownMs` 指定正的有限毫秒值。设置 `0` 或无效值时，本次激活跳过冷却计时。失败后可立即重试。
 
-`action-click`／`dropdown-click` 是通知，不等待事件监听器的 Promise；异步命令应放在动作 `onClick`。失败发出 `action-error(error, action, item?)`，原始错误继续交给 Vue `errorHandler`／错误捕获边界。`buttonProps.disabled/loading` 与动作状态合并，不能关闭内部 busy 保护；`buttonProps.onClick` 保留为原生点击观察者，不覆盖动作执行器。表格行操作复用轻量执行锁，无需为每行再包一层完整操作栏。
+同一 ActionBar 中的重复 key 共享执行锁和冷却，重建动作对象或切换左右分组会保留稳定 key 的状态。无 key 时按分组和位置识别，动态列表应显式提供 key。下拉子项独立冷却，并共享父动作的异步执行锁。加载指示只跟随执行中的任务，`autoLoading: false` 可隐藏自动加载指示，执行锁继续生效。
+
+`action-click`／`dropdown-click` 通知已接受的激活，异步命令放在会等待 Promise 的动作 `onClick`。失败发出 `action-error(error, action, item?)`，原始错误继续交给 Vue `errorHandler`／错误捕获边界。`buttonProps.disabled/loading` 与动作状态合并。普通按钮的 `buttonProps.onClick` 观察已接受的原生点击。下拉触发按钮的打开和关闭继续遵循禁用和加载状态，子项冷却期间仍可操作触发按钮。表格行操作复用轻量执行锁。
 
 ## C_Map 推荐用法
 
@@ -771,6 +774,10 @@ const actions = defineActions([
 </NSpin>
 ```
 
+## C_Draggable 键盘排序
+
+有多项且允许排序时，按 Tab 聚焦项目，再用 Alt + ↑ / ↓ 按列表顺序移动。组件在宿主接收 `v-model` 后把焦点移到新位置，并读出排序结果。键盘移动沿用 `update:modelValue` 和 `list-change`，自定义插槽中的输入框和按钮继续接收自己的按键。
+
 ## C_Login 扩展表单
 
 `password-fields` 插槽位于密码输入框下方，提供 `username`、`loading`，可配置工作空间或其他业务字段。`username-change` 在初始预填、恢复记住的账号和输入变化时同步触发。宿主通过 `submitDisabled` 阻止扩展字段尚未就绪时的按钮与回车提交；`loading` 期间凭据输入禁用。公司查询、成员关系和权限始终由宿主认证服务处理，组件不保存业务上下文。
@@ -848,6 +855,8 @@ CRUD 控制器只需满足结构契约；`@robot-admin/request-core` 0.6.3 起�
 ### 上传、文档和长列表
 
 `C_Upload.concurrency` 统一限制普通上传与分片上传请求。取消、移除和卸载会停止后续哈希读取并释放排队任务；已经开始的单次 Blob 读取完成后不再处理结果。业务自行提供的校验、合并回调仍由业务负责其网络生命周期。
+
+同一文件的恢复与传输重试复用 `beforeUpload` 处理后的文件和首次传输的分片尺寸。服务端通过 `uploadedChunksQuery` 返回已上传索引时，须保证这些索引使用同一分片尺寸，跨上传实例也遵循此约定。
 
 在同一编辑弹窗切换记录时，调用上传实例的 `replaceFileList(record.attachments)`。它会废弃上一条记录尚未返回的文件选择结果和拖入目录，取消上传任务，再回填新记录的附件。`defaultFileList` 用于首次初始化。`clearAll()` 使用同样的取消路径。
 

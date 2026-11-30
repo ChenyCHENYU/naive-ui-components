@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { expect, test, vi } from 'vitest'
+import { KeepAlive, defineComponent, h, ref } from 'vue'
 import C_ApprovalViewer from '../../src/components/C_ApprovalViewer/index.vue'
 import type {
   ApprovalInstanceDetail,
@@ -50,6 +51,60 @@ function mountViewer(
     global: { stubs: { teleport: true } },
   })
 }
+
+test('cached viewers remove the teleported modal and resume interrupted work on activation', async () => {
+  const active = ref(true)
+  const slow = deferred<readonly ApprovalInstanceSummary[]>()
+  const source = {
+    listInstances: vi
+      .fn<ApprovalViewerSource['listInstances']>()
+      .mockReturnValueOnce(slow.promise)
+      .mockResolvedValueOnce([second]),
+    getInstance: vi
+      .fn<ApprovalViewerSource['getInstance']>()
+      .mockResolvedValue(second),
+  }
+  const updateShow = vi.fn()
+  const OtherPage = defineComponent(() => () => h('p', 'Other page'))
+  const wrapper = mount(
+    defineComponent(
+      () => () =>
+        h(KeepAlive, null, () =>
+          active.value
+            ? h(C_ApprovalViewer, {
+                show: true,
+                businessKey: 'order-A',
+                source,
+                'onUpdate:show': updateShow,
+              })
+            : h(OtherPage)
+        )
+    ),
+    { attachTo: document.body }
+  )
+  const modal = () => document.querySelector('.c-approval-viewer')
+  try {
+    await flushPromises()
+    expect(modal()).not.toBeNull()
+    const signal = source.listInstances.mock.calls[0]![1]
+
+    active.value = false
+    await flushPromises()
+    expect(modal()).toBeNull()
+    expect(signal.aborted).toBe(true)
+    expect(updateShow).not.toHaveBeenCalled()
+
+    active.value = true
+    await flushPromises()
+    slow.resolve([first])
+    await flushPromises()
+    expect(source.listInstances).toHaveBeenCalledTimes(2)
+    expect(modal()?.textContent).toContain('财务复核')
+    expect(modal()?.textContent).not.toContain('首次提交')
+  } finally {
+    wrapper.unmount()
+  }
+})
 
 test('requests only when opened, defaults to the newest attempt and keeps rejected history reachable', async () => {
   const list = Object.freeze([first, second])

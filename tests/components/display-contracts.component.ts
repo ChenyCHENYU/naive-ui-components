@@ -60,6 +60,47 @@ test('progress retains multiple-circle precision and immediate-duration behavior
   }
 })
 
+test('progress respects reduced motion on mount and settles an active animation when preference changes', async () => {
+  const media = Object.assign(new EventTarget(), {
+    media: '(prefers-reduced-motion: reduce)',
+    matches: true,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  })
+  const remove = vi.spyOn(media, 'removeEventListener')
+  vi.spyOn(window, 'matchMedia').mockReturnValue(media)
+  const frame = vi.fn(() => 123)
+  const cancel = vi.fn()
+  vi.stubGlobal('requestAnimationFrame', frame)
+  vi.stubGlobal('cancelAnimationFrame', cancel)
+  const wrapper = mount(Progress, {
+    props: { type: 'line', percentage: 76.5, isAnimation: true },
+  })
+  await nextTick()
+  const progress = wrapper.getComponent(NProgress)
+  expect(progress.props()).toMatchObject({
+    percentage: 76.5,
+    processing: false,
+  })
+  expect(frame).not.toHaveBeenCalled()
+
+  media.matches = false
+  media.dispatchEvent(new Event('change'))
+  await wrapper.setProps({ percentage: 90.125 })
+  expect(frame).toHaveBeenCalledOnce()
+  media.matches = true
+  media.dispatchEvent(new Event('change'))
+  await nextTick()
+  expect(cancel).toHaveBeenCalledExactlyOnceWith(123)
+  expect(progress.props()).toMatchObject({
+    percentage: 90.125,
+    processing: false,
+  })
+  wrapper.unmount()
+  expect(remove).toHaveBeenCalledOnce()
+})
+
 test('timeline reuses unchanged sanitized content and invalidates an edited body only', async () => {
   // 此处验证组件渲染净化结果及其失效时机；DOMPurify 策略由真实浏览器回归覆盖。
   const sanitize = vi

@@ -1,10 +1,14 @@
 import { expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, inject, nextTick, ref } from 'vue'
+import { defineComponent, h, inject, nextTick, reactive, ref } from 'vue'
 import C_Density from '../../src/components/C_Density/index.vue'
 import C_SectionNav from '../../src/components/C_SectionNav/index.vue'
 import { FORM_GLOBAL_CONFIG_KEY } from '../../src/context'
-import { TABLE_GLOBAL_CONFIG_KEY } from '../../src/components/C_Table/composables/useTableGlobalConfig'
+import type { FormConfig } from '../../src/components/C_Form/composables/useFormConfig'
+import {
+  TABLE_GLOBAL_CONFIG_KEY,
+  type TableGlobalConfig,
+} from '../../src/components/C_Table/composables/useTableGlobalConfig'
 
 test('nested density is reactive and cannot mutate parent or sibling defaults', async () => {
   const density = ref<'compact' | 'comfortable'>('compact')
@@ -61,6 +65,53 @@ test('nested density is reactive and cannot mutate parent or sibling defaults', 
   expect(form.density).toBe('default')
   expect(table.defaults.density).toBe('default')
   wrapper.unmount()
+})
+
+test('density scopes follow added, replaced and removed parent defaults', async () => {
+  const form = reactive<FormConfig>({ size: 'large' })
+  const table = reactive<TableGlobalConfig>({
+    defaults: { display: { striped: false } },
+  })
+  const Reader = defineComponent(() => {
+    const form = inject(FORM_GLOBAL_CONFIG_KEY)!
+    const table = inject(TABLE_GLOBAL_CONFIG_KEY)!
+    return () =>
+      h(
+        'span',
+        [
+          form.size ?? '-',
+          String(table.defaults?.display?.striped),
+          table.defaults?.density,
+          'persistPrefix' in table ? (table.persistPrefix ?? 'waiting') : '-',
+        ].join('/')
+      )
+  })
+  const wrapper = mount(C_Density, {
+    props: { density: 'compact' },
+    slots: {
+      default: () =>
+        h(C_Density, { density: 'comfortable' }, { default: () => h(Reader) }),
+    },
+    global: {
+      provide: {
+        [FORM_GLOBAL_CONFIG_KEY]: form,
+        [TABLE_GLOBAL_CONFIG_KEY]: table,
+      },
+    },
+  })
+  expect(wrapper.text()).toBe('large/false/comfortable/-')
+  form.size = 'small'
+  table.defaults = { display: { striped: true } }
+  table.persistPrefix = undefined
+  await nextTick()
+  expect(wrapper.text()).toBe('small/true/comfortable/waiting')
+  table.persistPrefix = 'account-b'
+  await nextTick()
+  expect(wrapper.text()).toBe('small/true/comfortable/account-b')
+  delete form.size
+  delete table.persistPrefix
+  await nextTick()
+  expect(wrapper.text()).toBe('-/true/comfortable/-')
 })
 
 test('section navigation skips disabled entries without changing selection on focus alone', async () => {

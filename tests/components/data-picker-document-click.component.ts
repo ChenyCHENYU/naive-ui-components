@@ -1,10 +1,14 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { NModal } from 'naive-ui'
+import { defineComponent, h, ref } from 'vue'
 import C_DataPicker from '../../src/components/C_DataPicker/index.vue'
 import C_Table from '../../src/components/C_Table/index.vue'
 import C_Tree from '../../src/components/C_Tree/index.vue'
-import type { DataPickerSourceInput } from '../../src/components/C_DataPicker/types'
+import type {
+  DataPickerExpose,
+  DataPickerSourceInput,
+} from '../../src/components/C_DataPicker/types'
 import type { TableInstance } from '../../src/components/C_Table/types'
 
 function clickWithDocumentCapture(element: Element): void {
@@ -12,6 +16,72 @@ function clickWithDocumentCapture(element: Element): void {
   element.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
   ;(element as HTMLElement).click()
 }
+
+test('clicking outside closes a quick picker without stealing focus', async () => {
+  const wrapper = mount(C_DataPicker<{ id: number }>, {
+    props: {
+      source: {
+        rowKey: 'id',
+        label: row => String(row.id),
+        request: async () => ({ rows: [], total: 0 }),
+      },
+      columns: [],
+      presentation: 'popover',
+    },
+    attachTo: document.body,
+  })
+  const outside = document.createElement('button')
+  document.body.append(outside)
+  const input = wrapper.get<HTMLInputElement>('.c-data-picker__trigger input')
+  input.element.focus()
+  await flushPromises()
+  expect(input.attributes('aria-expanded')).toBe('true')
+
+  outside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+  outside.focus()
+  outside.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+  await flushPromises()
+  expect(wrapper.emitted('cancel')).toHaveLength(1)
+  expect(input.attributes('aria-expanded')).toBe('false')
+  expect(document.activeElement).toBe(outside)
+})
+
+test('successful confirmation leaves a selection session opened from its callback intact', async () => {
+  const picker = ref<DataPickerExpose>()
+  const value = ref<number | null>(null)
+  const row = { id: 1 }
+  const source: DataPickerSourceInput<typeof row, object, number> = {
+    rowKey: 'id',
+    label: row => String(row.id),
+    request: async () => ({ rows: [row], total: 1 }),
+  }
+  const wrapper = mount(
+    defineComponent(
+      () => () =>
+        h(C_DataPicker<typeof row, object, false, number>, {
+          ref: picker,
+          source,
+          columns: [],
+          modelValue: value.value,
+          'onUpdate:modelValue': next => (value.value = next),
+          onSelect: () => picker.value?.open(),
+        })
+    )
+  )
+  const instance = picker.value!
+  const table = () =>
+    wrapper.getComponent(C_Table).vm as unknown as TableInstance<typeof row>
+  instance.open()
+  await flushPromises()
+  await vi.dynamicImportSettled()
+  expect(table().selectRow(row.id)).toBe(true)
+  expect(await instance.confirm()).toBe(true)
+  await flushPromises()
+  expect(value.value).toBe(row.id)
+  expect(wrapper.getComponent(NModal).props('show')).toBe(true)
+  expect(table().getSelectedRows()).toEqual([row])
+  expect(wrapper.getComponent(C_DataPicker).emitted('cancel')).toBeUndefined()
+})
 
 test('a real document-captured trigger click keeps keyword, category and checked rows when switching to the full modal', async () => {
   interface Row {

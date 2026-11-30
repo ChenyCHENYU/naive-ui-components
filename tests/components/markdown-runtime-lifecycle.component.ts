@@ -148,6 +148,94 @@ test('save delivers active results but ignores promises settling after unmount',
   ).resolves.toBeUndefined()
 })
 
+test.each([{ modelValue: 'Next record' }, { editorId: 'next-editor' }])(
+  'delayed Markdown callbacks stay with their document when %o changes',
+  async replacement => {
+    const save = vi.fn()
+    let insert!: (image: { url: string }) => void
+    const wrapper = mountMarkdown({
+      onSave: save,
+      onUploadImage: (_event: Event, callback: typeof insert) => {
+        insert = callback
+      },
+    })
+    const editor = wrapper.getComponent(MdEditor)
+    const events = handlers(wrapper)
+    const insertIntoSdk = vi.fn()
+    const requestUpload = () =>
+      events.onOnUploadImg(
+        [new File(['image'], 'photo.png', { type: 'image/png' })],
+        insertIntoSdk
+      )
+    let resolveActive!: (html: string) => void
+    let resolvePrevious!: (html: string) => void
+    try {
+      const active = events.onOnSave(
+        '# Lifecycle',
+        new Promise(resolve => {
+          resolveActive = resolve
+        })
+      )
+      requestUpload()
+      editor.vm.$emit('update:modelValue', 'Continued editing')
+      await wrapper.setProps({ modelValue: 'Continued editing' })
+      resolveActive('Same document')
+      insert({ url: '/current.png' })
+      await active
+      expect(save).toHaveBeenCalledExactlyOnceWith(
+        '# Lifecycle',
+        'Same document'
+      )
+      expect(insertIntoSdk).toHaveBeenCalledTimes(1)
+
+      const previous = events.onOnSave(
+        'Continued editing',
+        new Promise(resolve => {
+          resolvePrevious = resolve
+        })
+      )
+      requestUpload()
+      await wrapper.setProps(replacement)
+      resolvePrevious('Previous document')
+      insert({ url: '/previous.png' })
+      await previous
+      expect(save).toHaveBeenCalledTimes(1)
+      expect(insertIntoSdk).toHaveBeenCalledTimes(1)
+    } finally {
+      wrapper.unmount()
+    }
+  }
+)
+
+test('auto-save follows an edited draft and ignores parent loads and record switches', async () => {
+  const onAutoSave = vi.fn()
+  const wrapper = mountMarkdown({
+    autoSave: true,
+    autoSaveInterval: 100,
+    onAutoSave,
+  })
+  try {
+    await vi.advanceTimersByTimeAsync(1000)
+    await wrapper.setProps({ modelValue: 'Loaded from server' })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(onAutoSave).not.toHaveBeenCalled()
+
+    wrapper.getComponent(MdEditor).vm.$emit('update:modelValue', 'Edited draft')
+    await wrapper.setProps({ modelValue: 'Edited draft' })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(onAutoSave).toHaveBeenCalledExactlyOnceWith('Edited draft')
+
+    wrapper
+      .getComponent(MdEditor)
+      .vm.$emit('update:modelValue', 'Previous record')
+    await wrapper.setProps({ modelValue: 'Next record' })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(onAutoSave).toHaveBeenCalledTimes(1)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test('upload completion and auto-save cannot mutate or emit after disposal', async () => {
   let insert!: (image: { url: string }) => void
   const autoSave = vi.fn()
@@ -169,7 +257,9 @@ test('upload completion and auto-save cannot mutate or emit after disposal', asy
   expect(insertIntoSdk).toHaveBeenCalledExactlyOnceWith([
     { url: '/current.png', alt: '', title: '' },
   ])
-  events.onOnHtmlChanged('<p>Pending auto-save</p>')
+  wrapper
+    .getComponent(MdEditor)
+    .vm.$emit('update:modelValue', 'Pending auto-save')
   wrapper.unmount()
   insert({ url: '/late.png' })
   events.onOnHtmlChanged('<p>Late render</p>')

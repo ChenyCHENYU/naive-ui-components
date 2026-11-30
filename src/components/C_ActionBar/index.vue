@@ -53,8 +53,8 @@
           <ActionButton
             :action="entry.action"
             :task-key="entry.taskKey"
-            @click="handleActionClick(entry)"
-            @dropdown-select="item => handleDropdownClick(item, entry)"
+            @click="activation => runAction(entry, undefined, activation)"
+            @dropdown-select="item => runAction(entry, item)"
           />
           <NDivider
             v-if="
@@ -78,7 +78,7 @@
       :size="finalConfig.size"
       :resolve="resolveOverflowEntry"
       @narrow="narrow = $event"
-      @select="handleActionClick"
+      @select="entry => runAction(entry)"
     />
   </div>
 </template>
@@ -95,6 +95,7 @@
     defineAsyncComponent,
     defineComponent,
     ref,
+    watchEffect,
     type DirectiveArguments,
     type PropType,
   } from 'vue'
@@ -191,7 +192,37 @@
     () => finalConfig.value.overflowAt
   )
   const groupOrder = ['left', 'center', 'right'] as const
+  const actionIconSizes: Record<ActionButtonSize, number> = {
+    tiny: 14,
+    small: 15,
+    medium: 16,
+    large: 18,
+  }
   const actionTasks = useActionTask<string>()
+  type ActionActivation = { accepted: boolean; deadline: number }
+  const cooldowns = new Map<string, ActionActivation>()
+  const guardedKeys = ['save', 'submit', 'confirm', 'delete', 'remove']
+
+  /** 首次操作立即执行，时间窗口内丢弃重复触发。过期记录在下次操作时回收。 */
+  function acceptCooldown(
+    key: string,
+    command: ActionItem | ActionDropdownItem,
+    activation: ActionActivation
+  ) {
+    const now = performance.now()
+    if ((cooldowns.get(key)?.deadline ?? 0) > now) return false
+    const duration =
+      command.cooldownMs ??
+      (guardedKeys.some(key => key === command.key) ? 300 : 0)
+    if (duration > 0 && Number.isFinite(duration)) {
+      for (const [id, previous] of cooldowns) {
+        if (previous.deadline <= now) cooldowns.delete(id)
+      }
+      activation.deadline = now + duration
+      cooldowns.set(key, activation)
+    }
+    return true
+  }
 
   const isActionDisabled = (action: ActionItem, taskKey: string): boolean =>
     !!(
@@ -209,44 +240,44 @@
 
   // 按钮、更多菜单和实际执行入口使用同一组可执行条件。
   const canRunAction = (action: ActionItem, taskKey: string) =>
-    !isActionDisabled(action, taskKey) && !isActionLoading(action, taskKey)
+    resolveActionState(action.show) !== false &&
+    !isActionDisabled(action, taskKey) &&
+    !isActionLoading(action, taskKey)
 
   const canRunItem = (item: ActionDropdownItem) =>
     resolveActionState(item.disabled) !== true &&
     resolveActionState(item.show) !== false
 
-  const handleActionClick = async ({ action, taskKey }: ActionEntry) => {
-    if (action.dropdown && action.dropdown.length > 0) return
-    try {
-      await actionTasks.run(
-        taskKey,
-        async () => {
-          emit('action-click', action)
-          await action.onClick?.()
-        },
-        () => canRunAction(action, taskKey)
-      )
-    } catch (error) {
-      emit('action-error', error, action)
-      throw error
-    }
-  }
-
-  const handleDropdownClick = async (
-    item: ActionDropdownItem,
-    { action, taskKey }: ActionEntry
+  const runAction = async (
+    { action, taskKey }: ActionEntry,
+    item?: ActionDropdownItem,
+    activation: ActionActivation = { accepted: false, deadline: 0 }
   ) => {
+    if (!item && action.dropdown?.length) return
+    const command = item ?? action
+    // 下拉项时间窗口独立，执行中的请求仍共用父动作锁。
+    const cooldownKey = item ? JSON.stringify([taskKey, item.key]) : taskKey
     try {
       await actionTasks.run(
         taskKey,
         async () => {
-          emit('dropdown-click', item, action)
-          await item.onClick?.()
+          activation.accepted = true
+          if (item) emit('dropdown-click', item, action)
+          else emit('action-click', action)
+          await command.onClick?.()
         },
-        () => canRunAction(action, taskKey) && canRunItem(item)
+        () =>
+          canRunAction(action, taskKey) &&
+          (!item || canRunItem(item)) &&
+          acceptCooldown(cooldownKey, command, activation)
       )
     } catch (error) {
-      emit('action-error', error, action, item)
+      // 旧请求晚失败时，只能清除它自己的冷却窗口。
+      if (cooldowns.get(cooldownKey) === activation) {
+        cooldowns.delete(cooldownKey)
+      }
+      if (item) emit('action-error', error, action, item)
+      else emit('action-error', error, action)
       throw error
     }
   }
@@ -271,55 +302,60 @@
     },
     emits: ['click', 'dropdown-select'],
     setup(props, { emit }) {
-      const action = computed(() => props.action)
-      const canRun = () => canRunAction(action.value, props.taskKey)
-      const resolvedAction = computed(() => resolveLabeledAction(action.value))
+      const canRun = () => canRunAction(props.action, props.taskKey)
+      const resolvedAction = computed(() => resolveLabeledAction(props.action))
+      const dropdownOpen = ref(false)
+      watchEffect(() => {
+        if (
+          dropdownOpen.value &&
+          (!resolvedAction.value.dropdown?.length || !canRun())
+        )
+          dropdownOpen.value = false
+      })
       const buttonSize = computed(
         () =>
           resolvedAction.value.buttonProps?.size ||
           resolvedAction.value.size ||
           finalConfig.value.size
       )
-      const iconSize = computed(() => {
-        const sizes: Record<ActionButtonSize, number> = {
-          tiny: 14,
-          small: 15,
-          medium: 16,
-          large: 18,
-        }
-        return sizes[buttonSize.value]
-      })
-
       const dropdownOptions = computed(() => {
-        if (!resolvedAction.value.dropdown) return []
-        return resolvedAction.value.dropdown
-          .filter(item => {
-            if (item.show === undefined) return true
-            return resolveActionState(item.show)
-          })
+        const { dropdown } = resolvedAction.value
+        if (!dropdown) return []
+        const disabled = !canRun()
+        return dropdown
+          .filter(
+            item => item.show === undefined || resolveActionState(item.show)
+          )
           .map(item => {
             const { icon } = item
             return {
               key: item.key,
               label: item.label,
               icon: icon ? () => renderActionIcon(icon, 14) : undefined,
-              disabled: !canRun() || resolveActionState(item.disabled),
+              disabled: disabled || resolveActionState(item.disabled),
             }
           })
       })
 
       const handleDropdownSelect = (key: string) => {
         const item = resolvedAction.value.dropdown?.find(d => d.key === key)
-        if (item && canRun() && canRunItem(item)) {
-          emit('dropdown-select', item)
-        }
+        if (item) emit('dropdown-select', item)
       }
 
-      const createButtonVNode = (onClick?: () => void) => {
+      const createButtonVNode = (menu = false) => {
         const { icon, buttonProps } = resolvedAction.value
         const notifyNativeClick = (event: MouseEvent) => {
-          if (!canRun()) return
-          onClick?.()
+          const activation = { accepted: false, deadline: 0 }
+          if (menu) {
+            if (canRun()) {
+              dropdownOpen.value = true
+              activation.accepted = true
+            }
+          } else emit('click', activation)
+          if (!activation.accepted) {
+            event.preventDefault()
+            return
+          }
           const listeners = buttonProps?.onClick
           if (Array.isArray(listeners))
             listeners.forEach(listener => listener(event))
@@ -330,16 +366,23 @@
           {
             type: resolvedAction.value.type || 'default',
             size: buttonSize.value,
+            ...(menu && {
+              'aria-expanded': dropdownOpen.value,
+              onKeydown: (event: KeyboardEvent) => {
+                if (event.key === 'Tab') dropdownOpen.value = false
+              },
+            }),
             ...buttonProps,
-            loading: isActionLoading(action.value, props.taskKey),
-            disabled: isActionDisabled(action.value, props.taskKey),
+            loading: isActionLoading(props.action, props.taskKey),
+            disabled: isActionDisabled(props.action, props.taskKey),
             onClick: notifyNativeClick,
           },
           {
             default: () => resolvedAction.value.label,
             icon:
               icon && !buttonProps?.renderIcon
-                ? () => renderActionIcon(icon, iconSize.value)
+                ? () =>
+                    renderActionIcon(icon, actionIconSizes[buttonSize.value])
                 : undefined,
           }
         )
@@ -351,44 +394,34 @@
           : button
       }
 
-      const renderButton = () => {
-        const vnode = createButtonVNode(() => emit('click'))
-        if (resolvedAction.value.tooltip) {
+      return () => {
+        const { dropdown, tooltip } = resolvedAction.value
+        const menu = !!dropdown?.length
+        const button = createButtonVNode(menu)
+        if (menu) {
           return h(
-            NTooltip,
-            { placement: 'top' },
+            NDropdown,
             {
-              trigger: () => vnode,
-              default: () => resolvedAction.value.tooltip,
-            }
+              disabled: !canRun(),
+              options: dropdownOptions.value,
+              show: dropdownOpen.value,
+              'onUpdate:show': (show: boolean) => (dropdownOpen.value = show),
+              onClickoutside: () => (dropdownOpen.value = false),
+              onSelect: handleDropdownSelect,
+            },
+            () => button
           )
         }
-        return vnode
-      }
-
-      const renderDropdownButton = () => {
-        const vnode = createButtonVNode()
-        return h(
-          NDropdown,
-          {
-            disabled: !canRun(),
-            options: dropdownOptions.value,
-            onSelect: handleDropdownSelect,
-          },
-          {
-            default: () => vnode,
-          }
-        )
-      }
-
-      return () => {
-        if (
-          resolvedAction.value.dropdown &&
-          resolvedAction.value.dropdown.length > 0
-        ) {
-          return renderDropdownButton()
-        }
-        return renderButton()
+        return tooltip
+          ? h(
+              NTooltip,
+              { placement: 'top' },
+              {
+                trigger: () => button,
+                default: () => tooltip,
+              }
+            )
+          : button
       }
     },
   })

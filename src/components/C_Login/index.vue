@@ -628,8 +628,8 @@
     () => activeTab.value !== null && submitTasks.isRunning(activeTab.value)
   )
   let disposed = false
-  let tabVersion = 0
-  watch(activeTab, () => tabVersion++, { flush: 'sync' })
+  let formVersion = 0
+  watch(activeTab, () => formVersion++, { flush: 'sync' })
   // 同步确认功能开关，旧表单在本轮渲染前也不能通过回车继续提交。
   watch(
     () => [
@@ -664,7 +664,7 @@
       async () => {
         const form = formRef.value
         if (!form) return
-        const version = tabVersion
+        const version = formVersion
         const snapshot = { ...model }
         try {
           await form.validate()
@@ -673,7 +673,7 @@
         }
         if (
           !canSubmit(mode) ||
-          version !== tabVersion ||
+          version !== formVersion ||
           form !== formRef.value ||
           !Object.keys(snapshot).every(
             key => snapshot[key as keyof T] === model[key as keyof T]
@@ -719,21 +719,37 @@
 
   // ===== 记住我 =====
   const rememberMe = ref(false)
+  let restoringRememberedAccount = false
 
-  watch([rememberMe, () => passwordForm.username], ([remember]) => {
-    if (remember) {
-      setItem(props.storageKey, { username: passwordForm.username })
-    } else {
-      removeItem(props.storageKey)
-    }
-  })
+  watch(
+    [rememberMe, () => passwordForm.username],
+    ([remember, username]) => {
+      if (restoringRememberedAccount) return
+      if (remember) setItem(props.storageKey, { username })
+      else removeItem(props.storageKey)
+    },
+    { flush: 'sync' }
+  )
 
   onMounted(() => {
-    const saved = getItem<{ username?: unknown }>(props.storageKey)
-    if (typeof saved?.username === 'string') {
-      passwordForm.username = saved.username
-      rememberMe.value = true
-    }
+    watch(
+      () => props.storageKey,
+      (key, previousKey) => {
+        if (previousKey !== undefined) formVersion++
+        const saved = getItem<{ username?: unknown }>(key)
+        const username =
+          typeof saved?.username === 'string' ? saved.username : undefined
+        // 两个字段同步恢复，避免在切换范围时把旧账号写入新键。
+        restoringRememberedAccount = true
+        try {
+          rememberMe.value = username !== undefined
+          passwordForm.username = username ?? props.defaultUsername
+        } finally {
+          restoringRememberedAccount = false
+        }
+      },
+      { immediate: true, flush: 'sync' }
+    )
   })
 
   // ===== 密码登录提交 =====

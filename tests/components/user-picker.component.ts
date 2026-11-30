@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { NButton, NPagination } from 'naive-ui'
+import { defineComponent, h, KeepAlive, ref } from 'vue'
 import UserPicker from '../../src/components/C_UserPicker/index.vue'
 import DataPicker from '../../src/components/C_DataPicker/index.vue'
 import Tree from '../../src/components/C_Tree/index.vue'
@@ -59,6 +60,35 @@ const findButton = (wrapper: ReturnType<typeof mount>, label: string) => {
 }
 const table = (wrapper: ReturnType<typeof mount>) =>
   wrapper.getComponent(Table).vm as unknown as TableInstance<Person>
+
+test('a cached inline picker reopens its triggerless panel when returning', async () => {
+  const active = ref(true)
+  const adapter = source()
+  const PickerPage = defineComponent(
+    () => () =>
+      h(UserPicker<Person, Filters, Department, false, string>, {
+        source: adapter,
+        presentation: 'inline',
+      })
+  )
+  const OtherPage = defineComponent(() => () => h('div', 'Other page'))
+  const wrapper = mount(
+    defineComponent(
+      () => () =>
+        h(KeepAlive, {}, () => (active.value ? h(PickerPage) : h(OtherPage)))
+    )
+  )
+  await settle()
+  expect(wrapper.find('.c-data-picker__open').exists()).toBe(false)
+  expect(wrapper.find('.c-data-picker__inline').exists()).toBe(true)
+  active.value = false
+  await settle()
+  expect(wrapper.text()).toBe('Other page')
+  active.value = true
+  await settle()
+  expect(wrapper.find('.c-data-picker__inline').exists()).toBe(true)
+  expect(adapter.request).toHaveBeenCalledTimes(2)
+})
 
 test('inline organization is a candidate filter, including key zero; outer confirmation owns commit', async () => {
   const adapter = source()

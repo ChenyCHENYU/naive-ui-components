@@ -99,6 +99,27 @@ describe('公式编译与试算共用语法规则', () => {
       scope.stop()
     }
   })
+
+  test('修改输入提示保留试算值，样例来源更换时重新读取', async () => {
+    const scope = effectScope()
+    const props = reactive<FormulaEditorProps>({
+      modelValue: '[任务] * 2',
+      config: { variables },
+    })
+    const editor = scope.run(() => useFormulaEditor(props))!
+    try {
+      editor.updateSample('tasks', 6)
+      props.config = { variables, placeholder: '新输入提示' }
+      await nextTick()
+      expect(editor.evalResult.value.result).toBe(12)
+
+      props.config = { variables, sampleData: { tasks: 8 } }
+      await nextTick()
+      expect(editor.evalResult.value.result).toBe(16)
+    } finally {
+      scope.stop()
+    }
+  })
 })
 
 describe('Cron 工作区不显示过期计划', () => {

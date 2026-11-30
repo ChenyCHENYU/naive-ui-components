@@ -9,7 +9,7 @@
   <NProgress
     v-bind="progressProps"
     :percentage="processedPercentage"
-    :processing="isAnimation"
+    :processing="animated"
   >
     <template
       v-if="showIndicator && hasIndicatorSlot"
@@ -26,6 +26,8 @@
     computed,
     watch,
     useSlots,
+    onActivated,
+    onDeactivated,
     onMounted,
     onBeforeUnmount,
   } from 'vue'
@@ -47,6 +49,11 @@
   })
 
   const slots = useSlots()
+  const active = ref(true)
+  const reducedMotion = ref(false)
+  const animated = computed(
+    () => props.isAnimation && active.value && !reducedMotion.value
+  )
   const p = ref<number | number[]>(
     props.isAnimation && props.type !== 'multiple-circle'
       ? 0
@@ -126,7 +133,7 @@
     const rawValue = Array.isArray(target) ? target[0] : target
     const targetValue = Number.isFinite(rawValue) ? rawValue : 0
     const duration = Number.isFinite(props.time) ? Math.max(0, props.time) : 0
-    if (!props.isAnimation || duration === 0) {
+    if (!animated.value || duration === 0) {
       p.value = targetValue
       return
     }
@@ -135,12 +142,7 @@
   }
 
   watch(
-    [
-      () => props.percentage,
-      () => props.isAnimation,
-      () => props.type,
-      () => props.time,
-    ],
+    [() => props.percentage, () => props.type, () => props.time],
     () => {
       if (mounted) syncProgress()
     },
@@ -149,7 +151,33 @@
 
   onMounted(() => {
     mounted = true
+    watch(
+      () => props.isAnimation,
+      (enabled, _, onCleanup) => {
+        // 仅动画实例订阅系统偏好，切换偏好时立即结算正在播放的进度。
+        const media = enabled
+          ? window.matchMedia?.('(prefers-reduced-motion: reduce)')
+          : undefined
+        const update = () => {
+          reducedMotion.value = media?.matches ?? false
+          syncProgress()
+        }
+        media?.addEventListener?.('change', update)
+        onCleanup(() => media?.removeEventListener?.('change', update))
+        update()
+      },
+      { immediate: true }
+    )
+  })
+  onDeactivated(() => {
+    active.value = false
     syncProgress()
+  })
+  onActivated(() => {
+    if (!active.value) {
+      active.value = true
+      syncProgress()
+    }
   })
   onBeforeUnmount(() => {
     mounted = false

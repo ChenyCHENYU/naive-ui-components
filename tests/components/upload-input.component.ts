@@ -214,3 +214,103 @@ test('a mixed drop retains ordinary files without traversing disabled directorie
   ])
   wrapper.unmount()
 })
+
+test.each(['resume', 'retry'] as const)(
+  'upload %s reuses the prepared file without running a non-idempotent transform again',
+  async operation => {
+    const beforeUpload = vi.fn(
+      async (file: File) => new File([file, '+'], `${file.name}.prepared`)
+    )
+    const request = vi.fn<CustomUploadRequest>(() => ({ abort: vi.fn() }))
+    const wrapper = mount(Upload, {
+      props: { beforeUpload, customRequest: request },
+    })
+    try {
+      dispatchDrop(
+        wrapper.get('.upload-area').element,
+        [],
+        [new File(['payload'], 'order.txt')]
+      )
+      await vi.waitFor(() => expect(request).toHaveBeenCalledOnce())
+      const first = request.mock.calls[0][0]
+      if (operation === 'resume') {
+        wrapper.vm.pauseAll()
+        wrapper.vm.resumeAll()
+      } else {
+        first.onError?.(new Error('temporary failure'))
+        wrapper.vm.retryFile(wrapper.vm.getFileList()[0].uid)
+      }
+      await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2))
+      const resumed = request.mock.calls[1][0]
+      expect(beforeUpload).toHaveBeenCalledOnce()
+      expect(resumed.filename).toBe('order.txt.prepared')
+      expect(resumed.file).toBe(first.file)
+      expect(await resumed.file.text()).toBe('payload+')
+    } finally {
+      wrapper.unmount()
+    }
+  }
+)
+
+test('paused chunked upload keeps its original layout when chunk size changes', async () => {
+  const uploaded = new Map<number, string>()
+  let reconstructed = ''
+  const request = vi.fn<CustomUploadRequest>(() => ({ abort: vi.fn() }))
+  const uploadedChunksQuery = vi.fn(async () => [...uploaded.keys()])
+  const wrapper = mount(Upload, {
+    props: {
+      chunked: true,
+      chunkSize: 2,
+      concurrency: 1,
+      customRequest: request,
+      uploadedChunksQuery,
+      mergeChunks: async (_hash, _filename, count) => {
+        reconstructed = Array.from({ length: count }, (_, index) =>
+          uploaded.get(index)
+        ).join('')
+        return { url: '/order.txt' }
+      },
+    },
+  })
+
+  async function acceptChunk(requestIndex: number) {
+    await vi.waitFor(() => {
+      expect(request.mock.calls.length).toBeGreaterThan(requestIndex)
+    })
+    const options = request.mock.calls[requestIndex][0]
+    uploaded.set(options.chunkIndex!, await options.file.text())
+    options.onSuccess?.({})
+  }
+
+  try {
+    dispatchDrop(
+      wrapper.get('.upload-area').element,
+      [],
+      [new File(['abcdef'], 'order.txt')]
+    )
+    await acceptChunk(0)
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2))
+    wrapper.vm.pauseAll()
+    await wrapper.setProps({ chunkSize: 3 })
+    wrapper.vm.resumeAll()
+    await acceptChunk(2)
+    await acceptChunk(3)
+    await vi.waitFor(() => expect(wrapper.vm.getSuccessList()).toHaveLength(1))
+    const requests = request.mock.calls.map(([options]) => options)
+    expect(
+      requests.map(chunk => [chunk.chunkIndex, chunk.totalChunks])
+    ).toEqual([
+      [0, 3],
+      [1, 3],
+      [1, 3],
+      [2, 3],
+    ])
+    expect(uploadedChunksQuery.mock.calls).toEqual([
+      [requests[0].hash],
+      [requests[0].hash],
+    ])
+    expect(reconstructed).toBe('abcdef')
+  } finally {
+    wrapper.unmount()
+  }
+})

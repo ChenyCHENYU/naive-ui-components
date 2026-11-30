@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { expect, test } from 'vitest'
+import { nextTick, reactive } from 'vue'
 import C_Transfer from '../../src/components/C_Transfer/index.vue'
 import type {
   TransferColumn,
@@ -31,6 +32,40 @@ const columns: TransferColumn<Device>[] = [
   },
   { key: 'label', title: '设备' },
 ]
+
+test('两侧候选原地禁用并恢复后，旧勾选不会恢复', async () => {
+  const source = reactive({ key: 1, label: '可选项', disabled: false })
+  const target = reactive({ key: 2, label: '已选项', disabled: false })
+  const wrapper = mount(C_Transfer, {
+    props: { data: [source, target], modelValue: [2] },
+  })
+  const [left, right] = wrapper.findAll('.c-transfer__item')
+  await left.trigger('click')
+  await right.trigger('click')
+  expect(left.classes()).toContain('is-checked')
+  expect(right.classes()).toContain('is-checked')
+
+  source.disabled = true
+  target.disabled = true
+  await nextTick()
+  expect(left.classes()).not.toContain('is-checked')
+  expect(right.classes()).not.toContain('is-checked')
+  source.disabled = false
+  target.disabled = false
+  await nextTick()
+
+  expect(
+    wrapper.get('[aria-label="移至已选列表"]').attributes('disabled')
+  ).toBeDefined()
+  expect(
+    wrapper.get('[aria-label="移回可选列表"]').attributes('disabled')
+  ).toBeDefined()
+  expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  await left.trigger('click')
+  await right.trigger('click')
+  expect(left.classes()).toContain('is-checked')
+  expect(right.classes()).toContain('is-checked')
+})
 
 test('表格穿梭共用源与目标的字段筛选、禁用状态和受控移动', async () => {
   const wrapper = mount(C_Transfer<Device>, {

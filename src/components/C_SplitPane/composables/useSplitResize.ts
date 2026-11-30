@@ -1,6 +1,7 @@
 import {
   ref,
   computed,
+  onDeactivated,
   onMounted,
   onUnmounted,
   toValue,
@@ -248,6 +249,8 @@ export function useSplitResize(options: UseSplitResizeOptions) {
     first: { size: panelSize.value, collapsed: isFirstCollapsed.value },
     second: { size: 100 - panelSize.value, collapsed: isSecondCollapsed.value },
   })
+  // KeepAlive 只移除面板节点，当前拖动的 document 监听仍需显式释放。
+  onDeactivated(() => stopGesture?.())
   onUnmounted(() => {
     stopGesture?.()
     observer?.disconnect()

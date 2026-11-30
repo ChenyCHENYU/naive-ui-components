@@ -167,6 +167,8 @@
   const bookingKey = ref<string | null>(null)
   const evidence = ref<AttachmentItem[]>([])
   const toolbarExports = ref(0)
+  const toolbarSaves = ref(0)
+  const dispatchConfirmations = ref(0)
   function loadEvidence(event: Event) {
     if (!(event.target instanceof HTMLInputElement)) return
     const file = event.target.files?.[0]
@@ -289,12 +291,29 @@
         <C_ActionBar
           :config="{ overflowAt: 480 }"
           :actions="[
-            { key: 'save' },
+            { key: 'save', onClick: () => toolbarSaves++ },
             { key: 'export', overflow: true, onClick: () => toolbarExports++ },
+            {
+              key: 'dispatch',
+              label: '发运操作',
+              dropdown: [
+                { key: 'locked', label: '暂不可派发', disabled: true },
+                {
+                  key: 'confirm',
+                  label: '确认派发',
+                  cooldownMs: 0,
+                  onClick: () => dispatchConfirmations++,
+                },
+              ],
+            },
           ]"
         />
       </div>
       <output data-testid="toolbar-exports">{{ toolbarExports }}</output>
+      <output data-testid="toolbar-saves">{{ toolbarSaves }}</output>
+      <output data-testid="dispatch-confirmations">{{
+        dispatchConfirmations
+      }}</output>
     </section>
   </main>
 </template>

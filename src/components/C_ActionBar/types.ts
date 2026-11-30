@@ -26,6 +26,8 @@ export interface ActionDropdownItem {
   icon?: string
   disabled?: ActionState
   show?: ActionState
+  /** 本项的最短重复触发间隔（毫秒）。0 关闭时间保护，执行锁仍生效。 */
+  cooldownMs?: number
   /** 返回值忽略；Promise 用于执行锁、loading 与错误传播。 */
   onClick?: () => unknown
 }
@@ -48,6 +50,8 @@ export interface ActionItem {
   dropdown?: ActionDropdownItem[]
   /** 是否自动显示 loading；执行期间始终阻止同 key 动作重复触发。 */
   autoLoading?: boolean
+  /** 最短重复触发间隔（毫秒）。保存、提交、确认和删除语义键默认 300，0 可关闭。 */
+  cooldownMs?: number
   /** 返回值忽略；Promise 用于执行锁、loading 与错误传播。 */
   onClick?: () => unknown
   /** 视觉属性透传。disabled/loading 与动作状态合并；onClick 作为原生点击观察者保留。 */

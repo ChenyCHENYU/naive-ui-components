@@ -383,6 +383,8 @@ export function useDataPicker<T extends object, TFilters extends object>(
     return true
   }
 
+  let publishingSelection = false
+
   function completeSelection(
     chosen: DataPickerValue[],
     resolvedRows?: Map<DataPickerValue, T>
@@ -405,9 +407,14 @@ export function useDataPicker<T extends object, TFilters extends object>(
     history.remember(
       resolved.map(row => ({ value: rowValue(row), label: source.label(row) }))
     )
-    close()
-    emit('update:modelValue', props.multiple ? chosen : (chosen[0] ?? null))
-    emit('select', resolved)
+    publishingSelection = true
+    try {
+      close()
+      emit('update:modelValue', props.multiple ? chosen : (chosen[0] ?? null))
+      emit('select', resolved)
+    } finally {
+      publishingSelection = false
+    }
   }
 
   function clear(): void {
@@ -683,6 +690,7 @@ export function useDataPicker<T extends object, TFilters extends object>(
   )
   return {
     opened,
+    isPublishingSelection: () => publishingSelection,
     reset: invalidateSource,
     open,
     close,

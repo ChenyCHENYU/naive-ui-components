@@ -1,5 +1,6 @@
-import { h } from 'vue'
-import C_Icon from '../C_Icon/index.vue'
+import { defineAsyncComponent, h, type Component } from 'vue'
+
+const fallbackPath = 'M6 3v15l4-4 3 6 2-1-3-6h6z'
 
 // 预设图标随组件发布。描边继承按钮颜色，常用动作无需向图标服务发请求。
 const localPaths = new Map(
@@ -14,7 +15,7 @@ const localPaths = new Map(
     'file-export-outline': 'M12 20H4V4h10l4 4v3m-5 4h8m-3-3 3 3-3 3',
     'file-import-outline': 'M12 20H4V4h10l4 4v3m3 4h-8m3-3-3 3 3 3',
     fullscreen: 'M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5',
-    'gesture-tap-button': 'M6 3v15l4-4 3 6 2-1-3-6h6z',
+    'gesture-tap-button': fallbackPath,
     'pencil-outline': 'm4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4',
     plus: 'M12 5v14M5 12h14',
     'printer-outline': 'M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7zm-1-3h.1',
@@ -25,24 +26,43 @@ const localPaths = new Map(
   })
 )
 
-/** 自定义图标仍由 C_Icon 加载，图标本身不参与按钮的可访问名称。 */
+function renderLocalIcon(d: string, size: number) {
+  return h(
+    'svg',
+    {
+      viewBox: '0 0 24 24',
+      width: size,
+      height: size,
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': 1.7,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'aria-hidden': 'true',
+    },
+    [h('path', { d })]
+  )
+}
+
+const ActionIconFallback = ({ size }: { size: number }) =>
+  renderLocalIcon(fallbackPath, size)
+
+// 只延后自定义图标。按钮、焦点和原生菜单的交互不依赖异步图标。
+const CustomActionIcon = defineAsyncComponent<Component>({
+  loader: () =>
+    import('../C_Icon').then(
+      module => module.C_Icon,
+      () => ActionIconFallback
+    ),
+  loadingComponent: ActionIconFallback,
+  delay: 0,
+  suspensible: false,
+})
+
+/** 图标不参与按钮的可访问名称。 */
 export function renderActionIcon(name: string, size: number) {
-  const d = name.startsWith('mdi:') && localPaths.get(name.slice(4))
-  return d
-    ? h(
-        'svg',
-        {
-          viewBox: '0 0 24 24',
-          width: size,
-          height: size,
-          fill: 'none',
-          stroke: 'currentColor',
-          'stroke-width': 1.7,
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round',
-          'aria-hidden': 'true',
-        },
-        [h('path', { d })]
-      )
-    : h(C_Icon, { name, size, 'aria-hidden': true })
+  const path = name.startsWith('mdi:') && localPaths.get(name.slice(4))
+  return path
+    ? renderLocalIcon(path, size)
+    : h(CustomActionIcon, { name, size, 'aria-hidden': true })
 }

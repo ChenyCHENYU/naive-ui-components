@@ -1,5 +1,25 @@
 import { test, expect } from './fixtures'
 
+test('the language menu supports keyboard activation and returns to its trigger on dismissal', async ({
+  page,
+}) => {
+  await page.goto('/contracts.html')
+  const trigger = page.getByTestId('language-contract').getByRole('button')
+  const english = page.getByText('English', { exact: true })
+  await trigger.focus()
+  await trigger.press('Enter')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await expect(english).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(english).toBeHidden()
+  await expect(trigger).toBeFocused()
+
+  await trigger.press('Space')
+  await english.click()
+  await expect(trigger).toHaveAttribute('aria-label', /English/)
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+})
+
 test('command search traps sequential focus and restores its keyboard opener', async ({
   page,
 }) => {

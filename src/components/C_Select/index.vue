@@ -162,9 +162,9 @@
     emit('update:show', show)
   }
   watch(
-    () => props.show,
-    show => {
-      if (show && !blocked.value) remote.open()
+    [() => props.show, blocked],
+    ([show, disabled]) => {
+      if (show && !disabled) remote.open()
       else if (show === false) remote.close()
     },
     { immediate: true }

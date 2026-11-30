@@ -98,6 +98,41 @@ test('a cached page leaves no teleported menu or overlay behind', async () => {
   }
 })
 
+test('leaving a cached page invalidates focus scheduled by a recent close', async () => {
+  document.elementsFromPoint = () => []
+  const active = ref(true)
+  const opener = document.createElement('button')
+  const destination = document.createElement('button')
+  document.body.append(opener, destination)
+  const OtherPage = defineComponent(() => () => h('div', 'Other page'))
+  const wrapper = mount(
+    defineComponent(
+      () => () =>
+        h(KeepAlive, null, () =>
+          active.value
+            ? h(ContextMenu, { items: [{ key: 'one', label: 'One' }] })
+            : h(OtherPage)
+        )
+    ),
+    { attachTo: document.body }
+  )
+  try {
+    opener.focus()
+    const menu = wrapper.getComponent(ContextMenu)
+    menu.vm.open(10, 10)
+    await nextTick()
+    menu.vm.close()
+    active.value = false
+    destination.focus()
+    await nextTick()
+    expect(document.activeElement).toBe(destination)
+  } finally {
+    wrapper.unmount()
+    opener.remove()
+    destination.remove()
+  }
+})
+
 test('nested menu vertical keys stay in the current level and skip unavailable items', async () => {
   const wrapper = await open(nestedItems)
   await item('Parent').trigger('keydown', { key: 'ArrowRight' })

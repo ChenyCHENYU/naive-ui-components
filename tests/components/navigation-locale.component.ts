@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
-import { h, reactive } from 'vue'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
+import { defineComponent, h, KeepAlive, nextTick, reactive, ref } from 'vue'
 import {
   NAvatar,
   NButton,
@@ -15,6 +15,7 @@ import {
 import Avatar from '../../src/components/C_AvatarGroup/index.vue'
 import City from '../../src/components/C_City/index.vue'
 import Guide from '../../src/components/C_Guide/index.vue'
+import Language from '../../src/components/C_Language/index.vue'
 import Login from '../../src/components/C_Login/index.vue'
 import Search from '../../src/components/C_GlobalSearch/index.vue'
 import { COMPONENT_LOCALE_KEY } from '../../src/context'
@@ -35,6 +36,69 @@ const features = {
   socialLogin: false,
   qrcodeLogin: false,
 }
+
+test('language menu opens by native button activation and retains its hover shortcut', async () => {
+  const wrapper = mount(Language, {
+    attachTo: document.body,
+    props: {
+      modelValue: 'zh-cn',
+      options: [
+        { key: 'zh-cn', label: '简体中文' },
+        { key: 'en', label: 'English' },
+      ],
+    },
+  })
+  const button = wrapper.get('button')
+  const body = new DOMWrapper(document.body)
+  button.element.focus()
+  await button.trigger('click', { detail: 0 })
+  expect(button.attributes('aria-expanded')).toBe('true')
+  expect(body.get('.n-dropdown-menu').text()).toContain('English')
+  await button.trigger('keydown', { key: 'Escape' })
+  expect(button.attributes('aria-expanded')).toBe('false')
+  expect(document.activeElement).toBe(button.element)
+
+  await button.trigger('mouseenter')
+  await vi.waitFor(() =>
+    expect(button.attributes('aria-expanded')).toBe('true')
+  )
+  await body.findAll('.n-dropdown-option-body').at(-1)!.trigger('click')
+  expect(wrapper.emitted('update:modelValue')).toEqual([['en']])
+  expect(wrapper.emitted('change')).toEqual([['en']])
+  expect(button.attributes('aria-expanded')).toBe('false')
+})
+
+test('pending language hover cannot open a menu after a cached page is left', async () => {
+  vi.useFakeTimers()
+  try {
+    const active = ref(true)
+    const Screen = defineComponent(
+      () => () =>
+        h(Language, { options: [{ key: 'en', label: 'English cache probe' }] })
+    )
+    const Other = defineComponent(() => () => h('div', 'Other screen'))
+    const wrapper = mount(
+      defineComponent(
+        () => () =>
+          h(KeepAlive, null, {
+            default: () => h(active.value ? Screen : Other),
+          })
+      ),
+      { attachTo: document.body }
+    )
+    await wrapper.get('button').trigger('mouseenter')
+    active.value = false
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(250)
+    expect(document.body.textContent).not.toContain('English cache probe')
+    active.value = true
+    await nextTick()
+    await wrapper.get('button').trigger('click')
+    expect(document.body.textContent).toContain('English cache probe')
+  } finally {
+    vi.useRealTimers()
+  }
+})
 
 test('navigation defaults follow isolated application locale, live messages and translator removal', async () => {
   const locale = reactive<ComponentLocale>({ locale: 'en-US', messages: {} })

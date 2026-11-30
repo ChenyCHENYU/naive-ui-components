@@ -3,12 +3,18 @@ import { createUploadScheduler } from './uploadScheduler'
  * 核心上传逻辑
  */
 
-import { ref, computed, reactive, onBeforeUnmount } from 'vue'
+import { ref, computed, reactive, onBeforeUnmount, toRaw } from 'vue'
 import type { UploadFileItem, UploadProps, ChunkProgress } from '../types'
 import { DEFAULT_CHUNK_SIZE, DEFAULT_CONCURRENCY } from '../constants'
 import { useFileHash } from './useFileHash'
 import { useChunkUpload } from './useChunkUpload'
 import { useUploadQueue } from './useUploadQueue'
+
+interface PreparedUpload {
+  file: File
+  /** 首次传输的分片大小，null 表示普通上传。 */
+  chunkSize?: number | null
+}
 
 /**
  * 核心上传逻辑
@@ -42,6 +48,7 @@ export function useUploadCore(props: UploadProps) {
   )
   const pausedSet = reactive(new Set<string>())
   const operationVersions = new Map<string, symbol>()
+  const preparedUploads = new Map<string, PreparedUpload>()
   const ownedObjectUrls = new Set<string>()
 
   // ─── 子 composable ───────────────────────────
@@ -150,6 +157,7 @@ export function useUploadCore(props: UploadProps) {
   function removeFile(uid: string) {
     cancelHash(uid)
     operationVersions.delete(uid)
+    preparedUploads.delete(uid)
     chunkUploader.abortUpload(uid)
     uploadQueue.abort(uid)
     pausedSet.delete(uid)
@@ -173,6 +181,7 @@ export function useUploadCore(props: UploadProps) {
     const next = files.map(file => ({ ...file }))
     const retainedUrls = new Set(next.map(file => file.thumbUrl))
     operationVersions.clear()
+    preparedUploads.clear()
     scheduler.abortAll()
     cancelHashes()
     chunkUploader.abortAll()
@@ -246,18 +255,16 @@ export function useUploadCore(props: UploadProps) {
     }
   }
 
-  /** 上传单个文件 */
-  // eslint-disable-next-line complexity -- 单文件状态机集中保证校验、秒传、分片及取消的原子性。
-  async function processFile(item: UploadFileItem) {
-    if (!item.raw) return
-    const version = Symbol(item.uid)
-    operationVersions.set(item.uid, version)
-    updateFile(item.uid, { status: 'validating', error: undefined })
+  /** 同一文件的暂停、恢复或传输重试共用预处理结果。 */
+  async function prepareUpload(item: UploadFileItem, version: symbol) {
+    const { raw } = item
+    if (!raw) return
+    const prepared = preparedUploads.get(item.uid)
+    if (prepared?.file === raw) return prepared
 
-    // 前置校验
     let preparedFile: File | null
     try {
-      preparedFile = await validateFile(item.raw)
+      preparedFile = await validateFile(raw)
     } catch (error) {
       if (isOperationCurrent(item.uid, version)) {
         updateFile(item.uid, {
@@ -272,9 +279,9 @@ export function useUploadCore(props: UploadProps) {
       updateFile(item.uid, { status: 'error', error: '文件校验未通过' })
       return
     }
-    if (preparedFile !== item.raw) {
+    if (preparedFile !== raw) {
       revokeOwnedObjectUrl(item.thumbUrl)
-      Object.assign(item, {
+      updateFile(item.uid, {
         raw: preparedFile,
         name: preparedFile.name,
         size: preparedFile.size,
@@ -284,6 +291,22 @@ export function useUploadCore(props: UploadProps) {
         thumbUrl: createThumbnail(preparedFile),
       })
     }
+    const next: PreparedUpload = { file: preparedFile }
+    preparedUploads.set(item.uid, next)
+    return next
+  }
+
+  /** 上传单个文件 */
+  // eslint-disable-next-line complexity -- 单文件状态机集中保证校验、秒传、分片及取消的原子性。
+  async function processFile(file: UploadFileItem) {
+    // 预处理和传输使用原始 File，列表状态统一通过 updateFile 更新。
+    const item = toRaw(file)
+    if (!item.raw) return
+    const version = Symbol(item.uid)
+    operationVersions.set(item.uid, version)
+    updateFile(item.uid, { status: 'validating', error: undefined })
+    const prepared = await prepareUpload(item, version)
+    if (!prepared || !isOperationCurrent(item.uid, version)) return
 
     if (!customRequest.value && !action.value.trim()) {
       updateFile(item.uid, { status: 'error', error: '未配置上传地址' })
@@ -313,16 +336,25 @@ export function useUploadCore(props: UploadProps) {
       }
     }
 
-    // 分片模式
-    if (props.chunked && item.raw.size > chunkSize.value) {
-      await processChunkedUpload(item, version)
+    // 已上传索引对应首轮传输的切片范围，配置变更只作用于新传输。
+    if (prepared.chunkSize === undefined) {
+      const size = chunkSize.value
+      prepared.chunkSize =
+        props.chunked && prepared.file.size > size ? size : null
+    }
+    if (prepared.chunkSize !== null) {
+      await processChunkedUpload(item, version, prepared.chunkSize)
     } else {
       processNormalUpload(item, version)
     }
   }
 
   /** 分片上传流程 */
-  async function processChunkedUpload(item: UploadFileItem, version: symbol) {
+  async function processChunkedUpload(
+    item: UploadFileItem,
+    version: symbol,
+    partSize: number
+  ) {
     const file = item.raw!
 
     // 1. 计算 hash（如果秒传检查已计算则复用）
@@ -348,6 +380,7 @@ export function useUploadCore(props: UploadProps) {
       uid: item.uid,
       file,
       hash,
+      partSize,
       onProgress: (progress: ChunkProgress) => {
         if (!isOperationCurrent(item.uid, version)) return
         const percent = Math.round(
@@ -447,6 +480,7 @@ export function useUploadCore(props: UploadProps) {
     chunkUploader.abortAll()
     uploadQueue.abortAll()
     operationVersions.clear()
+    preparedUploads.clear()
     fileList.value.forEach(f => {
       revokeOwnedObjectUrl(f.thumbUrl)
     })

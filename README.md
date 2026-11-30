@@ -28,7 +28,7 @@
 
 **Naive UI Components** 是从 [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) 提炼的 Vue 3 组件库，以 `@robot-admin/naive-ui-components` 独立发布。表单、表格、实体选择和工作台可以通过类型化的配置接入。业务接口、权限和任务执行由宿主应用负责。
 
-当前仓库版本 **0.41.2**，版本变化和升级说明见[变更记录](./CHANGELOG.md)。
+当前仓库版本 **0.42.0**。本版为默认拖拽列表补齐键盘调序，优化排班冲突密集时的轨道分配，并完善缓存页面、账号切换和异步编辑的状态隔离。 [变更记录](./CHANGELOG.md)
 
 ## 快速开始
 
@@ -128,6 +128,8 @@ bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
 | 编辑或切换记录时保护草稿 | 给 `C_FormModal` 配置 `beforeClose` 处理未保存确认；同一弹窗切换记录可复用 `requestDiscard()` 与 `sessionKey`。[表单弹窗](./docs/guides/usage.md#c_form--c_table-推荐用法)                                                 |
 | 查看审批历史             | 为 `C_ApprovalViewer` 提供业务键和数据源，查看历次提交和处理记录。消息入口可传 `instance-id` 直接定位，可选流程图按需加载。[审批查看器](./docs/guides/approval-viewer.md)                                                  |
 | 查看后台任务             | 给 `C_TaskPanel` 传任务列表并接入下载、重试事件。运行中的任务区分已知和未知进度，展开时再加载分项结果。[后台任务面板](./docs/guides/task-panel.md)                                                                         |
+| 用键盘调序               | `C_Draggable` 的默认列表在条目获得焦点后支持 `Alt + ↑` / `Alt + ↓`。继续用 `v-model` 接收排序结果。 [键盘排序](./docs/guides/usage.md#c_draggable-键盘排序)                                                                |
+| 展示资源占用和冲突       | `C_ResourceSchedule` 接收资源、时间范围与预约，自动分配重叠轨道并标记冲突。 [资源排班](./docs/guides/resource-schedule.md)                                                                                                 |
 
 ### 表格偏好按账号隔离
 

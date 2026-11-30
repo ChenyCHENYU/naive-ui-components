@@ -318,7 +318,7 @@ export function useNotificationCore(
   let pollingTimer: ReturnType<typeof setInterval> | null = null
   let hadConnection = false
   let retryAction: (() => Promise<void>) | undefined
-  const desktopTimers = new Set<ReturnType<typeof setTimeout>>()
+  const desktopNotifications = new Set<() => void>()
 
   function report(cause: unknown, operation: string) {
     error.value =
@@ -628,6 +628,9 @@ export function useNotificationCore(
     if (!isNotificationMessage(data)) return
     const message = data
     if (seenPushes.has(message.id) || base.value.known.has(message.id)) return
+    const scope = scopeVersion
+    const { storageKey } = props
+    const dataMode = mode.value
     seenPushes.add(message.id)
     if (seenPushes.size > 2_000)
       seenPushes.delete(seenPushes.values().next().value!)
@@ -635,7 +638,14 @@ export function useNotificationCore(
     appendChange({ message: cloneMessage(message) })
     persist()
     events.onNewMessage?.(message)
-    showDesktopNotification(message)
+    showDesktopNotification(
+      message,
+      () =>
+        !disposed &&
+        scope === scopeVersion &&
+        storageKey === props.storageKey &&
+        dataMode === mode.value
+    )
   }
   function handleReadSync(data: WSNotificationPayload['data']) {
     if (!Array.isArray(data)) return
@@ -690,9 +700,13 @@ export function useNotificationCore(
   function disconnectWS() {
     ws.disconnect()
   }
-  function showDesktopNotification(message: NotificationMessage) {
+  function showDesktopNotification(
+    message: NotificationMessage,
+    isCurrentScope: () => boolean
+  ) {
     if (
       !props.desktopNotification ||
+      !isCurrentScope() ||
       typeof window === 'undefined' ||
       !('Notification' in window) ||
       Notification.permission !== 'granted'
@@ -703,16 +717,29 @@ export function useNotificationCore(
       icon: message.sender?.avatar,
       tag: message.id,
     })
-    notification.addEventListener('click', () => {
+    const release = () => {
+      if (!desktopNotifications.delete(close)) return false
+      clearTimeout(timer)
+      notification.removeEventListener('click', onClick)
+      notification.removeEventListener('close', release)
+      return true
+    }
+    const close = () => {
+      if (!release()) return false
+      notification.close()
+      return true
+    }
+    const onClick = () => {
+      if (!close() || !isCurrentScope()) return
+      const current = view.value.known.get(message.id)
+      if (!current) return
       window.focus()
-      selectMessage(message)
-      notification.close()
-    })
-    const timer = setTimeout(() => {
-      notification.close()
-      desktopTimers.delete(timer)
-    }, 5_000)
-    desktopTimers.add(timer)
+      if (isCurrentScope()) selectMessage(current)
+    }
+    const timer = setTimeout(close, 5_000)
+    desktopNotifications.add(close)
+    notification.addEventListener('click', onClick)
+    notification.addEventListener('close', release)
   }
   async function requestDesktopPermission(): Promise<
     NotificationPermission | 'unsupported'
@@ -770,8 +797,7 @@ export function useNotificationCore(
     hadConnection = false
     if (pollingTimer) clearInterval(pollingTimer)
     pollingTimer = null
-    for (const timer of desktopTimers) clearTimeout(timer)
-    desktopTimers.clear()
+    for (const close of desktopNotifications) close()
     disconnectWS()
   }
   async function retry() {

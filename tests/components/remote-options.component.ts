@@ -1,6 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { NSelect } from 'naive-ui'
 import { defineComponent, h, ref, shallowRef, KeepAlive, nextTick } from 'vue'
+import Select from '../../src/components/C_Select/index.vue'
 import { useRemoteOptions } from '../../src/composables/useRemoteOptions'
 import type {
   OptionPage,
@@ -38,6 +40,51 @@ function setup(source: Source, initial: Array<number | boolean> = []) {
 }
 const base = { value: (row: Row) => row.id, label: (row: Row) => row.name }
 afterEach(() => vi.useRealTimers())
+
+test('a controlled remote select loads on enable while an uncontrolled field waits to open', async () => {
+  const request = vi.fn(async () => ({
+    rows: [{ id: 1, name: 'Fresh' }],
+    total: 1,
+  }))
+  const source = { ...base, request }
+  const controlled = mount(Select, {
+    props: { source, show: true, disabled: true },
+  })
+  const uncontrolled = mount(Select, { props: { source, disabled: true } })
+  await flushPromises()
+  expect(request).not.toHaveBeenCalled()
+  await uncontrolled.setProps({ disabled: false })
+  await flushPromises()
+  expect(request).not.toHaveBeenCalled()
+  await controlled.setProps({ disabled: false })
+  await flushPromises()
+  expect(request).toHaveBeenCalledOnce()
+  expect(controlled.getComponent(NSelect).props('options')).toMatchObject([
+    { value: 1, label: 'Fresh' },
+  ])
+})
+
+test('restoring a large selection indexes fetched rows only once', async () => {
+  const rows = Array.from({ length: 1000 }, (_, id) => ({
+    id,
+    name: String(id),
+  }))
+  const value = vi.fn(base.value)
+  const { api, values } = setup({
+    ...base,
+    value,
+    pageSize: rows.length,
+    request: async () => ({ rows, total: rows.length }),
+  })
+  api.open()
+  await flushPromises()
+  expect(api.rows.value).toHaveLength(rows.length)
+  value.mockClear()
+  values.value = rows.slice(-300).map(row => row.id)
+  expect(api.rowFor(999)).toBe(rows[999])
+  expect(api.available.value).toHaveLength(rows.length)
+  expect(value.mock.calls.length).toBeLessThanOrEqual(rows.length)
+})
 
 test('search aborts immediately, debounces requests and rejects late results after close', async () => {
   vi.useFakeTimers()
