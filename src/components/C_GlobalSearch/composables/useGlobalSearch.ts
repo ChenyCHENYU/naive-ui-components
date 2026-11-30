@@ -3,6 +3,7 @@ import {
   ref,
   computed,
   watch,
+  onActivated,
   onDeactivated,
   onMounted,
   onUnmounted,
@@ -258,8 +259,9 @@ export function useGlobalSearch(
   // ==================== 对话框控制 ====================
   let opener: HTMLElement | null = null
   let focusVersion = 0
-  let disposed = false
+  let active = false
   const openDialog = async () => {
+    if (!active) return
     if (
       !showDialog.value &&
       typeof document !== 'undefined' &&
@@ -275,7 +277,7 @@ export function useGlobalSearch(
     selectedIndex.value = 0
     isComposing.value = false
     await nextTick()
-    if (!disposed && version === focusVersion && showDialog.value)
+    if (active && version === focusVersion && showDialog.value)
       searchInputRef.value?.focus()
   }
 
@@ -290,7 +292,7 @@ export function useGlobalSearch(
     isComposing.value = false
     if (wasOpen)
       void nextTick(() => {
-        if (!disposed && version === focusVersion && previous?.isConnected)
+        if (active && version === focusVersion && previous?.isConnected)
           previous.focus({ preventScroll: true })
       })
   }
@@ -441,6 +443,7 @@ export function useGlobalSearch(
 
   const handleKeydown = (e: KeyboardEvent) => {
     if (
+      !active ||
       e.defaultPrevented ||
       e.isComposing ||
       e.keyCode === 229 ||
@@ -453,17 +456,24 @@ export function useGlobalSearch(
     }
   }
 
+  const activate = () => {
+    if (active) return
+    active = true
+    document.addEventListener('keydown', handleKeydown)
+  }
+  const deactivate = () => {
+    if (!active) return
+    active = false
+    document.removeEventListener('keydown', handleKeydown)
+    closeDialog()
+  }
   onMounted(() => {
     loadHistory()
-    document.addEventListener('keydown', handleKeydown)
+    activate()
   })
-  onDeactivated(closeDialog)
-  onUnmounted(() => {
-    disposed = true
-    focusVersion++
-    opener = null
-    document.removeEventListener('keydown', handleKeydown)
-  })
+  onActivated(activate)
+  onDeactivated(deactivate)
+  onUnmounted(deactivate)
 
   return {
     showDialog,

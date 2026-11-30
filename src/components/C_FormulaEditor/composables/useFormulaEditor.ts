@@ -13,10 +13,13 @@ type SampleValue = number | string | boolean
 
 /** 调整试算值只求值已编译的语法树，不改调用方数据、不重复解析公式。 */
 export function useFormulaEditor(props: FormulaEditorProps) {
+  const sampleSource = computed(
+    () => props.config?.sampleData ?? props.sampleData
+  )
   const options = computed(() => ({
     variables: props.config?.variables ?? props.variables ?? [],
     functions: props.config?.functions ?? props.functions ?? DEFAULT_FUNCTIONS,
-    sampleData: props.config?.sampleData ?? props.sampleData ?? {},
+    sampleData: sampleSource.value ?? {},
     disabled:
       props.config?.disabled ??
       props.disabled ??
@@ -127,12 +130,9 @@ export function useFormulaEditor(props: FormulaEditorProps) {
       if (value !== undefined && value !== formula.value) formula.value = value
     }
   )
-  watch(
-    () => options.value.sampleData,
-    () => {
-      overrides.value = {}
-    }
-  )
+  watch(sampleSource, () => {
+    overrides.value = {}
+  })
   return {
     options,
     formula,

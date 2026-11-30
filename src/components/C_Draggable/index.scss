@@ -53,6 +53,12 @@
 .c-draggable-item {
   position: relative;
 
+  &[tabindex='0']:focus-visible {
+    outline: 2px solid var(--c-primary, var(--c-theme-primary));
+    outline-offset: 2px;
+    border-radius: var(--c-radius-panel, var(--c-theme-radius-panel, 8px));
+  }
+
   &.is-disabled {
     opacity: 0.6;
     cursor: not-allowed;
@@ -61,6 +67,15 @@
       cursor: not-allowed !important;
     }
   }
+}
+
+.c-draggable-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ===== 默认项目样式 ===== */

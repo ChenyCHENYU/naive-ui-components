@@ -8,6 +8,14 @@ interface Metric {
   domNodes: number
 }
 
+const cpuThrottle = process.env.ROBOT_COMPONENTS_SLOW_CPU === '1' ? 4 : 1
+
+test.beforeEach(async ({ page }) => {
+  if (cpuThrottle === 1) return
+  const session = await page.context().newCDPSession(page)
+  await session.send('Emulation.setCPUThrottlingRate', { rate: cpuThrottle })
+})
+
 test.afterEach(async ({ page }, testInfo) => {
   const last = await page
     .getByTestId('metrics')
@@ -31,6 +39,7 @@ async function record(testInfo: TestInfo, metrics: object) {
     body: JSON.stringify(
       {
         browser: testInfo.project.name,
+        cpuThrottle,
         viewport: { width: 1440, height: 1000 },
         ...metrics,
       },

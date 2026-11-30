@@ -214,7 +214,7 @@
 
   const targetList = computed(() => {
     const result: T[] = []
-    for (const key of new Set(props.modelValue)) {
+    for (const key of targetKeySet.value) {
       const item = dataMap.value.get(key)
       if (item) result.push(item)
     }
@@ -265,18 +265,18 @@
     locked.value ? [] : movableKeys(targetList.value, targetChecked)
   )
 
-  watch([sourceList, targetList], () => {
-    const sourceKeys = new Set(
-      sourceList.value.filter(item => !item.disabled).map(item => item.key)
-    )
-    const targetKeys = new Set(
-      targetList.value.filter(item => !item.disabled).map(item => item.key)
-    )
-    for (const key of sourceChecked)
-      if (!sourceKeys.has(key)) sourceChecked.delete(key)
-    for (const key of targetChecked)
-      if (!targetKeys.has(key)) targetChecked.delete(key)
-  })
+  const enabledKeys = (items: T[]) =>
+    new Set(items.filter(item => !item.disabled).map(item => item.key))
+  // 监听候选的禁用状态，权限恢复后也要重新选择。
+  watch(
+    [() => enabledKeys(sourceList.value), () => enabledKeys(targetList.value)],
+    ([sourceKeys, targetKeys]) => {
+      for (const key of sourceChecked)
+        if (!sourceKeys.has(key)) sourceChecked.delete(key)
+      for (const key of targetChecked)
+        if (!targetKeys.has(key)) targetChecked.delete(key)
+    }
+  )
 
   /** 切换源列表项选中状态 */
   function toggleSourceCheck(key: string | number) {

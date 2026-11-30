@@ -15,7 +15,7 @@ bun run test:performance
 
 The test commands only preview existing output on dedicated port 4191; they do not rebuild it or reuse another server. Port 4190 is deliberately avoided because Firefox and WebKit restrict it. On macOS Codex with `CODEX_SANDBOX=seatbelt`, the setup refuses browser launch unconditionally. Request `sandbox_permissions=require_escalated` for the concrete command; do not clear the sandbox marker or add a bypass environment variable. Ordinary terminals and CI follow their existing permissions.
 
-The browser suite runs 20 cases per browser in Chromium, Firefox and WebKit, without retries. Coverage includes:
+The browser suite runs in Chromium, Firefox and WebKit without retries. Coverage includes:
 
 - Command-search sequential Tab/Shift+Tab focus containment and close/reopen opener restoration.
 - Fractional progress endpoints and changed Timeline rich content, real sanitization and semantic tag colors.
@@ -38,6 +38,8 @@ The suite checks page errors and console errors/warnings. Focus assertions cover
 ## Fixed-scale performance
 
 Chromium runs serially at 1440 × 1000. Fixtures mount 100 and 500 expanded organization cards, then locate the last node and unmount. The workbench mounts two virtualized tables of 300 rows each and 30 × 8 real inline inputs, switches a master row, edits an input and unmounts.
+
+Set `ROBOT_COMPONENTS_SLOW_CPU=1` when running `bun run test:performance` to repeat the same assertions with Chromium CPU throttled 4×. The result JSON records the throttle rate. This simulates slower CPU execution on the current host.
 
 `durationMs` starts at the fixture action and includes Vue updates plus two animation frames. `inputMs` measures browser elapsed time across Playwright input and its observable model update, so it includes automation overhead. DOM counts are actual descendants of the fixture host. Empty DOM after unmount is a DOM cleanup assertion, not proof of garbage collection or absence of heap leaks.
 

@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
+import { NCheckbox, NDivider, NTooltip } from 'naive-ui'
 import C_Login from '../../src/components/C_Login/index.vue'
 import C_Captcha from '../../src/components/C_Captcha/index.vue'
 
@@ -39,6 +40,16 @@ const ButtonStub = defineComponent({
   },
 })
 
+const stubs = {
+  NForm: FormStub,
+  NFormItem: { template: '<div><slot /></div>' },
+  NInput: InputStub,
+  NButton: ButtonStub,
+  NText: { template: '<span><slot /></span>' },
+  C_Captcha: true,
+  C_QRCode: true,
+}
+
 beforeEach(() => {
   forms.length = 0
 })
@@ -60,17 +71,7 @@ async function prepare(mode: Mode) {
         rememberMe: false,
       },
     },
-    global: {
-      stubs: {
-        NForm: FormStub,
-        NFormItem: { template: '<div><slot /></div>' },
-        NInput: InputStub,
-        NButton: ButtonStub,
-        NText: { template: '<span><slot /></span>' },
-        C_Captcha: true,
-        C_QRCode: true,
-      },
-    },
+    global: { stubs },
   })
   await enterMode(wrapper, mode)
   const formIndex = { password: 0, captcha: 1, register: 2 }[mode]
@@ -89,6 +90,66 @@ async function prepare(mode: Mode) {
     }[mode],
   }
 }
+
+test('changing the storage key restores only that scope and discards earlier validation', async () => {
+  const keyA = 'login-scope-A'
+  const keyB = 'login-scope-B'
+  const emptyKey = 'login-scope-empty'
+  const recordA = JSON.stringify({ username: 'account-a', extra: true })
+  const recordB = JSON.stringify({ username: 'account-b', extra: true })
+  localStorage.setItem(keyA, recordA)
+  localStorage.setItem(keyB, recordB)
+  const wrapper = mount(C_Login, {
+    props: {
+      storageKey: keyA,
+      defaultUsername: 'default-account',
+      features: {
+        captchaVerify: false,
+        qrcodeLogin: false,
+        socialLogin: false,
+        rememberMe: true,
+      },
+    },
+    global: { stubs, components: { NCheckbox, NDivider, NTooltip } },
+  })
+  const account = wrapper.get<HTMLInputElement>('form input')
+  try {
+    await flushPromises()
+    expect(account.element.value).toBe('account-a')
+    let finishValidation!: () => void
+    forms[0].validate.mockImplementationOnce(
+      () =>
+        new Promise<void>(resolve => {
+          finishValidation = resolve
+        })
+    )
+    await wrapper.get('.c-login__submit-btn').trigger('click')
+
+    await wrapper.setProps({ storageKey: keyB })
+    expect(account.element.value).toBe('account-b')
+    expect(localStorage.getItem(keyB)).toBe(recordB)
+    await wrapper.setProps({ storageKey: keyA })
+    expect(account.element.value).toBe('account-a')
+    expect(localStorage.getItem(keyA)).toBe(recordA)
+    finishValidation()
+    await flushPromises()
+    expect(wrapper.emitted('submit')).toBeUndefined()
+
+    await wrapper.setProps({ storageKey: keyB })
+    await account.setValue('edited-b')
+    expect(localStorage.getItem(keyB)).toBe('{"username":"edited-b"}')
+    expect(localStorage.getItem(keyA)).toBe(recordA)
+
+    await wrapper.setProps({ storageKey: emptyKey })
+    expect(account.element.value).toBe('default-account')
+    await account.setValue('temporary')
+    expect(localStorage.getItem(emptyKey)).toBeNull()
+    expect(localStorage.getItem(keyB)).toBe('{"username":"edited-b"}')
+  } finally {
+    wrapper.unmount()
+    for (const key of [keyA, keyB, emptyKey]) localStorage.removeItem(key)
+  }
+})
 
 test.each(['password', 'captcha', 'register'] as const)(
   '%s submission locks validation and allows a clean retry after rejection',

@@ -7,15 +7,22 @@
 -->
 <template>
   <NDropdown
+    v-if="active"
+    v-model:show="open"
     size="small"
     trigger="hover"
     :options="finalOptions"
     :value="modelValue"
+    @clickoutside="open = false"
     @select="handleLanguageChange"
   >
     <NButton
       text
+      aria-haspopup="menu"
+      :aria-expanded="open"
       :aria-label="tooltipText"
+      @click="open = true"
+      @keydown.tab="open = false"
     >
       <div class="flex items-center">
         <C_Icon
@@ -30,7 +37,7 @@
 
 <script setup lang="ts">
   import { useComponentLocale } from '../../component-config'
-  import { computed, h } from 'vue'
+  import { computed, h, onActivated, onDeactivated, ref } from 'vue'
   import { NDropdown, NButton } from 'naive-ui'
   import C_Icon from '../C_Icon/index.vue'
   import type { LanguageOption } from './types'
@@ -60,6 +67,16 @@
     'update:modelValue': [key: string]
     change: [key: string]
   }>()
+  const active = ref(true)
+  const open = ref(false)
+  onActivated(() => {
+    active.value = true
+  })
+  onDeactivated(() => {
+    // 悬停延迟结束时，旧页面的下拉层应已卸载。
+    active.value = false
+    open.value = false
+  })
 
   /** 当前语言显示名 */
   const currentLabel = computed(() => {
@@ -83,6 +100,7 @@
   )
 
   const handleLanguageChange = (key: string) => {
+    open.value = false
     if (key === props.modelValue) return
     emit('update:modelValue', key)
     emit('change', key)

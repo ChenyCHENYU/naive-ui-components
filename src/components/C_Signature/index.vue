@@ -260,6 +260,16 @@
     onDrawing: (point: SignaturePoint) => emit('drawing', point),
   })
 
+  watch(
+    interactionDisabled,
+    disabled => {
+      // 权限改变时还原已确认笔画，松手后的悬停不能继续这次手势。
+      if (disabled && canvasInstance.cancelDrawing())
+        canvasInstance.redrawStrokes(strokes.value)
+    },
+    { flush: 'sync' }
+  )
+
   const exportInstance = useSignatureExport({
     canvasRef,
     watermark: toRef(currentWatermark),
@@ -278,6 +288,7 @@
   }
 
   const handleClear = () => {
+    canvasInstance.cancelDrawing()
     importedImageVersion++
     importedImage.value = null
     clear()
@@ -330,6 +341,7 @@
     const version = ++importedImageVersion
     const image = await readImage(imageUrl)
     if (disposed || version !== importedImageVersion) return
+    canvasInstance.cancelDrawing()
     importedImage.value = image
     clear()
   }
@@ -340,6 +352,7 @@
       points: stroke.points.map(point => ({ ...point })),
     }))
   const loadSignatureData = (data: SignatureStroke[]): void => {
+    canvasInstance.cancelDrawing()
     importedImageVersion++
     importedImage.value = null
     loadData(data)

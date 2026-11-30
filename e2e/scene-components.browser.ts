@@ -135,3 +135,55 @@ test('a narrow toolbar loads its overflow menu on demand and reuses the applicat
   await page.getByText('导出', { exact: true }).click()
   await expect(toolbar.getByTestId('toolbar-exports')).toHaveText('1')
 })
+
+test('a real double click runs a protected save once and the next activation can run', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.goto('/scenes.html')
+  const toolbar = page.getByTestId('narrow-toolbar')
+  const save = toolbar.getByRole('button', { name: '保存' })
+  const count = toolbar.getByTestId('toolbar-saves')
+
+  await save.dblclick()
+  await expect(count).toHaveText('1')
+  await page.clock.fastForward(301)
+  await save.press('Enter')
+  await expect(count).toHaveText('2')
+})
+
+test('explicit action menus open from the keyboard and preserve hover and pointer selection', async ({
+  page,
+}) => {
+  await page.goto('/scenes.html')
+  const toolbar = page.getByTestId('narrow-toolbar')
+  const trigger = toolbar.getByRole('button', { name: '发运操作' })
+  const count = toolbar.getByTestId('dispatch-confirmations')
+  const menu = page.locator('.n-dropdown').filter({ hasText: '确认派发' })
+  await trigger.focus()
+  await trigger.press('Enter')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await expect(menu.getByText('暂不可派发')).toBeVisible()
+  await trigger.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(trigger).toBeFocused()
+
+  await trigger.press('Enter')
+  await expect(menu).toBeVisible()
+  await trigger.press('Tab')
+  await expect(menu).toBeHidden()
+  await expect(trigger).not.toBeFocused()
+
+  await trigger.focus()
+  await trigger.press('Space')
+  await expect(menu.getByText('暂不可派发')).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(count).toHaveText('1')
+  await expect(menu).toBeHidden()
+
+  await trigger.hover()
+  await menu.getByText('确认派发', { exact: true }).click()
+  await expect(count).toHaveText('2')
+  await expect(menu).toBeHidden()
+})

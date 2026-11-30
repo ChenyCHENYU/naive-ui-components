@@ -226,9 +226,16 @@ export function useRemoteOptions<
     },
     isEmpty: result => !result.size,
   })
+  const rowIndex = computed(() => {
+    const index = new Map<V, T>()
+    const current = source.value
+    if (current)
+      for (const row of rows.value) index.set(current.value(row), row)
+    return index
+  })
   function rowFor(value: V): T | undefined {
     return (
-      rows.value.find(row => source.value?.value(row) === value) ??
+      rowIndex.value.get(value) ??
       labels.data.value?.get(value) ??
       selected.value.get(value)
     )
@@ -247,14 +254,13 @@ export function useRemoteOptions<
   }
   watch(values, next => retain(next), { deep: true, flush: 'sync' })
   const available = computed(() => {
-    const current = source.value
-    if (!current) return []
+    if (!source.value) return []
     const merged = new Map<V, T>()
     for (const value of values.value) {
       const row = rowFor(value)
       if (row) merged.set(value, row)
     }
-    rows.value.forEach(row => merged.set(current.value(row), row))
+    for (const [value, row] of rowIndex.value) merged.set(value, row)
     return [...merged.values()]
   })
   const loading = computed(() => list.loading.value || labels.loading.value)

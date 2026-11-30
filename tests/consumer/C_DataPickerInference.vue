@@ -28,6 +28,11 @@
     request: source.request,
     label: source.label,
   }
+  const legacyLocal = createLocalDataPickerSource({
+    rows: [material],
+    rowKey: 'id',
+    label: source.label,
+  })
   function setChecked(keys: number[]) {
     multiple.value = keys
   }
@@ -55,6 +60,12 @@
   <C_DataPicker
     v-model="savedSelection"
     :source="legacySource"
+    :columns="[]"
+    multiple
+  />
+  <C_DataPicker
+    v-model="savedSelection"
+    :source="legacyLocal"
     :columns="[]"
     multiple
   />

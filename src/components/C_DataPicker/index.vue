@@ -90,6 +90,7 @@
     computed,
     h,
     nextTick,
+    onDeactivated,
     onScopeDispose,
     shallowRef,
     useId,
@@ -176,7 +177,7 @@
   )
   const { opened, close, confirm, clear, searchDraft, query, labels, display } =
     state
-  let opener: HTMLElement | null = null
+  let opening: { trigger: HTMLElement | null; pending: boolean } | undefined
   let suppressFocusOpen = false
   let searchTimer: ReturnType<typeof setTimeout> | undefined
   watch(opened, active => {
@@ -185,28 +186,48 @@
     searchTimer = undefined
     fullModal.value = false
   })
-  onScopeDispose(() => clearTimeout(searchTimer))
+  onScopeDispose(() => {
+    opening = undefined
+    clearTimeout(searchTimer)
+  })
+  onDeactivated(() => (opening = undefined))
   function open(event?: Event) {
     if (opened.value || blocked.value) return
-    opener = (event?.currentTarget ??
-      (typeof document === 'undefined'
-        ? null
-        : document.activeElement)) as HTMLElement | null
-    state.open()
-    if (inline.value) void nextTick(() => panelRef.value?.focus())
+    const trigger = event?.currentTarget ?? globalThis.document?.activeElement
+    const owner = {
+      trigger:
+        typeof HTMLElement !== 'undefined' && trigger instanceof HTMLElement
+          ? trigger
+          : null,
+      pending: state.isPublishingSelection(),
+    }
+    opening = owner
+    const begin = () => {
+      if (opening !== owner) return
+      owner.pending = false
+      fullModal.value = false
+      state.open()
+      if (opened.value && inline.value)
+        void nextTick(() => {
+          if (opening === owner && opened.value) panelRef.value?.focus()
+        })
+    }
+    // 确认回调重开时，等本次 v-model 回写真正抵达后再创建新草稿。
+    if (owner.pending) void nextTick(begin)
+    else begin()
   }
-  function dismiss() {
-    const cancelled = opened.value
-    clearTimeout(searchTimer)
-    searchTimer = undefined
-    close()
-    if (cancelled) emit('cancel')
+  function finishSurface(restoreFocus: boolean) {
     fullModal.value = false
-    const previous = opener
-    opener = null
+    const owner = opening
+    if (!restoreFocus || !owner || owner.pending) {
+      opening = undefined
+      return
+    }
     void nextTick(() => {
-      const target = previous?.isConnected
-        ? previous
+      if (opening !== owner) return
+      opening = undefined
+      const target = owner.trigger?.isConnected
+        ? owner.trigger
         : triggerRoot.value?.querySelector<HTMLElement>('input, button')
       suppressFocusOpen = true
       target?.focus()
@@ -215,9 +236,20 @@
       })
     })
   }
+  function dismiss(restoreFocus = true) {
+    const cancelled = opened.value
+    const owner = opening
+    clearTimeout(searchTimer)
+    searchTimer = undefined
+    close()
+    if (opening === owner) finishSurface(restoreFocus)
+    if (cancelled) emit('cancel')
+  }
   async function commit() {
+    const owner = opening
     const accepted = await confirm()
-    if (accepted) dismiss()
+    // 确认已关闭旧草稿；select 回调可能已打开下一轮。
+    if (accepted && opening === owner) finishSurface(true)
     return accepted
   }
   function quickSearch(value: string) {
@@ -438,7 +470,8 @@
       triggerRoot.value?.contains(event.target)
     )
       return
-    dismiss()
+    // 点到其他控件时，焦点由本次点击决定。
+    dismiss(false)
   }
   const inlineTitle = computed(() =>
     props.showActions === false && props.showTrigger === false
@@ -490,7 +523,12 @@
       },
     }
   })
-  defineExpose({ open, close: dismiss, reset: state.reset, confirm: commit })
+  defineExpose({
+    open,
+    close: () => dismiss(),
+    reset: state.reset,
+    confirm: commit,
+  })
 </script>
 <style scoped lang="scss">
   @use './index.scss';

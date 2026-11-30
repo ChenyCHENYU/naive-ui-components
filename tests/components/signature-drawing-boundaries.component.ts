@@ -111,3 +111,29 @@ test.each([0, -1, NaN, Infinity])(
     expect(wrapper.vm.getSignatureData()[0].eraserSize).toBe(20)
   }
 )
+
+test.each(['disabled', 'readonly'] as const)(
+  '%s abandons a partial stroke and requires a new press before drawing again',
+  async flag => {
+    drawingContext()
+    const wrapper = mount(Signature, { props: { showToolbar: false } })
+    try {
+      const canvas = wrapper.get('canvas')
+      await canvas.trigger('mousedown', { clientX: 10, clientY: 10 })
+      await canvas.trigger('mousemove', { clientX: 15, clientY: 10 })
+      await wrapper.setProps({ [flag]: true })
+      await canvas.trigger('mouseup')
+      await wrapper.setProps({ [flag]: false })
+      await canvas.trigger('mousemove', { clientX: 90, clientY: 10 })
+      await canvas.trigger('mouseup')
+      expect(wrapper.vm.getSignatureData()).toEqual([])
+      expect(wrapper.emitted('end-draw')).toBeUndefined()
+
+      await canvas.trigger('mousedown', { clientX: 20, clientY: 10 })
+      await canvas.trigger('mouseup')
+      expect(wrapper.vm.getSignatureData()[0]?.points).toHaveLength(1)
+    } finally {
+      wrapper.unmount()
+    }
+  }
+)

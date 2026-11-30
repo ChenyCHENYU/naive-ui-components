@@ -51,6 +51,7 @@
     defineAsyncComponent,
     h,
     nextTick,
+    onActivated,
     onMounted,
     shallowRef,
     watch,
@@ -165,6 +166,7 @@
     if (props.presentation === 'inline') void nextTick(open)
   }
   onMounted(openInline)
+  onActivated(openInline)
   watch(
     () => [
       props.scope,

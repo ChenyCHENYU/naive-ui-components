@@ -28,7 +28,7 @@
 
 **Naive UI Components** is a Vue 3 library extracted from [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) and published independently as `@robot-admin/naive-ui-components`. It provides typed configuration for forms, tables, entity pickers, and workspaces. The host application owns endpoints, permissions, and task execution.
 
-The current repository version is **0.41.2**. See the [changelog](./CHANGELOG.md) for release and upgrade details.
+The current repository version is **0.42.0**. The release adds keyboard reordering to the default draggable list, improves track assignment for overlapping bookings, and isolates state across cached pages, account switches, and asynchronous edits. [Changelog](./CHANGELOG.md)
 
 ## Quick start
 
@@ -120,14 +120,16 @@ See the [component catalog](./docs/components.en.md) for the remaining component
 
 ## Integration recipes
 
-| Goal                               | Public entry                                                                                                                                                                                                                                                                              |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Export a chosen range              | Set `C_Table`'s `export.scopes` for current page, selected rows, or all matching results. Use `requestData` or `onExportMatching` for remote export and pass the last successful query to the host. [Export guide](./docs/guides/table-density.md#异步导出的快照与卸载)                   |
-| Share a query across tabs          | Import `useTabbedQuery` from `/workflows` and provide the active tab, initial criteria, and a request callback. Each tab keeps its pagination, and a newly submitted query resets all pages. [Tabbed queries](./docs/guides/data-workflows.md#多页签共享查询)                             |
-| Fill fields from a selected record | Use `createDataPickerField({ source, columns, mapFields })`. The source determines the row type. The selected value and related fields commit together. Selecting the same entity preserves manual edits. [Entity selection and field mapping](./docs/guides/data-picker.md#表单内嵌选择) |
-| Protect an unsaved draft           | Configure `beforeClose` on `C_FormModal`. Use `requestDiscard()` and `sessionKey` to apply the same guard when switching records in an open dialog. [Form dialogs](./docs/guides/usage.en.md#recommended-c_form--c_table-setup)                                                           |
-| Review approval history            | Pass a business key and data source to `C_ApprovalViewer`. It displays submissions and handling records. An inbox can pass `instance-id` to open a specific instance. The optional diagram loads on demand. [Approval viewer](./docs/guides/approval-viewer.md)                           |
-| Track background jobs              | Pass tasks to `C_TaskPanel` and handle download and retry events. Running tasks distinguish known progress from unknown progress, and itemized results load when opened. [Task panel](./docs/guides/task-panel.md)                                                                        |
+| Goal                                 | Public entry                                                                                                                                                                                                                                                                              |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Export a chosen range                | Set `C_Table`'s `export.scopes` for current page, selected rows, or all matching results. Use `requestData` or `onExportMatching` for remote export and pass the last successful query to the host. [Export guide](./docs/guides/table-density.md#异步导出的快照与卸载)                   |
+| Share a query across tabs            | Import `useTabbedQuery` from `/workflows` and provide the active tab, initial criteria, and a request callback. Each tab keeps its pagination, and a newly submitted query resets all pages. [Tabbed queries](./docs/guides/data-workflows.md#多页签共享查询)                             |
+| Fill fields from a selected record   | Use `createDataPickerField({ source, columns, mapFields })`. The source determines the row type. The selected value and related fields commit together. Selecting the same entity preserves manual edits. [Entity selection and field mapping](./docs/guides/data-picker.md#表单内嵌选择) |
+| Protect an unsaved draft             | Configure `beforeClose` on `C_FormModal`. Use `requestDiscard()` and `sessionKey` to apply the same guard when switching records in an open dialog. [Form dialogs](./docs/guides/usage.en.md#recommended-c_form--c_table-setup)                                                           |
+| Review approval history              | Pass a business key and data source to `C_ApprovalViewer`. It displays submissions and handling records. An inbox can pass `instance-id` to open a specific instance. The optional diagram loads on demand. [Approval viewer](./docs/guides/approval-viewer.md)                           |
+| Track background jobs                | Pass tasks to `C_TaskPanel` and handle download and retry events. Running tasks distinguish known progress from unknown progress, and itemized results load when opened. [Task panel](./docs/guides/task-panel.md)                                                                        |
+| Reorder by keyboard                  | Focus a row in the default `C_Draggable` list and press `Alt + ↑` or `Alt + ↓`. The new order is reported through `v-model`. [Keyboard sorting](./docs/guides/usage.en.md#keyboard-sorting-in-c_draggable)                                                                                |
+| Show resource bookings and conflicts | Give `C_ResourceSchedule` the resources, time range, and bookings. It assigns overlapping tracks and marks conflicts. [Resource scheduling](./docs/guides/resource-schedule.md)                                                                                                           |
 
 ### Scope table preferences per account
 

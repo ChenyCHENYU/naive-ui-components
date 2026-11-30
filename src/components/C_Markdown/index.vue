@@ -133,6 +133,7 @@
 
   const editorRef = ref<MarkdownEditorExpose>()
   let disposed = false
+  let documentVersion = 0
   const cachedHtml = ref('')
   const latestText = ref(props.modelValue)
   const instanceUid = currentInstance?.uid ?? 0
@@ -140,6 +141,14 @@
   const editorId = computed(
     () => props.editorId || `c-markdown-editor-${instanceUid}`
   )
+  function invalidateDocument() {
+    documentVersion++
+    cancelAutoSave()
+  }
+  const isCurrentDocument = (version: number) =>
+    !disposed && version === documentVersion
+
+  watch(editorId, invalidateDocument)
 
   const wordCount = computed(() => latestText.value.length)
   const effectiveMode = computed(() =>
@@ -189,7 +198,10 @@
   watch(
     () => props.modelValue,
     newValue => {
-      latestText.value = newValue ?? ''
+      const text = newValue ?? ''
+      // 相同的 v-model 回填属于当前编辑，外部替换则使旧草稿的保存失效。
+      if (text !== latestText.value) invalidateDocument()
+      latestText.value = text
     }
   )
 
@@ -204,7 +216,9 @@
       emit('max-length-exceeded', value.length, props.maxLength)
       return
     }
+    const changed = latestText.value !== value
     latestText.value = value
+    if (props.autoSave && changed) autoSave(value)
     emit('update:modelValue', value)
   }
 
@@ -213,17 +227,16 @@
     const safeHtml = sanitizeRichHtml(html)
     cachedHtml.value = safeHtml
     emit('change', latestText.value, safeHtml)
-    if (props.autoSave) {
-      autoSave(latestText.value)
-    }
   }
 
   const handleSave = async (text: string, html: Promise<string>) => {
+    const version = documentVersion
     try {
       const content = await html
-      if (!disposed) emit('save', text, sanitizeRichHtml(content))
+      if (isCurrentDocument(version))
+        emit('save', text, sanitizeRichHtml(content))
     } catch (error) {
-      if (!disposed) throw error
+      if (isCurrentDocument(version)) throw error
     }
   }
 
@@ -243,8 +256,9 @@
     if (acceptedFiles.length === 0) return
     const transfer = new DataTransfer()
     acceptedFiles.forEach(file => transfer.items.add(file))
+    const version = documentVersion
     const insertImage: InsertImageFunction = config => {
-      if (disposed) return
+      if (!isCurrentDocument(version)) return
       insertImages([
         {
           url: config.url,
@@ -263,19 +277,21 @@
 
   let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
 
+  function cancelAutoSave() {
+    if (autoSaveTimer === null) return
+    clearTimeout(autoSaveTimer)
+    autoSaveTimer = null
+  }
+
   watch(
     () => props.autoSave,
     enabled => {
-      if (!enabled && autoSaveTimer) {
-        clearTimeout(autoSaveTimer)
-        autoSaveTimer = null
-      }
+      if (!enabled) cancelAutoSave()
     }
   )
 
   const autoSave = (text: string) => {
-    if (disposed) return
-    if (autoSaveTimer) clearTimeout(autoSaveTimer)
+    cancelAutoSave()
     autoSaveTimer = setTimeout(
       () => {
         autoSaveTimer = null
@@ -288,8 +304,7 @@
   onBeforeUnmount(() => {
     if (disposed) return
     disposed = true
-    if (autoSaveTimer) clearTimeout(autoSaveTimer)
-    autoSaveTimer = null
+    cancelAutoSave()
     // md-editor-v3 exposes the view but does not dispose it on unmount.
     // Destroy this instance through its public API before the child ref is cleared.
     editorRef.value?.getEditorView()?.destroy()

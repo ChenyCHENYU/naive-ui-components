@@ -1,6 +1,6 @@
 import { DOMWrapper, mount } from '@vue/test-utils'
 import { expect, test, vi } from 'vitest'
-import { effectScope, ref } from 'vue'
+import { KeepAlive, defineComponent, effectScope, h, nextTick, ref } from 'vue'
 import C_GlobalSearch from '../../src/components/C_GlobalSearch/index.vue'
 import { useCommandSearch } from '../../src/components/C_GlobalSearch/composables/useCommandSearch'
 import type {
@@ -27,6 +27,53 @@ async function open(wrapper: Wrapper) {
   return body().get<HTMLInputElement>('.robot-search-input')
 }
 const commandRows = () => body().findAll('[data-command-index]')
+
+test('a cached search releases its shortcut and rejects opens until reactivated', async () => {
+  const active = ref(true)
+  const OtherPage = defineComponent(() => () => h('p', 'Other page'))
+  const wrapper = mount(
+    defineComponent(
+      () => () =>
+        h(KeepAlive, null, () =>
+          active.value
+            ? h(C_GlobalSearch, { options: { menuItems: () => [] } })
+            : h(OtherPage)
+        )
+    ),
+    { attachTo: document.body }
+  )
+  const pressShortcut = () => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'k',
+      ctrlKey: true,
+      cancelable: true,
+    })
+    document.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  const overlay = () => body().find('.robot-dialog-overlay')
+  try {
+    const search = wrapper.getComponent(C_GlobalSearch)
+    expect(pressShortcut()).toBe(true)
+    await nextTick()
+    expect(overlay().exists()).toBe(true)
+
+    active.value = false
+    await nextTick()
+    expect(pressShortcut()).toBe(false)
+    await search.vm.openDialog()
+    expect(overlay().exists()).toBe(false)
+
+    active.value = true
+    await nextTick()
+    expect(pressShortcut()).toBe(true)
+    await nextTick()
+    expect(overlay().exists()).toBe(true)
+  } finally {
+    wrapper.unmount()
+  }
+  expect(pressShortcut()).toBe(false)
+})
 
 test('a query assigned synchronously by an abort listener owns the next search', async () => {
   vi.useFakeTimers()

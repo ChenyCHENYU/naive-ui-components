@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { effectScope } from 'vue'
+import { effectScope, shallowReactive } from 'vue'
 import {
   NPopover,
   NTooltip,
@@ -98,7 +98,72 @@ function fakeSockets() {
   vi.stubGlobal('WebSocket', FakeSocket)
 }
 
+class FakeDesktopNotification extends EventTarget {
+  static permission = 'granted'
+  static latest: FakeDesktopNotification
+  close = vi.fn(() => this.dispatchEvent(new Event('close')))
+  constructor() {
+    super()
+    FakeDesktopNotification.latest = this
+  }
+}
+
 describe('通知共享控制器与真实交互', () => {
+  test('桌面通知随通知范围关闭，仅当前消息可触发已读', async () => {
+    fakeSockets()
+    vi.stubGlobal('Notification', FakeDesktopNotification)
+    const markAsRead = vi.fn(async () => {})
+    const props = shallowReactive<NotificationCenterProps>({
+      autoStart: false,
+      dataMode: 'remote',
+      storageKey: 'desktop-A',
+      desktopNotification: true,
+      pollingInterval: 0,
+      wsConfig: { url: 'wss://example.test/notifications' },
+      fetchNotifications: async () => ({ list: [], total: 0, unreadCount: 0 }),
+      markAsRead,
+    })
+    const scope = effectScope()
+    scopes.push(scope)
+    const core = scope.run(() => useNotificationCore(props))!
+    const push = (id: string) => {
+      FakeSocket.instances.at(-1)!.push({
+        type: 'new_message',
+        data: message(id),
+      })
+      return FakeDesktopNotification.latest
+    }
+
+    core.initialize()
+    await flushPromises()
+    const old = push('old')
+    props.storageKey = 'desktop-B'
+    await flushPromises()
+    expect(old.close).toHaveBeenCalledOnce()
+    old.dispatchEvent(new Event('click'))
+    expect(markAsRead).not.toHaveBeenCalled()
+
+    const current = push('current')
+    current.dispatchEvent(new Event('click'))
+    expect(current.close).toHaveBeenCalledOnce()
+    expect(markAsRead).toHaveBeenCalledExactlyOnceWith(['current'])
+    await flushPromises()
+
+    const pending = push('pending')
+    props.storageKey = 'desktop-C'
+    // 在范围监听尚未刷新前，旧通知点击也必须失效。
+    pending.dispatchEvent(new Event('click'))
+    await flushPromises()
+    expect(pending.close).toHaveBeenCalledOnce()
+    expect(markAsRead).toHaveBeenCalledTimes(1)
+
+    const last = push('last')
+    scope.stop()
+    expect(last.close).toHaveBeenCalledOnce()
+    last.dispatchEvent(new Event('click'))
+    expect(markAsRead).toHaveBeenCalledTimes(1)
+  })
+
   test('两个外部控制器消费者共享统计，不会自建查询、轮询和连接，卸载不销毁数据源', async () => {
     fakeSockets()
     const core = createCore({

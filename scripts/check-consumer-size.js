@@ -88,7 +88,8 @@ const cases = [
     css: 'C_ActionBar.css',
     props: "{ actions: [{ key: 'save', label: 'Save', onClick: () => {} }] }",
     budget: 97 * 1024,
-    forbiddenComponents: /\/ActionOverflow\d*\.js$/,
+    firstOpen: { module: /\/C_Icon\d*\.js$/, budget: 12 * 1024 },
+    forbiddenComponents: /\/(?:ActionOverflow|C_Icon)\d*\.js$/,
   },
   {
     name: 'C_DataPicker',

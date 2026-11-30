@@ -152,28 +152,32 @@ export function useSignatureCanvas(options: UseSignatureCanvasOptions) {
     onDrawing(point)
   }
 
-  const endDrawing = (e: MouseEvent | TouchEvent) => {
-    if (!isDrawing.value || disabled.value) return
-    e.preventDefault()
+  function cancelDrawing(): boolean {
+    if (!isDrawing.value) return false
     isDrawing.value = false
-    if (currentStroke.value.length > 0) {
-      const stroke: SignatureStroke = {
-        points: [...currentStroke.value],
-        ...strokeStyle!,
-      }
-      if (stroke.points.length === 1) {
-        drawStroke(
-          stroke.points[0],
-          stroke.points[0],
-          stroke,
-          stroke.mode === 'eraser',
-          stroke.eraserSize
-        )
-      }
-      strokeStyle = undefined
-      currentStroke.value = []
-      onStrokeComplete(stroke)
+    strokeStyle = undefined
+    currentStroke.value = []
+    return true
+  }
+
+  const endDrawing = (e: MouseEvent | TouchEvent) => {
+    if (!isDrawing.value || disabled.value || !strokeStyle) return
+    e.preventDefault()
+    const stroke: SignatureStroke = {
+      points: [...currentStroke.value],
+      ...strokeStyle,
     }
+    cancelDrawing()
+    if (stroke.points.length === 1) {
+      drawStroke(
+        stroke.points[0],
+        stroke.points[0],
+        stroke,
+        stroke.mode === 'eraser',
+        stroke.eraserSize
+      )
+    }
+    onStrokeComplete(stroke)
   }
 
   const redrawStrokes = (strokes: readonly StrokeView[]) => {
@@ -245,6 +249,7 @@ export function useSignatureCanvas(options: UseSignatureCanvasOptions) {
 
   return {
     isDrawing: readonly(isDrawing),
+    cancelDrawing,
     initCanvas,
     bindEvents,
     unbindEvents,

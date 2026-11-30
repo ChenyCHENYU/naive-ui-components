@@ -47,8 +47,11 @@ export function useChunkUpload(options: UseChunkUploadOptions) {
   /**
    * 将文件切割为分片
    */
-  function createChunks(file: File): UploadChunk[] {
-    const size = Math.max(1, Math.trunc(Number(options.chunkSize.value) || 1))
+  function createChunks(
+    file: File,
+    partSize = options.chunkSize.value
+  ): UploadChunk[] {
+    const size = Math.max(1, Math.trunc(Number(partSize) || 1))
     const chunks: UploadChunk[] = []
     let index = 0
     let offset = 0
@@ -170,6 +173,7 @@ export function useChunkUpload(options: UseChunkUploadOptions) {
     uid: string
     file: File
     hash: string
+    partSize?: number
     onProgress: (progress: ChunkProgress) => void
     onSuccess: (response: unknown) => void
     onError: (error: Error) => void
@@ -182,7 +186,7 @@ export function useChunkUpload(options: UseChunkUploadOptions) {
     const finish = () => {
       if (!isCancelled()) uploadVersions.delete(uid)
     }
-    const chunks = createChunks(file)
+    const chunks = createChunks(file, params.partSize)
     const totalChunks = chunks.length
     const totalBytes = file.size
     let uploadedBytes = 0

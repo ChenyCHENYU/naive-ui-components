@@ -1,5 +1,6 @@
 <template>
   <NModal
+    v-if="active"
     v-model:show="modalVisible"
     preset="card"
     :title="modalTitle"
@@ -54,7 +55,15 @@
 </template>
 
 <script setup lang="ts" generic="T extends object = FormRecord">
-  import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
+  import {
+    computed,
+    onActivated,
+    onDeactivated,
+    onScopeDispose,
+    ref,
+    shallowRef,
+    watch,
+  } from 'vue'
   import { NModal } from 'naive-ui'
   import C_ActionBar from '../C_ActionBar/index.vue'
   import { defineActions } from '../C_ActionBar/presets'
@@ -107,8 +116,9 @@
     () => props.config?.density ?? globalFormConfig.density ?? 'compact'
   )
 
+  const active = ref(true)
   const modalVisible = computed({
-    get: () => props.editor.visible.value,
+    get: () => active.value && props.editor.visible.value,
     set: value => {
       if (!value) void close()
     },
@@ -116,6 +126,7 @@
   const modalTitle = computed(() => props.editor.title.value)
   const session = ref(0)
   const draftChanged = ref(false)
+  const suspendedDirty = ref(false)
   const saveTasks = useActionTask<number>()
   const saving = computed(() => saveTasks.isRunning(session.value))
   const editingBusy = computed(
@@ -146,6 +157,7 @@
       if (visible || editor !== previousEditor || key !== previousKey) {
         session.value++
         draftChanged.value = false
+        suspendedDirty.value = false
       }
       cancelDiscard()
     },
@@ -156,6 +168,16 @@
     session.value++
     cancelDiscard()
   })
+  onActivated(() => {
+    active.value = true
+  })
+  onDeactivated(() => {
+    // 缓存页面仍持有编辑器草稿，但 Teleport 和旧确认属于已离开的页面。
+    suspendedDirty.value ||= !!formRef.value?.isDirty
+    active.value = false
+    session.value++
+    cancelDiscard()
+  })
   const modalStyles = computed(() =>
     resolveFormModalStyles(props.width, density.value)
   )
@@ -163,7 +185,7 @@
     // 打开新会话前编辑器可暂时没有草稿；真实字段初值由 C_Form 配置补齐。
     get: () => props.editor.model.value ?? ({} as T),
     set: value => {
-      if (!saving.value) props.editor.setModel(value)
+      if (active.value && !saving.value) props.editor.setModel(value)
     },
   })
 
@@ -189,6 +211,7 @@
       const submittedSession = session.value
       draftChanged.value = false
       const isFormActive = () =>
+        active.value &&
         submittedSession === session.value &&
         !context?.signal.aborted &&
         editor.visible.value
@@ -265,7 +288,7 @@
   async function requestDiscard(action: () => void): Promise<boolean> {
     if (disposed || busy.value || !modalVisible.value) return false
     const { beforeClose } = props
-    if (beforeClose && formRef.value?.isDirty)
+    if (beforeClose && (suspendedDirty.value || formRef.value?.isDirty))
       return confirmDiscard(beforeClose, action)
     action()
     return true
@@ -313,6 +336,8 @@
             : props.saveText || t('common.save'),
         disabled: discardPending,
         loading: editingBusy,
+        // 表单提交会话已有互斥保护，校验或草稿检查中止后允许立即重试。
+        cooldownMs: 0,
         onClick: async () => {
           await formRef.value?.submit()
         },

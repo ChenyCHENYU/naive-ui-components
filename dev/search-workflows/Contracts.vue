@@ -21,6 +21,7 @@
     createLocalDataPickerSource,
   } from '@robot-admin/naive-ui-components/C_DataPicker'
   import { C_GlobalSearch } from '@robot-admin/naive-ui-components/C_GlobalSearch'
+  import { C_Language } from '@robot-admin/naive-ui-components/C_Language'
   import {
     C_Timeline,
     type TimelineItem,
@@ -33,11 +34,13 @@
   import '@robot-admin/naive-ui-components/C_FormSearch/style.css'
   import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
   import '@robot-admin/naive-ui-components/C_GlobalSearch/style.css'
+  import '@robot-admin/naive-ui-components/C_Language/style.css'
   import '@robot-admin/naive-ui-components/C_Timeline/style.css'
   import './style.css'
   import './contracts.css'
   defineOptions({ name: 'ContractWorkflows' })
   const percentage = ref(12.5)
+  const language = ref('zh-cn')
   const timelineItems = ref<TimelineItem[]>([
     {
       id: 'contract',
@@ -296,6 +299,9 @@
             data-testid="display-contracts"
           >
             <h2>动画精度与内容更新</h2>
+            <div data-testid="language-contract">
+              <C_Language v-model="language" />
+            </div>
             <C_Progress
               :percentage="percentage"
               is-animation

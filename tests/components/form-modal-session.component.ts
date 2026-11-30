@@ -6,7 +6,7 @@ import {
 } from '@vue/test-utils'
 import { NButton, NModal } from 'naive-ui'
 import { expect, test, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref, shallowRef } from 'vue'
+import { defineComponent, h, KeepAlive, nextTick, ref, shallowRef } from 'vue'
 import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
 import C_FormModal from '../../src/components/C_FormModal/index.vue'
 import type {
@@ -65,6 +65,55 @@ function button(wrapper: Pick<VueWrapper, 'getComponent'>, text: string) {
   if (!result) throw new Error(`缺少按钮 ${text}`)
   return result
 }
+
+test('缓存页离开时收起弹窗并中止确认，返回时恢复脏草稿', async () => {
+  const editor = createEditor()
+  const active = ref(true)
+  const pending = deferred<boolean>()
+  const beforeClose = vi
+    .fn<NonNullable<FormModalProps<Draft>['beforeClose']>>()
+    .mockReturnValueOnce(pending.promise)
+    .mockReturnValueOnce(true)
+  const Screen = defineComponent(
+    () => () =>
+      h(C_FormModal<Draft>, {
+        editor,
+        beforeClose,
+        options: [{ type: 'input', prop: 'name' }],
+      })
+  )
+  const Other = defineComponent(() => () => h('div', '其他页面'))
+  const wrapper = mount(
+    defineComponent(
+      () => () =>
+        h(KeepAlive, null, { default: () => h(active.value ? Screen : Other) })
+    ),
+    { attachTo: document.body }
+  )
+  const body = new DOMWrapper(document.body)
+  await flushPromises()
+  await body.get('input').setValue('已编辑')
+  await button(wrapper, '取消').trigger('click')
+  await flushPromises()
+  expect(beforeClose).toHaveBeenCalledOnce()
+
+  active.value = false
+  await flushPromises()
+  expect(wrapper.text()).toBe('其他页面')
+  expect(body.find('.c-form-modal').exists()).toBe(false)
+  expect(beforeClose.mock.calls[0][0].signal.aborted).toBe(true)
+  pending.resolve(true)
+  await flushPromises()
+  expect(editor.close).not.toHaveBeenCalled()
+
+  active.value = true
+  await flushPromises()
+  expect(body.get('input').element.value).toBe('已编辑')
+  await button(wrapper, '取消').trigger('click')
+  await flushPromises()
+  expect(beforeClose).toHaveBeenCalledTimes(2)
+  expect(editor.close).toHaveBeenCalledOnce()
+})
 
 test('异步校验与保存共用关闭保护，失败时保留草稿并允许重试', async () => {
   const editor = createEditor()

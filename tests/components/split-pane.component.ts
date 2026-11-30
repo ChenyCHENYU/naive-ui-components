@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { h, nextTick, ref } from 'vue'
+import { defineComponent, h, KeepAlive, nextTick, ref } from 'vue'
 import C_SplitPane from '../../src/components/C_SplitPane/index.vue'
 import type { SplitPaneExpose } from '../../src/components/C_SplitPane/types'
 
@@ -247,6 +247,52 @@ describe('C_SplitPane real container and public contracts', () => {
       document.body.style.removeProperty('user-select')
     }
   )
+
+  test('leaving a cached page releases its document drag before a later pointer move', async () => {
+    const shown = ref(true)
+    const onUpdate = vi.fn()
+    const onEnd = vi.fn()
+    const Screen = defineComponent(
+      () => () =>
+        h(C_SplitPane, { 'onUpdate:size': onUpdate, onDragEnd: onEnd })
+    )
+    const Other = defineComponent(() => () => h('div', 'other screen'))
+    const wrapper = mount(
+      defineComponent(
+        () => () =>
+          h(KeepAlive, null, { default: () => h(shown.value ? Screen : Other) })
+      ),
+      { attachTo: document.body }
+    )
+    try {
+      dispatchPointer(
+        wrapper.get('[role=separator]').element,
+        'pointerdown',
+        450
+      )
+      expect(document.body.style.cursor).toBe('col-resize')
+      shown.value = false
+      await nextTick()
+      expect(document.body.style.cursor).toBe('')
+      expect(onEnd).toHaveBeenCalledExactlyOnceWith(50)
+      dispatchPointer(document, 'pointermove', 650)
+      expect(onUpdate).not.toHaveBeenCalled()
+
+      shown.value = true
+      await nextTick()
+      dispatchPointer(
+        wrapper.get('[role=separator]').element,
+        'pointerdown',
+        450
+      )
+      dispatchPointer(document, 'pointermove', 550)
+      dispatchPointer(document, 'pointerup', 550)
+      expect(onUpdate).toHaveBeenCalledExactlyOnceWith(60)
+      expect(onEnd.mock.calls).toEqual([[50], [60]])
+    } finally {
+      wrapper.unmount()
+    }
+  })
 
   test('nested splitters isolate gestures, retain child refs and disconnect observers', async () => {
     const wrapper = mount(C_SplitPane, {

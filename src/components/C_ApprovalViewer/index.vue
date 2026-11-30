@@ -1,5 +1,6 @@
 <template>
   <NModal
+    v-if="active"
     :show="show"
     preset="card"
     closable
@@ -183,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
   import {
     NButton,
     NEmpty,
@@ -237,6 +238,14 @@
     useApprovalViewer(props)
   const { data: instance, status: detailStatus } = detail
   const { status: listStatus } = list
+  // 请求资源会暂停，弹窗及其传送到 body 的遮罩也应随缓存页面离场。
+  const active = ref(true)
+  onActivated(() => {
+    active.value = true
+  })
+  onDeactivated(() => {
+    active.value = false
+  })
   const showDiagram = ref(false)
   watch(instance, () => {
     showDiagram.value = false

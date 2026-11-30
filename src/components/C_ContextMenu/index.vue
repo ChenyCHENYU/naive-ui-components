@@ -224,7 +224,7 @@
     emit('close')
     if (!restoreFocus) return
     nextTick(() => {
-      if (version === menuVersion && focusTarget?.isConnected)
+      if (active && version === menuVersion && focusTarget?.isConnected)
         focusTarget.focus({ preventScroll: true })
     })
   }
@@ -252,7 +252,8 @@
   onDeactivated(() => {
     // 遮罩传送到 body，缓存页面离开时必须主动关闭。
     active = false
-    closeMenu(false)
+    if (visible.value) closeMenu(false)
+    else menuVersion++
   })
   onBeforeUnmount(() => {
     active = false
