@@ -97,6 +97,61 @@ test('nested split tables recover their measured width after hidden resize', asy
   }
 })
 
+test('the split grip leaves adjacent actions clickable and both arrow controls usable', async ({
+  page,
+}) => {
+  await page.goto('/business-scenarios.html')
+  const separator = page.getByRole('separator', {
+    name: '调整订单池与分配区高度',
+  })
+  const grip = separator.locator('.split-gutter__visual')
+  await grip.scrollIntoViewIfNeeded()
+  await separator.evaluate(element => {
+    const panel = element.nextElementSibling
+    if (!(panel instanceof HTMLElement)) throw new Error('Missing second panel')
+    const action = document.createElement('button')
+    action.type = 'button'
+    action.textContent = '邻接操作'
+    Object.assign(action.style, {
+      position: 'absolute',
+      insetBlockStart: '0',
+      insetInlineStart: '50%',
+      transform: 'translateX(-50%)',
+    })
+    action.addEventListener('click', () => {
+      action.textContent = '邻接操作已执行'
+    })
+    panel.append(action)
+  })
+
+  await grip.hover()
+  const handle = (await grip.boundingBox())!
+  await page.mouse.click(
+    handle.x + handle.width / 2,
+    handle.y + handle.height + 2
+  )
+  await expect(
+    page.getByRole('button', { name: '邻接操作已执行' })
+  ).toBeVisible()
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await grip.hover()
+  const first = separator.locator('.split-gutter__collapse-btn--first')
+  const arrow = (await first.boundingBox())!
+  const y = handle.y + 3
+  // 这段路径在分割条之外，只有真正的箭头应接收点击。
+  await page.mouse.move((arrow.x + arrow.width + handle.x) / 2, y)
+  await page.mouse.click(arrow.x + arrow.width / 2, y)
+  await expect(first).toHaveAttribute('aria-expanded', 'false')
+  await first.click()
+  await grip.hover()
+  const second = separator.locator('.split-gutter__collapse-btn--second')
+  await second.click()
+  await expect(second).toHaveAttribute('aria-expanded', 'false')
+  await second.click()
+  await expect(separator).toHaveAttribute('aria-valuenow', '40')
+})
+
 test('material navigation cancels drafts, returns focus, and commits only the confirmed identity', async ({
   page,
 }) => {

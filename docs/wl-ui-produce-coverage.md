@@ -15,7 +15,7 @@
 - 静态检索 `src/views/produce` 下 42 个 Vue 视图文件；这不是 42 个页面逐个运行验收。
 - 阅读 `c_steelListPanel`、`c_steelMasterDetail`、`c_steelWorkstation`、`c_listModal` 与炼钢 `shared/{types,runtime,query,page-factory}`。
 - 抽查钢水转移、配料、跟踪、退火、委外多表和 `reports/components/ReportView.vue` 的布局及接口边界。
-- `jh-drag-row` 实际出现于 3 个 Vue 文件：主从包装、退火和委外；当前 `src` 未发现 `jh-drag-col` 标签调用。左右分屏来自项目规范和组件语义，不冒充已上线页面事实。
+- 2026-12-02 复核补充了实际左右分栏。生产工单创建页和打包弹窗都使用 `jh-drag-col`。炼钢计划调度、炉次确认与 ATP 预估使用 `jh-drag-row`，其中炼钢主从包装为分隔条预留 20px。
 - 参考项目本地 `C_Tree` 是 Element Tree 封装，未发现视图实际使用它；树的覆盖判断依据其声明、Naive 官方协议和本库回归，不作为生产页面迁移证明。
 
 ## 能力矩阵
