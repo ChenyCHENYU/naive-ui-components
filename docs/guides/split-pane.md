@@ -105,7 +105,8 @@
 - 拖动支持鼠标、触控笔和触屏 Pointer Events，不接管宿主的 `document.onmousemove`。
 - 拖动结束、pointercancel、窗口失焦、页面隐藏、动态禁用、方向切换和卸载都会移除监听、恢复此前的光标与文本选择样式。
 - 左右布局使用 Left/Right，上下布局使用 Up/Down；Shift 将 `step` 放大 10 倍，Home/End 到当前可用边界。
-- Enter 折叠首面板，已折叠时还原；双击手柄折叠/展开首面板。按钮有明确的展开状态、目标面板、可见焦点和触屏常驻入口。
+- Enter 或双击手柄折叠首面板，已折叠任一面板时恢复原尺寸。单击手柄只聚焦，拖动越过 3px 才调整尺寸。显式折叠按钮仍可单独控制各面板。
+- 如果业务需要同时保留两张表，设置 `collapsible="false"`，并通过 `gutterSize` 分配手柄宽度或高度。父容器除了两侧最小尺寸和分隔条，还需预留拖动行程。
 - `role="separator"` 提供 orientation、当前百分比、真实上下限和唯一的受控面板 ID。折叠内容不能通过 Tab 获取焦点。
 
 `resize(first, second)` 表示实际显示比例变化，`update:size(size)` 用于受控状态更新；`drag-start/drag-end` 可记录拖动会话。`collapse/expand` 表示实际折叠状态变化。暴露 `setSize/resetSize/collapse/expand/toggle/getPanelInfo`，应用无需查找或操作内部 DOM。

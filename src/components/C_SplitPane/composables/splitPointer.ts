@@ -1,40 +1,14 @@
 import type { SplitDirection } from '../types'
 
-type SplitInputEvent = MouseEvent | TouchEvent | PointerEvent
 interface SplitPointerOptions {
-  element: HTMLElement
   direction: SplitDirection
+  onStart: () => void
   onDelta: (delta: number) => void
-  onEnd: () => void
+  onEnd: (dragged: boolean) => void
 }
 
 const activeGestures = new WeakMap<Document, () => void>()
-
-/** Ignore secondary mouse buttons and non-primary touch/pen contacts. */
-export function isPrimarySplitInput(event: SplitInputEvent) {
-  if ('button' in event && event.button !== 0) return false
-  return !('isPrimary' in event) || event.isPrimary
-}
-
-function getPosition(
-  event: SplitInputEvent,
-  direction: SplitDirection,
-  touchId?: number
-) {
-  if (!('touches' in event))
-    return direction === 'horizontal' ? event.clientX : event.clientY
-  const touch =
-    touchId === undefined
-      ? event.touches[0]
-      : Array.from(event.touches).find(item => item.identifier === touchId)
-  if (!touch) return undefined
-  return direction === 'horizontal' ? touch.clientX : touch.clientY
-}
-
-function samePointer(event: Event, pointerId: number | undefined) {
-  if (pointerId === undefined || !('pointerId' in event)) return true
-  return event.pointerId === pointerId
-}
+const DRAG_THRESHOLD = 3
 
 function captureBodyStyles(document: Document, direction: SplitDirection) {
   const { style } = document.body
@@ -48,7 +22,7 @@ function captureBodyStyles(document: Document, direction: SplitDirection) {
   for (const entry of entries) style.setProperty(entry.name, entry.owned)
   return () => {
     for (const entry of entries) {
-      // A host write after drag start belongs to the host, not this gesture.
+      // 宿主在拖动期间写入的样式由宿主管理。
       if (style.getPropertyValue(entry.name) !== entry.owned) continue
       if (entry.value)
         style.setProperty(entry.name, entry.value, entry.priority)
@@ -57,67 +31,88 @@ function captureBodyStyles(document: Document, direction: SplitDirection) {
   }
 }
 
-function eventNames(event: SplitInputEvent) {
-  if ('pointerId' in event)
-    return { move: ['pointermove'], end: ['pointerup', 'pointercancel'] }
-  if ('touches' in event)
-    return { move: ['touchmove'], end: ['touchend', 'touchcancel'] }
-  return { move: ['mousemove'], end: ['mouseup'] }
-}
-
-/** Start an isolated document gesture; return an idempotent disposer for every exit path. */
+/** 按下只聚焦，跨过阈值后开始拖动，每帧最多应用一次尺寸。 */
 export function startSplitPointer(
-  event: SplitInputEvent,
+  event: PointerEvent,
   options: SplitPointerOptions
 ) {
-  const startPosition = getPosition(event, options.direction)
-  if (startPosition === undefined) return undefined
-  const document = options.element.ownerDocument
-  const window = document.defaultView
-  activeGestures.get(document)?.()
-  const restore = captureBodyStyles(document, options.direction)
-  const pointerId = 'pointerId' in event ? event.pointerId : undefined
-  const touchId = 'touches' in event ? event.touches[0]?.identifier : undefined
+  const target = event.currentTarget as HTMLElement
+  const document = target.ownerDocument
+  const ownerWindow = document.defaultView
+  if (!ownerWindow) return
+  const view = ownerWindow
+
+  const coordinate = options.direction === 'horizontal' ? 'clientX' : 'clientY'
+  const start = event[coordinate]
+  const id = event.pointerId
   let active = true
+  let dragged = false
+  let delta = 0
+  let paintedDelta: number | undefined
+  let frame: number | undefined
+  let restore: (() => void) | undefined
+  activeGestures.get(document)?.()
   event.preventDefault()
   event.stopPropagation()
-  // 指针已在可见手柄上；转移键盘焦点时不得把祖先滚动区拉向整条分割线。
-  ;(event.currentTarget as HTMLElement | null)?.focus({ preventScroll: true })
+  target.focus({ preventScroll: true })
 
-  const move = (next: SplitInputEvent) => {
-    if (!samePointer(next, pointerId)) return
-    const position = getPosition(next, options.direction, touchId)
-    if (position === undefined) return
-    if (next.cancelable) next.preventDefault()
-    options.onDelta(position - startPosition)
+  function track(next: PointerEvent) {
+    delta = next[coordinate] - start
+    if (!dragged && Math.abs(delta) >= DRAG_THRESHOLD) {
+      dragged = true
+      restore = captureBodyStyles(document, options.direction)
+      options.onStart()
+    }
   }
-  const end = (next?: Event) => {
-    if (next && !samePointer(next, pointerId)) return
+
+  function move(next: PointerEvent) {
+    if (next.pointerId !== id) return
+    track(next)
+    if (!dragged || !active) return
+    if (next.cancelable) next.preventDefault()
+    if (frame !== undefined) return
+    frame = view.requestAnimationFrame(() => {
+      frame = undefined
+      paintedDelta = delta
+      options.onDelta(delta)
+    })
+  }
+
+  function finish(released: boolean) {
     if (!active) return
     active = false
-    restore()
-    for (const [name, listener] of listeners)
-      document.removeEventListener(name, listener)
-    window?.removeEventListener('blur', end)
-    if (activeGestures.get(document) === end) activeGestures.delete(document)
-    options.onEnd()
+    if (frame !== undefined) view.cancelAnimationFrame(frame)
+    restore?.()
+    document.removeEventListener('pointermove', move, true)
+    document.removeEventListener('pointerup', end, true)
+    document.removeEventListener('pointercancel', end, true)
+    document.removeEventListener('visibilitychange', onVisibility)
+    view.removeEventListener('blur', cancel)
+    if (activeGestures.get(document) === cancel) activeGestures.delete(document)
+    if (released && dragged && delta !== paintedDelta) options.onDelta(delta)
+    options.onEnd(dragged)
   }
+
+  function end(next: PointerEvent) {
+    if (!active || next.pointerId !== id) return
+    const released = next.type === 'pointerup'
+    if (released) track(next)
+    finish(released)
+  }
+
+  const cancel = () => finish(false)
   const onVisibility = () => {
-    if (document.hidden) end()
+    if (document.hidden) cancel()
   }
-  const names = eventNames(event)
-  const listeners: Array<[string, EventListener]> = [
-    ...names.move.map(
-      name => [name, move as EventListener] as [string, EventListener]
-    ),
-    ...names.end.map(
-      name => [name, end as EventListener] as [string, EventListener]
-    ),
-    ['visibilitychange', onVisibility],
-  ]
-  for (const [name, listener] of listeners)
-    document.addEventListener(name, listener, { passive: false })
-  window?.addEventListener('blur', end)
-  activeGestures.set(document, end)
-  return end
+  // 捕获阶段确保表格或编辑器阻止冒泡时仍能完成拖动。
+  document.addEventListener('pointermove', move, {
+    capture: true,
+    passive: false,
+  })
+  document.addEventListener('pointerup', end, true)
+  document.addEventListener('pointercancel', end, true)
+  document.addEventListener('visibilitychange', onVisibility)
+  view.addEventListener('blur', cancel)
+  activeGestures.set(document, cancel)
+  return cancel
 }
