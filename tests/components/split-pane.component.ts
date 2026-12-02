@@ -237,6 +237,68 @@ describe('C_SplitPane real container and public contracts', () => {
     expect(separator.attributes('tabindex')).toBe('-1')
   })
 
+  test('禁止折叠时，键盘触及和离开两端都只通知尺寸变化', async () => {
+    const wrapper = mount(C_SplitPane, {
+      props: { defaultSize: 45, collapsible: false },
+    })
+    const separator = wrapper.get('[role=separator]')
+    await separator.trigger('keydown', { key: 'Home' })
+    expect(
+      wrapper.get('.split-panel--first').attributes('inert')
+    ).toBeUndefined()
+    await separator.trigger('keydown', { key: 'ArrowRight' })
+    await separator.trigger('keydown', { key: 'End' })
+    expect(
+      wrapper.get('.split-panel--second').attributes('inert')
+    ).toBeUndefined()
+    await separator.trigger('keydown', { key: 'ArrowLeft' })
+    expect(wrapper.emitted('resize')).toEqual([
+      [0, 100],
+      [2, 98],
+      [100, 0],
+      [98, 2],
+    ])
+    expect(wrapper.emitted('collapse')).toBeUndefined()
+    expect(wrapper.emitted('expand')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  test('受控面板按实际折叠状态通知，切换折叠侧后仍恢复最近的展开比例', async () => {
+    const wrapper = mount(C_SplitPane, {
+      props: { size: 45, collapsible: false },
+    })
+    const api = wrapper.vm as unknown as SplitPaneExpose
+    await wrapper.setProps({ size: 30 })
+    await wrapper.setProps({ size: 0 })
+    expect(wrapper.emitted('collapse')).toBeUndefined()
+    await wrapper.setProps({ collapsible: true })
+    expect(wrapper.emitted('collapse')).toEqual([['first']])
+    expect(wrapper.emitted('resize')).toHaveLength(2)
+
+    api.collapse('second')
+    expect(wrapper.emitted('update:size')).toEqual([[100]])
+    expect(wrapper.emitted('expand')).toBeUndefined()
+    await wrapper.setProps({ size: 100 })
+    expect(wrapper.emitted('collapse')).toEqual([['first'], ['second']])
+    expect(wrapper.emitted('expand')).toEqual([['first']])
+
+    await wrapper.setProps({ collapsible: false })
+    expect(wrapper.emitted('expand')).toEqual([['first'], ['second']])
+    expect(wrapper.emitted('resize')).toHaveLength(3)
+    await wrapper.setProps({ collapsible: true })
+    api.expand()
+    expect(wrapper.emitted('update:size')).toEqual([[100], [30]])
+    expect(wrapper.emitted('expand')).toHaveLength(2)
+    await wrapper.setProps({ size: 30 })
+    expect(wrapper.emitted('expand')).toEqual([
+      ['first'],
+      ['second'],
+      ['second'],
+    ])
+    expect(wrapper.emitted('resize')?.at(-1)).toEqual([30, 70])
+    wrapper.unmount()
+  })
+
   test.each(['pointercancel', 'pointerup', 'blur', 'disable', 'unmount'])(
     'pointer gesture restores body styles and removes listeners on %s',
     async reason => {
@@ -378,15 +440,21 @@ describe('C_SplitPane real container and public contracts', () => {
     expect(updated).toHaveBeenCalledTimes(2)
   })
 
-  test('受控方未采纳尺寸时，静止松手不会再次申请同一尺寸', async () => {
+  test('受控方未采纳尺寸时跳过重复请求，容器变化后重新换算同一位移', async () => {
     const wrapper = mount(C_SplitPane, { props: { size: 40 } })
     const separator = wrapper.get('[role=separator]')
     dispatchPointer(separator.element, 'pointerdown', 400)
     dispatchPointer(document, 'pointermove', 430)
     paint()
+    dispatchPointer(document, 'pointermove', 430)
+    paint()
+    width = 2006
+    await resizeContainer()
+    dispatchPointer(document, 'pointermove', 430)
+    paint()
     dispatchPointer(document, 'pointerup', 430)
     await nextTick()
-    expect(wrapper.emitted('update:size')).toEqual([[43]])
+    expect(wrapper.emitted('update:size')).toEqual([[43], [41.5]])
     expect(wrapper.emitted('drag-end')).toEqual([[40]])
     wrapper.unmount()
   })

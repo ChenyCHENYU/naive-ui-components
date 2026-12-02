@@ -28,7 +28,7 @@
 
 **Naive UI Components** is a Vue 3 library extracted from [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) and published independently as `@robot-admin/naive-ui-components`. It provides typed configuration for forms, tables, entity pickers, and workspaces. The host application owns endpoints, permissions, and task execution.
 
-The current repository version is **0.42.1**. Split panes distinguish a click from a drag, update at most once per frame, and apply the final pointer position on release. Multi-table workspaces can keep both panes visible while reserving room to resize. [Split panes](./docs/guides/split-pane.en.md) · [Changelog](./CHANGELOG.md)
+The current repository version is **0.42.2**. Split panes report actual collapse and expansion, and controlled dragging suppresses consecutive duplicate size requests. Multi-table workspaces can reserve room to resize with pixel minimums and a configurable divider. [Split panes](./docs/guides/split-pane.en.md) · [Changelog](./CHANGELOG.md)
 
 ## Quick start
 

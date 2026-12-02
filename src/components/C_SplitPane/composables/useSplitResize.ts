@@ -40,11 +40,6 @@ interface UseSplitResizeOptions {
   onDragEnd?: (size: number) => void
 }
 
-function collapsedPanel(size: number): CollapseTarget | null {
-  if (size === 0) return 'first'
-  return size === 100 ? 'second' : null
-}
-
 function keySize(
   key: string,
   direction: SplitDirection,
@@ -111,40 +106,48 @@ export function useSplitResize(options: UseSplitResizeOptions) {
   const isDragging = ref(false)
   const isFirstCollapsed = computed(() => collapsedTarget.value === 'first')
   const isSecondCollapsed = computed(() => collapsedTarget.value === 'second')
+  const initialSize = panelSize.value
   const defaultRestoreSize = finiteSize(toValue(options.defaultSize), 50)
-  let sizeBeforeCollapse = collapsedTarget.value
-    ? clampSplitSize(
-        defaultRestoreSize > 0 && defaultRestoreSize < 100
-          ? defaultRestoreSize
-          : 50,
-        bounds.value.min,
-        bounds.value.max
-      )
-    : panelSize.value
+  let lastExpandedSize =
+    initialSize > 0 && initialSize < 100
+      ? initialSize
+      : clampSplitSize(
+          defaultRestoreSize > 0 && defaultRestoreSize < 100
+            ? defaultRestoreSize
+            : 50,
+          bounds.value.min,
+          bounds.value.max
+        )
   let stopGesture: (() => void) | undefined
   let priorPressDragged = false
   let currentPressDragged = false
   let observer: ResizeObserver | undefined
 
-  const requestSize = (size: number, allowCollapse = false) => {
-    if (!Number.isFinite(size)) return
-    const next = allowCollapse
-      ? size
-      : clampSplitSize(size, bounds.value.min, bounds.value.max)
+  const applySize = (next: number) => {
     if (next === rawSize.value) return
     if (!controlled.value) internalSize.value = next
     options.onUpdateSize?.(next)
   }
 
+  const requestSize = (size: number, allowCollapse = false) => {
+    if (!Number.isFinite(size)) return
+    applySize(
+      allowCollapse
+        ? size
+        : clampSplitSize(size, bounds.value.min, bounds.value.max)
+    )
+  }
+
   watch(
-    panelSize,
-    (size, previous) => {
-      const before = collapsedPanel(previous)
-      const target = collapsedTarget.value
-      if (!before && target) sizeBeforeCollapse = previous
-      if (before && before !== target) options.onExpand?.(before)
-      if (target && target !== before) options.onCollapse?.(target)
-      options.onResize?.(size, 100 - size)
+    [panelSize, collapsedTarget],
+    ([size, target], [previousSize, before]) => {
+      // 禁用折叠时，0 和 100 也是普通尺寸，不能覆盖展开时的恢复比例。
+      if (size > 0 && size < 100) lastExpandedSize = size
+      if (before !== target) {
+        if (before) options.onExpand?.(before)
+        if (target) options.onCollapse?.(target)
+      }
+      if (size !== previousSize) options.onResize?.(size, 100 - size)
     },
     { flush: 'sync' }
   )
@@ -183,11 +186,10 @@ export function useSplitResize(options: UseSplitResizeOptions) {
 
   const collapse = (target: CollapseTarget = 'first') => {
     if (!collapsible.value || collapsedTarget.value === target) return
-    if (!collapsedTarget.value) sizeBeforeCollapse = panelSize.value
     requestSize(target === 'first' ? 0 : 100, true)
   }
   const expand = () => {
-    if (collapsedTarget.value) requestSize(sizeBeforeCollapse)
+    if (collapsedTarget.value) requestSize(lastExpandedSize)
   }
   const toggle = (target: CollapseTarget = 'first') => {
     if (collapsedTarget.value === target) expand()
@@ -205,6 +207,7 @@ export function useSplitResize(options: UseSplitResizeOptions) {
     priorPressDragged = currentPressDragged
     currentPressDragged = false
     const startSize = panelSize.value
+    let previousRequestedSize: number | undefined
     stopGesture = startSplitPointer(event, {
       direction: direction.value,
       onStart: () => {
@@ -214,7 +217,17 @@ export function useSplitResize(options: UseSplitResizeOptions) {
       },
       onDelta: delta => {
         const length = availableLength.value
-        if (length) requestSize(startSize + (delta / length) * 100)
+        if (!length) return
+        const { min, max } = bounds.value
+        const next = clampSplitSize(
+          startSize + (delta / length) * 100,
+          min,
+          max
+        )
+        // 受控方没有采纳尺寸时，相邻两个相同的请求只发一次。
+        if (next === previousRequestedSize) return
+        previousRequestedSize = next
+        applySize(next)
       },
       onEnd: dragged => {
         isDragging.value = false

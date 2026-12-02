@@ -109,21 +109,14 @@
 - 如果业务需要同时保留两张表，设置 `collapsible="false"`，并通过 `gutterSize` 分配手柄宽度或高度。父容器除了两侧最小尺寸和分隔条，还需预留拖动行程。
 - `role="separator"` 提供 orientation、当前百分比、真实上下限和唯一的受控面板 ID。折叠内容不能通过 Tab 获取焦点。
 
-`resize(first, second)` 表示实际显示比例变化，`update:size(size)` 用于受控状态更新；`drag-start/drag-end` 可记录拖动会话。`collapse/expand` 表示实际折叠状态变化。暴露 `setSize/resetSize/collapse/expand/toggle/getPanelInfo`，应用无需查找或操作内部 DOM。
+`resize(first, second)` 表示实际显示比例变化。`update:size(size)` 用于受控状态更新，拖动中连续相同的请求只发送一次。`drag-start/drag-end` 可记录拖动会话。`collapse/expand` 表示实际折叠状态变化。关闭折叠时，到达或离开尺寸边界只通知比例变化。应用可调用 `setSize/resetSize/collapse/expand/toggle/getPanelInfo`。
 
 ## 与 wl-ui-produce 的对应关系
 
-本轮只读对比 `wl-ui-produce` 的真实 `jh-drag-row` 调用（3 个 Vue 文件；当前 src 未发现 col 标签）、`@jhlc/common-core` 安装源码/声明以及本地布局规范 14，未修改该项目，也未更换其 BaseTable/AG Grid 或 Element Plus 技术栈。
+炼钢计划调度、炉次确认和 ATP 预估使用 `jh-drag-row`，生产工单创建与打包弹窗也实际使用 `jh-drag-col`。平台上下和左右手柄分别处理鼠标与触摸，通过 `document.on*` 属性注册拖动事件，并以约 40ms 节流更新。`C_SplitPane` 统一使用 Pointer Events，每帧最多更新一次，松手时应用最终位置，并提供键盘调整与独立折叠入口。
 
-| 生产项目证据                                                                       | C_SplitPane 对应能力 / 边界                                                                                                                |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 规范 14 的 `jh-drag-col` 左树右表示例、`leftWidth=240`（当前 src 无真实 col 调用） | 同类左右布局。这里保留百分比初值与双向绑定，新增各面板 px 最小值；**不提供** `leftWidth/rightWidth` 固定像素初值别名                       |
-| `c_steelMasterDetail` 使用 `jh-drag-row`，`top-height=390/470`                     | 同类上下主从布局，`direction="vertical"`；默认比例应按页面高度设计，精确 px 初值可由应用测量后换算，不把 px 值直接传给百分比 `defaultSize` |
-| 本地规范 14：原生 slot、多层嵌套和完整高度链                                       | 直接渲染 slot；组件自身包含 min-height/min-width:0，页面和 Tabs 的外部高度链仍由应用保证                                                   |
-| `c_steelListPanel` 自己观察 panel 并调用 `table.doLayout`                          | 同样保持布局与表格职责分离；原生 C_Table 的 flexHeight 负责表内尺寸适配                                                                    |
-| `c_steelWorkstation` 还有多 Tab 表单、流别/物料表和页面级纵向滚动                  | 这是工作台业务组合；分割面板能提供尺寸布局，不能替代查询/编辑/主从关系/Tab 状态与流程管理                                                  |
-| 规范 FAQ 提及 common-core 可配置像素阈值                                           | 安装包部分源码/声明被裁剪，未据此推断其完整实际 API；本库的像素约束以自身实现和测试为准                                                    |
+炼钢主从表为整条手柄预留 20px。上下多表可以在 `C_SplitPane` 设置 `direction="vertical"`、`:gutter-size="20"` 和两侧像素下限。两张表都需要常驻时可以关闭折叠。平台接受 `top-height` / `left-width` 像素初值。本组件的 `defaultSize` 和 `v-model:size` 使用百分比，精确的初始像素可由页面按可用空间换算。
 
-因此两者的分割手柄属于同一类机制；C_SplitPane 能作为复杂多表布局基础，但不能保证“任意业务场景零配置覆盖”。交叉冻结列、树表权限、主从联动、编辑提交、业务事务和超长工作台仍由各自组件与应用组合完成。
+生产页会按可见行数、空态高度和用户调整过的比例分配空间，并为极矮窗口保留页面滚动。这样的内容预算适合由页面维护。编辑草稿、主从查询和表格重排仍由表格及应用处理。
 
 允许用户自由重组页签和面板的路由，可以参考[多面板工作台布局](./dockable-workbench.md)选用独立的布局方案。

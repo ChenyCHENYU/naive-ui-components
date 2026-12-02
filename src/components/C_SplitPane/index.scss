@@ -207,9 +207,10 @@
     cursor: pointer;
     opacity: 0;
     visibility: hidden;
-    pointer-events: none;
+    pointer-events: auto;
     transition:
       opacity 0.16s ease,
+      visibility 0s linear 0.16s,
       border-color 0.16s ease,
       color 0.16s ease;
 
@@ -283,10 +284,6 @@
 }
 
 .c-split-pane:not(.c-split-pane--disabled) > .split-gutter {
-  // 悬停后连通握柄与按钮之间的空隙，静止时让相邻面板接收点击。
-  &:hover .split-gutter__controls {
-    pointer-events: auto;
-  }
   &:hover,
   &:focus-within {
     --split-line-color: color-mix(
@@ -308,7 +305,8 @@
   &:focus-within .split-gutter__collapse-btn {
     opacity: 1;
     visibility: visible;
-    pointer-events: auto;
+    // 箭头淡出期间仍可命中，跨过空隙时无需用透明区域遮挡相邻面板。
+    transition-delay: 0s;
   }
   &:focus-visible .split-gutter__visual {
     outline: 2px solid var(--split-accent);
@@ -337,7 +335,7 @@
   > .split-gutter .split-gutter__collapse-btn {
     opacity: 1;
     visibility: visible;
-    pointer-events: auto;
+    transition-delay: 0s;
   }
 }
 .c-split-pane--horizontal.c-split-pane--collapsed-first
@@ -381,15 +379,20 @@
     .split-gutter__collapse-btn {
     opacity: 1;
     visibility: visible;
-    pointer-events: auto;
+    transition-delay: 0s;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .split-gutter::before,
   .split-gutter__visual,
-  .split-gutter__dot,
-  .split-gutter__collapse-btn {
+  .split-gutter__dot {
     transition: none;
+  }
+
+  .split-gutter__collapse-btn {
+    transition:
+      opacity 0s linear 0.16s,
+      visibility 0s linear 0.16s;
   }
 }
