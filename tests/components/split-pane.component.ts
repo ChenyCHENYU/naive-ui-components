@@ -10,10 +10,26 @@ const observers: Array<{
 }> = []
 let width = 1006
 let height = 606
+const frames = new Map<number, FrameRequestCallback>()
+let frameId = 0
+function paint() {
+  for (const [id, callback] of frames) {
+    frames.delete(id)
+    callback(0)
+  }
+}
 beforeEach(() => {
   width = 1006
   height = 606
   observers.length = 0
+  frames.clear()
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+    frames.set(++frameId, callback)
+    return frameId
+  })
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(id => {
+    frames.delete(id)
+  })
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     () => ({
       width,
@@ -39,7 +55,10 @@ beforeEach(() => {
     }
   )
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 const resizeContainer = async () => {
   for (const item of observers) item.callback([], {} as ResizeObserver)
   await nextTick()
@@ -72,7 +91,11 @@ describe('C_SplitPane real container and public contracts', () => {
       dispatchPointer(separator, 'pointerdown', 300)
       expect(focus).toHaveBeenCalledWith({ preventScroll: true })
       expect(document.activeElement).toBe(separator)
-      dispatchPointer(document, 'pointerup', 300)
+      dispatchPointer(document, 'pointermove', 302)
+      dispatchPointer(document, 'pointerup', 302)
+      expect(wrapper.emitted('drag-start')).toBeUndefined()
+      expect(wrapper.emitted('drag-end')).toBeUndefined()
+      expect(wrapper.emitted('update:size')).toBeUndefined()
     } finally {
       wrapper.unmount()
     }
@@ -225,10 +248,12 @@ describe('C_SplitPane real container and public contracts', () => {
       })
       const separator = wrapper.get('[role=separator]').element
       dispatchPointer(separator, 'pointerdown', 400)
-      expect(document.body.style.cursor).toBe('col-resize')
+      expect(document.body.style.cursor).toBe('crosshair')
       dispatchPointer(document, 'pointermove', 600, 2)
       expect(wrapper.emitted('resize')).toBeUndefined()
       dispatchPointer(document, 'pointermove', 600)
+      expect(document.body.style.cursor).toBe('col-resize')
+      paint()
       expect(wrapper.emitted('update:size')?.at(-1)).toEqual([60])
       if (reason === 'blur') window.dispatchEvent(new Event('blur'))
       else if (reason === 'disable') await wrapper.setProps({ disabled: true })
@@ -270,6 +295,7 @@ describe('C_SplitPane real container and public contracts', () => {
         'pointerdown',
         450
       )
+      dispatchPointer(document, 'pointermove', 454)
       expect(document.body.style.cursor).toBe('col-resize')
       shown.value = false
       await nextTick()
@@ -311,6 +337,7 @@ describe('C_SplitPane real container and public contracts', () => {
       new Set(separators.map(item => item.attributes('aria-controls'))).size
     ).toBe(2)
     dispatchPointer(separators[1].element, 'pointerdown', 500)
+    dispatchPointer(document, 'pointermove', 506)
     dispatchPointer(separators[0].element, 'pointerdown', 300)
     expect(wrapper.emitted('drag-end')).toHaveLength(1)
     expect(nested.emitted('drag-start')).toHaveLength(1)
@@ -319,5 +346,80 @@ describe('C_SplitPane real container and public contracts', () => {
     expect(
       observers.every(item => item.disconnect.mock.calls.length === 1)
     ).toBe(true)
+  })
+
+  test('合并同一帧的位移并应用受控面板的松手坐标', async () => {
+    const size = ref(40)
+    const updated = vi.fn((value: number) => {
+      size.value = value
+    })
+    const ended = vi.fn()
+    const parent = mount({
+      setup: () => () =>
+        h(C_SplitPane, {
+          size: size.value,
+          'onUpdate:size': updated,
+          onDragEnd: ended,
+        }),
+    })
+    const separator = parent.get('[role=separator]').element
+    dispatchPointer(separator, 'pointerdown', 400)
+    dispatchPointer(document, 'pointermove', 410)
+    dispatchPointer(document, 'pointermove', 430)
+    expect(updated).not.toHaveBeenCalled()
+    paint()
+    expect(updated).toHaveBeenCalledExactlyOnceWith(43)
+    dispatchPointer(document, 'pointermove', 445)
+    dispatchPointer(document, 'pointerup', 470)
+    await nextTick()
+    expect(updated.mock.calls).toEqual([[43], [47]])
+    expect(ended).toHaveBeenCalledExactlyOnceWith(47)
+    paint()
+    expect(updated).toHaveBeenCalledTimes(2)
+  })
+
+  test('受控方未采纳尺寸时，静止松手不会再次申请同一尺寸', async () => {
+    const wrapper = mount(C_SplitPane, { props: { size: 40 } })
+    const separator = wrapper.get('[role=separator]')
+    dispatchPointer(separator.element, 'pointerdown', 400)
+    dispatchPointer(document, 'pointermove', 430)
+    paint()
+    dispatchPointer(document, 'pointerup', 430)
+    await nextTick()
+    expect(wrapper.emitted('update:size')).toEqual([[43]])
+    expect(wrapper.emitted('drag-end')).toEqual([[40]])
+    wrapper.unmount()
+  })
+
+  test('容器在拖动中改变尺寸时，位移按现有空间换算', async () => {
+    const wrapper = mount(C_SplitPane, { props: { defaultSize: 40 } })
+    const separator = wrapper.get('[role=separator]')
+    dispatchPointer(separator.element, 'pointerdown', 400)
+    width = 2006
+    await resizeContainer()
+    dispatchPointer(document, 'pointermove', 500)
+    paint()
+    dispatchPointer(document, 'pointerup', 500)
+    expect(wrapper.emitted('update:size')).toEqual([[45]])
+    wrapper.unmount()
+  })
+
+  test('连续拖动产生的双击不会折叠，刻意双击可恢复任一折叠面板', async () => {
+    const wrapper = mount(C_SplitPane)
+    const separator = wrapper.get('[role=separator]')
+    dispatchPointer(separator.element, 'pointerdown', 300)
+    dispatchPointer(document, 'pointerup', 314)
+    dispatchPointer(separator.element, 'pointerdown', 314)
+    dispatchPointer(document, 'pointerup', 314)
+    await separator.trigger('dblclick')
+    expect(wrapper.emitted('collapse')).toBeUndefined()
+    await wrapper.get('.split-gutter__collapse-btn--second').trigger('click')
+    expect(wrapper.emitted('collapse')).toEqual([['second']])
+    for (let index = 0; index < 2; index++) {
+      dispatchPointer(separator.element, 'pointerdown', 314)
+      dispatchPointer(document, 'pointerup', 314)
+    }
+    await separator.trigger('dblclick')
+    expect(wrapper.emitted('expand')).toEqual([['second']])
   })
 })

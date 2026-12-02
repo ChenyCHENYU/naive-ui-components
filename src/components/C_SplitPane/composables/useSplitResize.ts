@@ -1,6 +1,7 @@
 import {
   ref,
   computed,
+  nextTick,
   onDeactivated,
   onMounted,
   onUnmounted,
@@ -16,7 +17,7 @@ import {
   normalizeGutterSize,
 } from '../constraints'
 import type { CollapseTarget, SplitDirection } from '../types'
-import { isPrimarySplitInput, startSplitPointer } from './splitPointer'
+import { startSplitPointer } from './splitPointer'
 
 interface UseSplitResizeOptions {
   containerRef: Ref<HTMLElement | null>
@@ -121,6 +122,8 @@ export function useSplitResize(options: UseSplitResizeOptions) {
       )
     : panelSize.value
   let stopGesture: (() => void) | undefined
+  let priorPressDragged = false
+  let currentPressDragged = false
   let observer: ResizeObserver | undefined
 
   const requestSize = (size: number, allowCollapse = false) => {
@@ -194,32 +197,45 @@ export function useSplitResize(options: UseSplitResizeOptions) {
     requestSize(finiteSize(toValue(options.defaultSize), 50))
   const setSize = (size: number) => requestSize(size)
 
-  const handleMouseDown = (event: MouseEvent | TouchEvent | PointerEvent) => {
-    if (disabled.value || isDragging.value) return
-    if (!isPrimarySplitInput(event)) return
-    const element = containerRef.value
-    if (!element) return
+  const handlePointerDown = (event: PointerEvent) => {
+    if (disabled.value || stopGesture || event.button !== 0 || !event.isPrimary)
+      return
     measure()
     if (!availableLength.value) return
+    priorPressDragged = currentPressDragged
+    currentPressDragged = false
     const startSize = panelSize.value
     stopGesture = startSplitPointer(event, {
-      element,
       direction: direction.value,
-      onDelta: delta =>
-        requestSize(startSize + (delta / availableLength.value) * 100),
-      onEnd: () => {
+      onStart: () => {
+        currentPressDragged = true
+        isDragging.value = true
+        options.onDragStart?.(startSize)
+      },
+      onDelta: delta => {
+        const length = availableLength.value
+        if (length) requestSize(startSize + (delta / length) * 100)
+      },
+      onEnd: dragged => {
         isDragging.value = false
         stopGesture = undefined
-        options.onDragEnd?.(panelSize.value)
+        if (!dragged) return
+        // 受控面板的最后一次回写要等父级更新后才能读取。
+        const notify = () => options.onDragEnd?.(panelSize.value)
+        if (controlled.value) void nextTick(notify)
+        else notify()
       },
     })
-    if (!stopGesture) return
-    isDragging.value = true
-    options.onDragStart?.(panelSize.value)
   }
 
+  const togglePrimary = () => {
+    if (collapsedTarget.value) expand()
+    else collapse('first')
+  }
   const handleDoubleClick = () => {
-    if (!disabled.value) toggle('first')
+    // 快速连续拖动也可能产生双击。只有两次点击都没有拖动才切换。
+    if (!disabled.value && !priorPressDragged && !currentPressDragged)
+      togglePrimary()
   }
   const handleKeyDown = (event: KeyboardEvent) => {
     // A button inside the separator owns its Enter/Space keys.
@@ -227,8 +243,7 @@ export function useSplitResize(options: UseSplitResizeOptions) {
     if (event.key === 'Enter') {
       if (collapsible.value) {
         event.preventDefault()
-        if (collapsedTarget.value) expand()
-        else collapse('first')
+        togglePrimary()
       }
       return
     }
@@ -264,7 +279,7 @@ export function useSplitResize(options: UseSplitResizeOptions) {
     isSecondCollapsed,
     bounds,
     gutterSize,
-    handleMouseDown,
+    handlePointerDown,
     handleDoubleClick,
     handleKeyDown,
     collapse,

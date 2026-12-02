@@ -50,7 +50,7 @@
       :aria-controls="firstPanelId"
       :aria-label="ariaLabel ?? t('split.resize')"
       :tabindex="disabled ? -1 : 0"
-      @pointerdown="handleMouseDown"
+      @pointerdown="handlePointerDown"
       @dblclick="handleDoubleClick"
       @keydown="handleKeyDown"
     >
@@ -201,7 +201,7 @@
     isDragging,
     isFirstCollapsed,
     isSecondCollapsed,
-    handleMouseDown,
+    handlePointerDown,
     handleDoubleClick,
     handleKeyDown,
     collapse,

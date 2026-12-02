@@ -283,6 +283,10 @@
 }
 
 .c-split-pane:not(.c-split-pane--disabled) > .split-gutter {
+  // 悬停后连通握柄与按钮之间的空隙，静止时让相邻面板接收点击。
+  &:hover .split-gutter__controls {
+    pointer-events: auto;
+  }
   &:hover,
   &:focus-within {
     --split-line-color: color-mix(

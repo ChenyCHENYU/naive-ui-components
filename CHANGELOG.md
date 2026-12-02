@@ -1,5 +1,11 @@
 # @robot-admin/naive-ui-components
 
+## 0.42.1
+
+### Patch Changes
+
+- `C_SplitPane` 将点击与拖动分开，合并每帧的指针更新并在松手时结算最终尺寸。修复快速连续拖动被判为折叠、折叠控件间的悬停断点以及受控尺寸的拖动收尾。
+
 ## 0.42.0
 
 ### Minor Changes
