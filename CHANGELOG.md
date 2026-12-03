@@ -1,5 +1,11 @@
 # @robot-admin/naive-ui-components
 
+## 0.43.2
+
+### Patch Changes
+
+- - `C_ActionBar` 小号按钮使用 24px 高度、12px 字号和 8px 紧凑间距。「更多」按钮沿用同一规格，调用方仍可覆盖按钮样式或间距。
+
 ## 0.43.1
 
 ### Patch Changes

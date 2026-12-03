@@ -114,6 +114,8 @@
   } from './types'
   import {
     ACTION_BAR_DEFAULT_CONFIG,
+    SMALL_ACTION_BUTTON_THEME,
+    SMALL_ACTION_ICON_SIZE,
     resolveActionButtonProps,
     resolveActionPreset,
     resolveActionState,
@@ -169,19 +171,21 @@
 
   const emit = defineEmits<TableActionsEmits>()
 
-  const finalConfig = computed<Required<ActionBarConfig>>(() => ({
-    ...ACTION_BAR_DEFAULT_CONFIG,
-    ...props.config,
-    size:
+  const finalConfig = computed<Required<ActionBarConfig>>(() => {
+    const size =
       props.config.size ??
       (scopedDensity.value
         ? resolveComponentDensity(scopedDensity.value).size
-        : ACTION_BAR_DEFAULT_CONFIG.size),
-    // 行内模式也通过按钮间距体现紧凑程度；显式 gap 始终优先。
-    gap:
-      props.config.gap ??
-      (props.config.compact === false ? 12 : ACTION_BAR_DEFAULT_CONFIG.gap),
-  }))
+        : ACTION_BAR_DEFAULT_CONFIG.size)
+    const compactGap = size === 'small' ? 8 : ACTION_BAR_DEFAULT_CONFIG.gap
+    return {
+      ...ACTION_BAR_DEFAULT_CONFIG,
+      ...props.config,
+      size,
+      gap:
+        props.config.gap ?? (props.config.compact === false ? 12 : compactGap),
+    }
+  })
 
   const ActionOverflow = defineAsyncComponent({
     loader: () => import('./ActionOverflow.vue'),
@@ -195,7 +199,7 @@
   const groupOrder = ['left', 'center', 'right'] as const
   const actionIconSizes: Record<ActionButtonSize, number> = {
     tiny: 14,
-    small: 15,
+    small: SMALL_ACTION_ICON_SIZE,
     medium: 16,
     large: 18,
   }
@@ -319,6 +323,16 @@
           resolvedAction.value.size ||
           finalConfig.value.size
       )
+      const resolvedButtonProps = computed(() =>
+        resolveActionButtonProps(resolvedAction.value)
+      )
+      const buttonTheme = computed(() => {
+        const overrides = resolvedButtonProps.value?.themeOverrides
+        if (buttonSize.value !== 'small') return overrides
+        return overrides
+          ? { ...SMALL_ACTION_BUTTON_THEME, ...overrides }
+          : SMALL_ACTION_BUTTON_THEME
+      })
       const dropdownOptions = computed(() => {
         const { dropdown } = resolvedAction.value
         if (!dropdown) return []
@@ -373,7 +387,8 @@
                 if (event.key === 'Tab') dropdownOpen.value = false
               },
             }),
-            ...resolveActionButtonProps(resolvedAction.value),
+            ...resolvedButtonProps.value,
+            themeOverrides: buttonTheme.value,
             loading: isActionLoading(props.action, props.taskKey),
             disabled: isActionDisabled(props.action, props.taskKey),
             onClick: notifyNativeClick,
