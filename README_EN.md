@@ -28,7 +28,7 @@
 
 **Naive UI Components** is a Vue 3 library extracted from [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) and published independently as `@robot-admin/naive-ui-components`. It provides typed configuration for forms, tables, entity pickers, and workspaces. The host application owns endpoints, permissions, and task execution.
 
-The current repository version is **0.43.3**. Small action bars use 24px buttons, 12px text, and an 8px compact gap. Tables support active rows, tabs support keyboard navigation, and split panes keep the handle reachable during collapse and restore. [Data workflows](./docs/guides/data-workflows.md) · [Split panes](./docs/guides/split-pane.en.md) · [Changelog](./CHANGELOG.md)
+The current repository version is **0.43.4**. `C_Table` shows the total on the left and lets each table choose classic or numbered pagination. Small action bars use 24px buttons, 12px text, and an 8px compact gap. [Table configuration](./docs/guides/usage.en.md#recommended-c_form--c_table-setup) · [Data workflows](./docs/guides/data-workflows.md) · [Changelog](./CHANGELOG.md)
 
 ## Quick start
 

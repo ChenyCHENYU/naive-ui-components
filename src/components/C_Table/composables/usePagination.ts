@@ -5,7 +5,7 @@
  */
 
 import { computed, ref, unref, watch, type ComputedRef, type Ref } from 'vue'
-import type { PaginationProps } from 'naive-ui'
+import { NPagination, type PaginationProps } from 'naive-ui'
 import type { DataRecord, PaginationConfig } from '../types'
 
 interface PaginationRenderInfo {
@@ -44,9 +44,46 @@ const DEFAULT_PAGINATION_CONFIG = {
   size: 'medium' as const,
 }
 
+// 旧版 Naive 会为省略区间生成全部选项，沿用其经典分页。
+const supportsNumberedPager =
+  'showQuickJumpDropdown' in (NPagination.props ?? {})
+
 function normalizePositiveInteger(value: number | undefined, fallback: number) {
   if (!Number.isFinite(value) || (value ?? 0) <= 0) return fallback
   return Math.max(1, Math.trunc(value!))
+}
+
+function renderPageRange(info: PaginationRenderInfo) {
+  return (info.itemCount ?? 0) > 0
+    ? `第 ${info.startIndex + 1}-${info.endIndex + 1} 条`
+    : '暂无数据'
+}
+
+function getPagerPresentation(
+  pagination: PaginationConfig,
+  numbered: boolean,
+  hasMultiplePages: boolean
+) {
+  const appearance = {
+    showSizePicker:
+      pagination.showSizePicker ?? DEFAULT_PAGINATION_CONFIG.showSizePicker,
+    showQuickJumper:
+      pagination.showQuickJumper ?? DEFAULT_PAGINATION_CONFIG.showQuickJumper,
+    pageSizes: pagination.pageSizes ?? DEFAULT_PAGINATION_CONFIG.pageSizes,
+    simple: pagination.simple ?? DEFAULT_PAGINATION_CONFIG.simple,
+    size: pagination.size ?? DEFAULT_PAGINATION_CONFIG.size,
+    suffix: renderPageRange,
+  }
+  if (!numbered) return appearance
+
+  return {
+    ...appearance,
+    showQuickJumper: appearance.showQuickJumper && hasMultiplePages,
+    simple: false,
+    pageSlot: 7,
+    showQuickJumpDropdown: false,
+    suffix: undefined,
+  }
 }
 
 /** Local and remote pagination with stable controlled-state synchronization. */
@@ -97,10 +134,10 @@ export function usePagination<T extends object = DataRecord>(
       pageSize,
       DEFAULT_PAGINATION_CONFIG.pageSize
     )
-    const changed = currentPageSize.value !== nextPageSize
+    if (currentPageSize.value === nextPageSize) return
     currentPageSize.value = nextPageSize
     currentPage.value = 1
-    if (changed) emit?.('pagination-change', 1, nextPageSize)
+    emit?.('pagination-change', 1, nextPageSize)
   }
 
   const resetToFirstPage = () => setPage(1, true)
@@ -116,30 +153,32 @@ export function usePagination<T extends object = DataRecord>(
   const paginationConfig = computed<PaginationProps | null>(() => {
     const pagination = config.value
     if (!pagination?.enabled) return null
+    const numbered = supportsNumberedPager && pagination.variant === 'numbered'
+    const total = itemCount.value
+    if (
+      numbered &&
+      total === 0 &&
+      (!pagination.remote || pagination.total != null)
+    )
+      return null
 
     return {
       page: currentPage.value,
       pageSize: currentPageSize.value,
-      itemCount: itemCount.value,
-      showSizePicker:
-        pagination.showSizePicker ?? DEFAULT_PAGINATION_CONFIG.showSizePicker,
-      showQuickJumper:
-        pagination.showQuickJumper ?? DEFAULT_PAGINATION_CONFIG.showQuickJumper,
-      pageSizes: pagination.pageSizes ?? DEFAULT_PAGINATION_CONFIG.pageSizes,
-      simple: pagination.simple ?? DEFAULT_PAGINATION_CONFIG.simple,
-      size: pagination.size ?? DEFAULT_PAGINATION_CONFIG.size,
+      itemCount: total,
+      ...getPagerPresentation(
+        pagination,
+        numbered,
+        total > currentPageSize.value
+      ),
       prefix: (info: PaginationRenderInfo) => `共 ${info.itemCount ?? 0} 条`,
-      suffix: (info: PaginationRenderInfo) =>
-        (info.itemCount ?? 0) > 0
-          ? `第 ${info.startIndex + 1}-${info.endIndex + 1} 条`
-          : '暂无数据',
       'onUpdate:page': handlePageChange,
       'onUpdate:pageSize': handlePageSizeChange,
     }
   })
 
   watch(
-    () => [config.value?.page, config.value?.pageSize] as const,
+    [() => config.value?.page, () => config.value?.pageSize],
     ([page, pageSize]) => {
       currentPageSize.value = normalizePositiveInteger(
         pageSize,

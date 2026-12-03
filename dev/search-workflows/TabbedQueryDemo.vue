@@ -79,6 +79,7 @@
   const exportTasks = ref<TaskPanelTask[]>([])
   const tableConfig = computed<TableConfig<Shipment>>(() => ({
     pagination: {
+      variant: 'numbered',
       remote: true,
       showSizePicker: false,
       showQuickJumper: false,

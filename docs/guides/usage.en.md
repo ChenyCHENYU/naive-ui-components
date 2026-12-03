@@ -313,6 +313,10 @@ For dynamic reports, bind `<C_Table :columns="report.columns" :data="report.rows
 
 The table displays continuous row numbers and a pager with 10 rows per page by default. Use `:row-number="false"` for the automatic index and `:pagination="false"` to disable pagination. An explicit `{ type: 'index' }` keeps its configured position and title. Column headers and cells, including numbers, are centered by default and can be overridden with `titleAlign` and `align`.
 
+Use `:config="{ pagination: { variant: 'numbered' } }"` for a bounded set of page numbers. The total stays on the left in both styles. Clicking an ellipsis moves to the nearest hidden page. The page-size picker remains available on a single page, and the numbered pager disappears after an empty result is confirmed. Changing style keeps the current page and size. A separate `:pagination` object continues to configure Naive UI's native pager.
+
+Numbered pagination was verified with Naive UI 2.45.3. Older versions without `showQuickJumpDropdown`, including 2.35.0, use the classic pager.
+
 Tree data can use `<C_Table :data="rows" :columns="columns" :config="{ tree: { defaultExpandAll: true }, pagination: false }" />` directly. `children` is the default child key and can be changed with `tree.childrenKey`. Default expansion includes parent rows added later without reopening rows the user collapsed.
 
 `C_Tabs` is the data-driven page-scenario switcher for the global `C_*` system. It defaults to the compact

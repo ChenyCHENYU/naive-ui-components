@@ -8,11 +8,13 @@ test('tabbed queries preserve independent pages and reset them after submitting 
   const summary = scenario.getByTestId('tabbed-query-summary')
   const pending = scenario.getByText('待发运', { exact: true })
   const shipped = scenario.getByText('已发运', { exact: true })
-  const secondPage = scenario
-    .locator('.n-pagination')
-    .getByText('2', { exact: true })
+  const pager = scenario.locator('.pagination-wrapper')
+  const total = pager.locator('.n-pagination-prefix')
+  const secondPage = pager.getByText('2', { exact: true })
 
   await expect(scenario.getByRole('cell', { name: 'WAIT-01' })).toBeVisible()
+  await expect(total).toHaveText('共 5 条')
+  await expect(pager.locator('.n-pagination-suffix')).toHaveCount(0)
   await expect(summary).toHaveText('全部仓库 · 请求 1 次')
   await secondPage.click()
   await expect(scenario.getByRole('cell', { name: 'WAIT-03' })).toBeVisible()
@@ -37,6 +39,12 @@ test('tabbed queries preserve independent pages and reset them after submitting 
   await expect(scenario.getByRole('cell', { name: 'DONE-01' })).toBeVisible()
   await expect(scenario.getByRole('cell', { name: 'DONE-02' })).toHaveCount(0)
   await expect(summary).toHaveText('华北 · 请求 7 次')
+  await expect(total).toHaveText('共 3 条')
+
+  await scenario.getByPlaceholder('输入仓库名称').fill('空仓库')
+  await scenario.getByRole('button', { name: '搜索', exact: true }).click()
+  await expect(pager).toHaveCount(0)
+  await expect(summary).toHaveText('空仓库 · 请求 8 次')
 })
 
 test('matching export schedules a host task with the applied filters, even while the search draft changes', async ({

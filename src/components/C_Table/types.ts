@@ -55,6 +55,8 @@ export type ParentChildLinkMode = 'strict' | 'loose'
 /* ================= 分页相关类型 ================= */
 export interface PaginationConfig {
   enabled?: boolean
+  /** 分页样式，默认 classic。numbered 使用紧凑的数字页码。 */
+  variant?: 'classic' | 'numbered'
   page?: number
   pageSize?: number
   total?: number
