@@ -1,5 +1,11 @@
 # @robot-admin/naive-ui-components
 
+## 0.43.5
+
+### Patch Changes
+
+- `C_FormModal` 支持表单下方的 `after-form` 插槽，可在同一个编辑会话中展示只读预览、维护关联记录，并共用保存锁与未保存保护。
+
 ## 0.43.4
 
 ### Patch Changes

@@ -253,6 +253,7 @@ For create/edit flows, `C_FormModal` consumes a structural headless `editor` dir
 <script setup lang="ts">
   import { C_FormModal } from '@robot-admin/naive-ui-components/C_FormModal'
   import type { FormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+  import { NCheckbox } from 'naive-ui'
   import {
     defineFormConfig,
     defineFormOptions,
@@ -260,6 +261,7 @@ For create/edit flows, `C_FormModal` consumes a structural headless `editor` dir
 
   interface UserForm {
     name: string
+    notify: boolean
   }
 
   defineProps<{ editor: FormModalEditor<UserForm> }>()
@@ -275,11 +277,22 @@ For create/edit flows, `C_FormModal` consumes a structural headless `editor` dir
     :editor="editor"
     :options="fields"
     :config="formConfig"
-  />
+  >
+    <template #after-form="{ model, disabled, update }">
+      <NCheckbox
+        :checked="model.notify"
+        :disabled="disabled"
+        @update:checked="notify => update({ notify })"
+        >Send a notification after saving</NCheckbox
+      >
+    </template>
+  </C_FormModal>
 </template>
 ```
 
 Any controller exposing `visible/mode/model/title/loading/setModel/close/submit` can drive the modal. The default uses a responsive 620px width, compact density, `small` form controls, and a right-aligned icon-based `C_ActionBar` with `tiny` footer buttons. You can configure the close button, mask click, and Escape for idle sessions. Validation and saving temporarily block all modal close controls. `@submit(payload, saved)` reports the current session's save result, including when the editor closes the modal after a successful save. `submitSuccessText` appears only when `saved` is `true`.
+
+Use the optional `#after-form` for a preview or extra controls after the configured fields. `model` gives a read-only view of the current draft, and `update({ field: value })` patches that same draft. Pass a replacement array when editing a list. Existing validation rules can read the updated values, saving submits the whole draft, and extra edits count toward the unsaved-change guard. The extra section is locked during validation, saving, or a pending discard confirmation. The modal owns `after-form` and forwards the other named slots to `C_Form`.
 
 Pass `:before-close="({ signal }) => confirmDiscard(signal)"` to protect unsaved edits. The close button, mask click, Escape, and Cancel share one confirmation for a dirty draft. A `true` result permits closing. A `false` result or a rejected confirmation preserves the draft. The signal cancels a pending decision when the draft or modal session changes, so the host can dismiss its confirmation dialog.
 

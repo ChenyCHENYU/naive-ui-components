@@ -4,6 +4,7 @@ import type {
   FormOption,
   FormRecord,
   FormRenderer,
+  FormSlots,
   SubmitEventPayload,
 } from '../C_Form'
 
@@ -17,6 +18,19 @@ export interface FormModalBeforeCloseContext {
 export interface FormModalInstance {
   /** 经未保存保护后同步执行替换草稿等动作。返回动作是否执行。 */
   requestDiscard(action: () => void): Promise<boolean>
+}
+
+/** 表单后置区域的当前草稿与受会话保护的更新入口。 */
+export interface FormModalAfterFormSlotProps<T extends object = FormRecord> {
+  model: Readonly<T>
+  disabled: boolean
+  update: (patch: Partial<T>) => void
+}
+
+export interface FormModalSlots<
+  T extends object = FormRecord,
+> extends FormSlots<T> {
+  'after-form'?: (props: FormModalAfterFormSlotProps<T>) => unknown
 }
 
 /**

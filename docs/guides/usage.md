@@ -315,6 +315,7 @@ const { editor, open } = useFormModalEditor(saveRecord)
 <script setup lang="ts">
   import { C_FormModal } from '@robot-admin/naive-ui-components/C_FormModal'
   import type { FormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+  import { NCheckbox } from 'naive-ui'
   import {
     defineFormConfig,
     defineFormOptions,
@@ -322,6 +323,7 @@ const { editor, open } = useFormModalEditor(saveRecord)
 
   interface UserForm {
     name: string
+    notify: boolean
   }
 
   defineProps<{ editor: FormModalEditor<UserForm> }>()
@@ -337,11 +339,22 @@ const { editor, open } = useFormModalEditor(saveRecord)
     :editor="editor"
     :options="fields"
     :config="formConfig"
-  />
+  >
+    <template #after-form="{ model, disabled, update }">
+      <NCheckbox
+        :checked="model.notify"
+        :disabled="disabled"
+        @update:checked="notify => update({ notify })"
+        >保存后发送通知</NCheckbox
+      >
+    </template>
+  </C_FormModal>
 </template>
 ```
 
 `editor` 采用结构类型，不要求组件库依赖某个请求库。任何提供 `visible/mode/model/title/loading/setModel/close/submit` 的 Headless 控制器都可接入。空闲时可通过标题栏按钮、遮罩或 Esc 关闭弹窗，三种方式均可配置。校验或保存期间，弹窗暂停这三种关闭方式及页脚取消。`@submit(payload, saved)` 接收当前会话的保存结果，编辑器保存成功并自行关闭时仍会发出通知。`submitSuccessText` 仅在 `saved` 为 `true` 时显示。
+
+表单后的业务内容使用可选的 `#after-form`，例如生效预览或额外编辑区。`model` 是当前草稿的只读视图，`update({ 字段: 新值 })` 更新同一份草稿。修改列表时传入替换后的数组。表单规则能读取更新后的值，保存会提交完整草稿，扩展区的修改也参与未保存检查。校验、保存和放弃确认期间，扩展区锁定。`after-form` 由弹窗自身处理，其余具名插槽仍转发给 `C_Form`。
 
 需要保护未保存修改时，传 `:before-close="({ signal }) => confirmDiscard(signal)"`。四个关闭入口共用同一次确认，表单有修改才调用。业务确认函数返回 `true` 时允许关闭，返回 `false` 或发生异常时保留草稿。草稿或弹窗会话改变时，`signal` 会取消旧确认，业务可以据此关闭自己的确认框。
 
