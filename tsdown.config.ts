@@ -96,6 +96,10 @@ export default defineConfig({
     // Never let CJS wrappers require ESM chunks in a type=module package.
     chunkFileNames: format === 'cjs' ? '[name].cjs' : '[name].js',
     exports: 'named',
+    // Keep the reviewed SheetJS vendor budget independent of automatic chunk naming.
+    codeSplitting: {
+      groups: [{ name: 'xlsx', test: /node_modules[\\/]xlsx[\\/]/ }],
+    },
   }),
   plugins: [
     // 工具类先进入 SFC，再由 Vue 注入作用域，发布包不依赖宿主的 UnoCSS。
