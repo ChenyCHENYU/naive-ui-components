@@ -73,8 +73,9 @@ export interface ActionEntry {
 
 export interface ActionBarConfig {
   align?: ActionGroupAlign
+  /** `small` 工具栏使用 24px 高度和 12px 文字。 */
   size?: ActionButtonSize
-  /** 按钮间距；省略时紧凑模式为 6px，常规模式为 12px。 */
+  /** 按钮间距；紧凑 small 为 8px，其余紧凑档为 6px，常规模式为 12px。 */
   gap?: number
   /** 允许分组及组内按钮随可用宽度换行。 */
   wrap?: boolean

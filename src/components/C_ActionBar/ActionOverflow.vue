@@ -8,7 +8,10 @@
     <NButton
       class="actions-overflow"
       :size="size"
-      :render-icon="() => renderActionIcon('mdi:dots-horizontal', 14)"
+      :theme-overrides="
+        size === 'small' ? SMALL_ACTION_BUTTON_THEME : undefined
+      "
+      :render-icon="renderMoreIcon"
       aria-haspopup="menu"
     >
       {{ t('common.more') }}
@@ -21,6 +24,7 @@
   import { NButton, NDropdown } from 'naive-ui'
   import { useComponentLocale } from '../../composables/useComponentLocale'
   import { renderActionIcon } from './actionIcon'
+  import { SMALL_ACTION_BUTTON_THEME, SMALL_ACTION_ICON_SIZE } from './presets'
   import type { ActionButtonSize, ActionEntry } from './types'
 
   const props = defineProps<{
@@ -39,6 +43,11 @@
     select: [entry: ActionEntry]
   }>()
   const { t } = useComponentLocale()
+  const renderMoreIcon = () =>
+    renderActionIcon(
+      'mdi:dots-horizontal',
+      props.size === 'small' ? SMALL_ACTION_ICON_SIZE : 14
+    )
 
   watch(
     () => [props.anchor, props.threshold] as const,

@@ -498,6 +498,8 @@ const config = defineTableConfig({
 })
 ```
 
+页面工具栏可用 `config.size: 'small'`，按钮高 `24px`，字号 `12px`，紧凑组内默认间距 `8px`。显式 `config.gap` 和单个按钮的 `themeOverrides` 优先。
+
 固定高度场景使用 `flex-height + wrapper-class`，根容器负责工具栏、表格与分页的高度分配。根容器自身或父容器必须有确定高度；组件不猜测页面可用高度。`wrapper-class` 支持 Vue 字符串、数组和对象 class 绑定，应用 scoped 样式可直接命中根容器，无需引用内部 CSS 类。普通 `class` / `style` 与其他原生表格属性保持原行为，继续传给内部 `NDataTable`。
 
 ```vue

@@ -420,6 +420,10 @@ test('ActionBar updates compact spacing in inline mode and preserves explicit ga
   expect(wrapper.get('.actions-group').attributes('style')).toContain(
     'gap: 6px'
   )
+  await wrapper.setProps({ config: { size: 'small' } })
+  expect(wrapper.get('.actions-group').attributes('style')).toContain(
+    'gap: 8px'
+  )
   await wrapper.setProps({ config: { compact: false } })
   expect(wrapper.get('.actions-group').attributes('style')).toContain(
     'gap: 12px'
@@ -449,12 +453,34 @@ test('ActionBar keeps normal and primary button sizes consistent and follows run
   expect(
     wrapper.findAllComponents(NButton).map(button => button.props('size'))
   ).toEqual(['small', 'small'])
+  for (const button of wrapper.findAllComponents(NButton)) {
+    expect(button.props('themeOverrides')).toMatchObject({
+      heightSmall: '24px',
+      fontSizeSmall: '12px',
+      iconMarginSmall: '4px',
+    })
+  }
+  await wrapper.setProps({
+    actions: [
+      {
+        key: 'export',
+        type: 'warning',
+        buttonProps: { themeOverrides: { fontSizeSmall: '13px' } },
+      },
+    ],
+  })
+  expect(wrapper.getComponent(NButton).props('themeOverrides')).toMatchObject({
+    heightSmall: '24px',
+    fontSizeSmall: '13px',
+    colorOpacitySecondary: '0.16',
+  })
   await wrapper.setProps({
     actions: [
       { key: 'export', size: 'medium', buttonProps: { size: 'large' } },
     ],
   })
   expect(wrapper.getComponent(NButton).props('size')).toBe('large')
+  expect(wrapper.getComponent(NButton).props('themeOverrides')).toBeUndefined()
   expect(
     wrapper.get('.n-button__icon svg[aria-hidden="true"]').attributes('width')
   ).toBe('18')

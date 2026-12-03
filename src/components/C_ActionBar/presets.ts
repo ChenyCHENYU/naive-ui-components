@@ -7,6 +7,7 @@
  */
 
 import { unref } from 'vue'
+import type { ButtonProps } from 'naive-ui'
 import type { ActionBarConfig, ActionItem, ActionState } from './types'
 
 /** 未命中语义预设时使用的中性图标，保证操作按钮默认都有清晰入口。 */
@@ -27,6 +28,16 @@ export const ACTION_BAR_DEFAULT_CONFIG: Readonly<Required<ActionBarConfig>> = {
   inline: true,
   overflowAt: 0,
 }
+
+/** 小号工具栏保留独立比例，避免修改表单或页面上的原生 small 控件。 */
+export const SMALL_ACTION_ICON_SIZE = 13
+export const SMALL_ACTION_BUTTON_THEME = Object.freeze({
+  heightSmall: '24px',
+  fontSizeSmall: '12px',
+  paddingSmall: '0 6px',
+  iconSizeSmall: '13px',
+  iconMarginSmall: '4px',
+} satisfies NonNullable<ButtonProps['themeOverrides']>)
 
 export const ACTION_PRESETS: Readonly<
   Record<string, Pick<ActionItem, 'label' | 'icon' | 'type'>>

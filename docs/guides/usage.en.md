@@ -372,6 +372,8 @@ const config = defineTableConfig({
 })
 ```
 
+Use `config.size: 'small'` for page toolbars with `24px` buttons, `12px` text, and an `8px` compact group gap. Explicit `config.gap` and per-button `themeOverrides` take precedence.
+
 For fixed-height tables, use `flex-height` with `wrapper-class`. The root wrapper allocates height between toolbars, the table and pagination. Give the wrapper or its parent a definite height; the component does not guess the page height. `wrapper-class` accepts Vue string, array and object class bindings, so scoped consumer styles can target the root directly. Existing `class`, `style` and native table attributes continue to reach the internal `NDataTable`.
 
 ```vue
