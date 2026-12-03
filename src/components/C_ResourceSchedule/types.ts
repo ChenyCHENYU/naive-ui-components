@@ -2,6 +2,8 @@ import type { ComponentLocale } from '../../core/contracts'
 import type { ComponentDensity } from '../../core/density'
 
 export type ResourceScheduleKey = string | number
+export type ResourceScheduleBookingTone =
+  'neutral' | 'info' | 'success' | 'warning' | 'error'
 /** Millisecond timestamps. Start is inclusive and end is exclusive. */
 export type ResourceScheduleRange = readonly [start: number, end: number]
 
@@ -42,6 +44,15 @@ export interface ResourceScheduleProps<
   timeZone?: string
   /** Including the two range boundaries. Defaults to 7, bounded between 2 and 24. */
   tickCount?: number
+  /** Explicit timestamps override evenly spaced ticks when any fall within range. */
+  axisTicks?: readonly number[]
+  formatTick?: (time: number) => string
+  bookingTone?: (booking: B) => ResourceScheduleBookingTone | undefined
+  /** Replaces the default accessible booking label. Conflict information is appended. */
+  bookingLabel?: (booking: B) => string
+  /** Opts a booking into activation with double click or Enter. */
+  activatable?: (booking: B) => boolean
+  hideDetails?: boolean
   navigation?: boolean
   density?: ComponentDensity
   locale?: ComponentLocale

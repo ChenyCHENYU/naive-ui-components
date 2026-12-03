@@ -137,6 +137,10 @@ const details = useDataResource({
 
 ## 多页签共享查询
 
+主从表可在 `C_Table` 传 `active-row-key`，并监听 `row-activate`。事件提供行对象和稳定行键，由页面决定是否切换当前记录。传 `null` 可以在尚未选中记录时接受激活。批量勾选仍各自使用选择列，行里的链接、输入框和操作按钮保留自己的交互。
+
+`C_Tabs` 自带方向键、Home、End 和联动焦点。内容在另一个容器时，用 `tabs-only`，并给对应项配置 `tabId` 和 `panelId`。内容区通过相同的 `panelId` 和 `aria-labelledby` 关联页签，仍可独立安排滚动和挂载时机。
+
 `useTabbedQuery` 在 `/workflows` 提供。适合一组共用筛选条件、分别分页的页签。页面传活动页签、初始条件和一个请求函数，即可把同一份状态接到搜索与当前表格。
 
 ```ts

@@ -171,6 +171,8 @@ const source = createLocalDataPickerSource({
 })
 ```
 
+需要页内结构化筛选时，配置 `filter(row, filters)`。`filters` 的类型从回调声明推导，首屏未提供条件时为 `undefined`。结构化条件与内置关键词匹配共同执行，再计算总数和分页。自定义规则也可通过 `searchText: false` 配合 `filter(row, filters, { search })` 接管关键词。值回显和粘贴编码仍在传入的完整候选范围内查找。
+
 ```vue
 <C_DataPicker
   v-model="customerId"

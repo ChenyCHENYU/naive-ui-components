@@ -22,6 +22,7 @@
   >
     <!-- 首面板 -->
     <div
+      ref="firstPanelRef"
       class="split-panel split-panel--first"
       :id="firstPanelId"
       :style="firstPanelStyle"
@@ -55,6 +56,7 @@
       @keydown="handleKeyDown"
     >
       <div
+        ref="controlsRef"
         class="split-gutter__controls"
         :class="{
           'split-gutter__controls--with-collapse':
@@ -74,7 +76,7 @@
           :title="
             isFirstCollapsed ? t('split.expandFirst') : t('split.collapseFirst')
           "
-          @click.stop="toggle('first')"
+          @click.stop="toggleFromButton($event, 'first')"
           @pointerdown.stop
           @dblclick.stop
         >
@@ -118,7 +120,7 @@
               ? t('split.expandSecond')
               : t('split.collapseSecond')
           "
-          @click.stop="toggle('second')"
+          @click.stop="toggleFromButton($event, 'second')"
           @pointerdown.stop
           @dblclick.stop
         >
@@ -136,6 +138,7 @@
 
     <!-- 第二面板 -->
     <div
+      ref="secondPanelRef"
       class="split-panel split-panel--second"
       :id="secondPanelId"
       :style="secondPanelStyle"
@@ -156,13 +159,15 @@
 <script setup lang="ts">
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { useComponentLocale } from '../../component-config'
-  import { ref, computed, toRef, useId } from 'vue'
+  import { ref, computed, nextTick, toRef, useId, watch } from 'vue'
+  import { useSplitMotion } from './composables/useSplitMotion'
   import { useSplitResize } from './composables/useSplitResize'
   import type {
     SplitPaneProps,
     SplitPaneEmits,
     SplitPaneExpose,
     PanelInfo,
+    CollapseTarget,
   } from './types'
 
   defineOptions({ name: 'C_SplitPane' })
@@ -193,12 +198,18 @@
   const secondPanelId = `split-${panelId}-second`
 
   const containerRef = ref<HTMLElement | null>(null)
+  const controlsRef = ref<HTMLElement | null>(null)
+  const firstPanelRef = ref<HTMLElement | null>(null)
+  const secondPanelRef = ref<HTMLElement | null>(null)
+  const { animatePanes, interruptMotion, revealControls, stopMotion } =
+    useSplitMotion(firstPanelRef, secondPanelRef, controlsRef)
 
   const {
     panelSize,
     bounds,
     gutterSize,
     isDragging,
+    collapsedTarget,
     isFirstCollapsed,
     isSecondCollapsed,
     handlePointerDown,
@@ -223,6 +234,7 @@
     disabled: toRef(props, 'disabled'),
     collapsible: toRef(props, 'collapsible'),
     step: toRef(props, 'step'),
+    interruptMotion,
     onUpdateSize: size => emit('update:size', size),
     onResize: (first, second) => emit('resize', first, second),
     onCollapse: target => emit('collapse', target),
@@ -230,6 +242,24 @@
     onDragStart: size => emit('drag-start', size),
     onDragEnd: size => emit('drag-end', size),
   })
+
+  function toggleFromButton(event: MouseEvent, target: CollapseTarget) {
+    const button = event.currentTarget as HTMLButtonElement
+    button.focus({ preventScroll: true })
+    toggle(target)
+  }
+
+  // 只过渡折叠状态。拖动直接更新尺寸，松手后再检查控件是否需要露出。
+  watch(
+    [panelSize, collapsedTarget, isDragging],
+    ([size, target, dragging], [previous, before, wasDragging]) => {
+      if (dragging) return
+      if (!wasDragging && target !== before && animatePanes(previous, size))
+        return
+      stopMotion()
+      void nextTick(revealControls)
+    }
+  )
 
   /* ─── 计算样式 ──────────────────────────────── */
   // Flex divides the remaining space after the non-shrinking gutter. A collapsed

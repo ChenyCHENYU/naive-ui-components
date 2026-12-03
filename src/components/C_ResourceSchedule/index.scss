@@ -1,12 +1,13 @@
 $border: var(--c-schedule-border, var(--c-border, var(--c-theme-border)));
 $panel: var(--c-schedule-panel, var(--c-bg-body, var(--c-theme-bg-body)));
 $booking: var(
-  --c-schedule-booking,
-  var(--c-primary, var(--c-theme-primary-suppl))
+  --c-schedule-booking-accent,
+  var(--c-schedule-booking, var(--c-primary, var(--c-theme-primary-suppl)))
 );
 $conflict: var(--c-schedule-conflict, var(--c-error, var(--c-theme-error)));
 
 .c-resource-schedule {
+  --c-schedule-line: #{$border};
   display: grid;
   gap: 12px;
   min-inline-size: 0;
@@ -30,6 +31,7 @@ $conflict: var(--c-schedule-conflict, var(--c-error, var(--c-theme-error)));
 
   &__viewport {
     overflow: auto;
+    max-block-size: var(--c-schedule-viewport-max, none);
     border: 1px solid $border;
     border-radius: var(
       --c-schedule-radius,
@@ -38,9 +40,10 @@ $conflict: var(--c-schedule-conflict, var(--c-error, var(--c-theme-error)));
   }
 
   &__row {
+    $label-width: var(--c-schedule-label-width, 10rem);
     display: grid;
-    grid-template-columns: 10rem minmax(var(--c-schedule-axis-min), 1fr);
-    min-inline-size: calc(10rem + var(--c-schedule-axis-min));
+    grid-template-columns: $label-width minmax(var(--c-schedule-axis-min), 1fr);
+    min-inline-size: calc($label-width + var(--c-schedule-axis-min));
     border-block-end: 1px solid $border;
 
     &:last-child {
@@ -56,6 +59,13 @@ $conflict: var(--c-schedule-conflict, var(--c-error, var(--c-theme-error)));
     overflow-wrap: anywhere;
     background: $panel;
     border-inline-end: 1px solid $border;
+  }
+
+  &__axis {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: $panel;
   }
 
   &__time,
@@ -74,19 +84,23 @@ $conflict: var(--c-schedule-conflict, var(--c-error, var(--c-theme-error)));
       transform: translateX(-50%);
       white-space: nowrap;
 
-      &:first-child {
+      &.is-start {
         transform: translateX(0);
       }
 
-      &:last-child {
+      &.is-end {
         transform: translateX(-100%);
       }
     }
   }
 
   &__track {
-    background: linear-gradient(90deg, $border 1px, transparent 1px) 0 0 /
-      var(--c-schedule-interval) 100%;
+    background-image: var(
+      --c-schedule-grid,
+      linear-gradient(90deg, $border 1px, transparent 1px)
+    );
+    background-size: var(--c-schedule-grid-size, var(--c-schedule-interval))
+      100%;
   }
 
   &__working-window,
@@ -120,6 +134,26 @@ $conflict: var(--c-schedule-conflict, var(--c-error, var(--c-theme-error)));
     text-overflow: ellipsis;
     white-space: nowrap;
     cursor: pointer;
+
+    &[data-tone='neutral'] {
+      --c-schedule-booking-accent: var(--c-text-3, var(--c-theme-text-3));
+    }
+
+    &[data-tone='info'] {
+      --c-schedule-booking-accent: var(--c-info, var(--c-theme-info));
+    }
+
+    &[data-tone='success'] {
+      --c-schedule-booking-accent: var(--c-success, var(--c-theme-success));
+    }
+
+    &[data-tone='warning'] {
+      --c-schedule-booking-accent: var(--c-warning, var(--c-theme-warning));
+    }
+
+    &[data-tone='error'] {
+      --c-schedule-booking-accent: var(--c-error, var(--c-theme-error));
+    }
 
     &.is-conflict {
       border-color: $conflict;

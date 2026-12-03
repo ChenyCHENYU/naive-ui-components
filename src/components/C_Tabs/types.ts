@@ -17,6 +17,9 @@ export interface TabsItem {
   badgeType?: TabsBadgeType
   disabled?: boolean
   closable?: boolean
+  /** 自定义标签与内容 ID，也可关联 tabsOnly 模式下的外部内容。 */
+  tabId?: string
+  panelId?: string
   /** 数据驱动的标签渲染；常规场景只传 label/icon/badge。 */
   renderTab?: (item: TabsItem) => VNodeChild
   /** 数据驱动的内容渲染；复杂页面也可以改用 pane 或 pane-{key} 插槽。 */
@@ -26,6 +29,7 @@ export interface TabsItem {
 export interface CTabsProps {
   modelValue?: TabsValue | null
   defaultValue?: TabsValue | null
+  ariaLabel?: string
   items?: readonly TabsItem[]
   type?: TabsType
   size?: TabsSize

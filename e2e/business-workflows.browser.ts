@@ -1,4 +1,34 @@
+import type { Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures'
+
+async function openScrollingProductionSplit(page: Page) {
+  await page.setViewportSize({ width: 1988, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/business-scenarios.html')
+  const layout = page.getByTestId('production-layout')
+  const separator = layout.getByRole('separator', {
+    name: '调整订单池与分配区高度',
+  })
+  await layout.evaluate(element => {
+    const split = element.querySelector<HTMLElement>(':scope > .c-split-pane')
+    if (!split) throw new Error('Missing production split')
+    Object.assign(element.style, {
+      height: '245px',
+      overflow: 'auto',
+      overflowAnchor: 'none',
+    })
+    split.style.height = '520px'
+  })
+  return { layout, separator }
+}
+
+const hitPoint = (target: Locator) =>
+  target.evaluate(element => {
+    const { x, y, width, height } = element.getBoundingClientRect()
+    const point = { x: x + width / 2, y: y + height / 2 }
+    const hit = element.ownerDocument.elementFromPoint(point.x, point.y)
+    return element.contains(hit) ? point : null
+  })
 
 test('master/detail switches cancel old work and clearing removes both children', async ({
   page,
@@ -150,6 +180,175 @@ test('the split grip leaves adjacent actions clickable and both arrow controls u
   await expect(second).toHaveAttribute('aria-expanded', 'false')
   await second.click()
   await expect(separator).toHaveAttribute('aria-valuenow', '40')
+})
+
+test('collapse keeps both restore arrows reachable in a scrolling split layout with reduced motion', async ({
+  page,
+}) => {
+  const { layout, separator } = await openScrollingProductionSplit(page)
+  const firstPanel = layout.locator(
+    ':scope > .c-split-pane > .split-panel--first'
+  )
+  const restorePoint = (name: string) =>
+    hitPoint(separator.getByRole('button', { name }))
+
+  await separator.press('ArrowDown')
+  await expect(separator).toHaveAttribute('aria-valuenow', '42')
+  await separator.getByRole('button', { name: '折叠第二面板' }).click()
+  await expect(separator).toHaveAttribute('aria-valuenow', '100')
+  expect(
+    await firstPanel.evaluate(element => ({
+      flexGrow: getComputedStyle(element).flexGrow,
+      animations: element.getAnimations().length,
+    }))
+  ).toEqual({ flexGrow: '100', animations: 0 })
+  // Use hit testing and a raw mouse click so Playwright cannot reveal the arrow.
+  await expect.poll(() => restorePoint('展开第二面板')).not.toBeNull()
+  const point = (await restorePoint('展开第二面板'))!
+  await page.mouse.click(point.x, point.y)
+  await expect(separator).toHaveAttribute('aria-valuenow', '42')
+
+  await separator.focus()
+  await layout.evaluate(element => (element.scrollTop = 120))
+  await page.keyboard.press('Enter')
+  await expect(separator).toHaveAttribute('aria-valuenow', '0')
+  await expect.poll(() => restorePoint('展开首面板')).not.toBeNull()
+  await expect(separator).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(separator).toHaveAttribute('aria-valuenow', '42')
+})
+
+test('the split grip continues a drag from the current collapse animation position', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/business-scenarios.html')
+  const layout = page.getByTestId('production-layout')
+  const separator = layout.getByRole('separator', {
+    name: '调整订单池与分配区高度',
+  })
+  const panels = layout.locator(':scope > .c-split-pane > .split-panel')
+  const grip = separator.locator('.split-gutter__visual')
+
+  // Pause the real animations before taking measurements or sending pointer input.
+  await separator.evaluate(element => {
+    const observer = new MutationObserver(() => {
+      observer.disconnect()
+      const panels = [
+        element.previousElementSibling,
+        element.nextElementSibling,
+      ]
+      for (const panel of panels) {
+        for (const animation of panel?.getAnimations() ?? []) {
+          animation.pause()
+          animation.currentTime =
+            Number(animation.effect?.getTiming().duration) / 4
+        }
+      }
+    })
+    observer.observe(element, {
+      attributes: true,
+      attributeFilter: ['aria-valuenow'],
+    })
+  })
+
+  await separator.focus()
+  await separator.getByRole('button', { name: '折叠第二面板' }).press('Enter')
+  await expect(separator).toHaveAttribute('aria-valuenow', '100')
+
+  const [first, second] = await panels.evaluateAll(elements =>
+    elements.map(element => ({
+      height: element.getBoundingClientRect().height,
+      animations: element.getAnimations().length,
+    }))
+  )
+  expect(first.animations).toBe(1)
+  expect(second.animations).toBe(1)
+  const height = first.height + second.height
+  const visibleSize = (first.height / height) * 100
+  expect(visibleSize).toBeGreaterThan(55)
+  expect(visibleSize).toBeLessThan(99)
+
+  const point = await hitPoint(grip)
+  expect(point).not.toBeNull()
+  const targetSize = 45
+  const delta = Math.round(((targetSize - visibleSize) * height) / 100)
+  await page.mouse.move(point!.x, point!.y)
+  await page.mouse.down()
+  await page.mouse.move(point!.x, point!.y + delta, { steps: 4 })
+  await page.mouse.up()
+
+  await expect
+    .poll(() => separator.getAttribute('aria-valuenow').then(Number))
+    .toBeCloseTo(targetSize, 0)
+  expect(
+    await panels.evaluateAll(elements =>
+      elements.map(element => element.getAnimations().length)
+    )
+  ).toEqual([0, 0])
+})
+
+test('dragging a split beyond the scroll edge leaves the grip immediately draggable back', async ({
+  page,
+}) => {
+  const { layout, separator } = await openScrollingProductionSplit(page)
+  const grip = separator.locator('.split-gutter__visual')
+  const bottom = await layout.evaluate(
+    element => element.getBoundingClientRect().bottom
+  )
+  await expect(separator).toHaveAttribute('aria-valuenow', '40')
+  await expect.poll(() => hitPoint(grip)).not.toBeNull()
+  const start = (await hitPoint(grip))!
+  const scrollTop = () => layout.evaluate(element => element.scrollTop)
+  const initialScroll = await scrollTop()
+
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x, bottom + 110, { steps: 10 })
+  await expect(separator).toHaveAttribute('aria-valuenow', '60')
+  expect(await scrollTop()).toBe(initialScroll)
+  await page.mouse.up()
+
+  // A locator drag would scroll the clipped grip into view and hide the bug.
+  await expect.poll(() => hitPoint(grip)).not.toBeNull()
+  expect(await scrollTop()).toBeGreaterThan(initialScroll)
+  const end = (await hitPoint(grip))!
+  await page.mouse.move(end.x, end.y)
+  await page.mouse.down()
+  await page.mouse.move(end.x, end.y - 105, { steps: 8 })
+  await page.mouse.up()
+
+  const splitSize = () => separator.getAttribute('aria-valuenow').then(Number)
+  await expect.poll(splitSize).toBeLessThan(48)
+  await expect.poll(splitSize).toBeGreaterThanOrEqual(25)
+  await expect.poll(() => hitPoint(grip)).not.toBeNull()
+})
+
+test('the split restores the grip with a gradual scroll when motion is enabled', async ({
+  page,
+}) => {
+  const { layout, separator } = await openScrollingProductionSplit(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const grip = separator.locator('.split-gutter__visual')
+  await layout.evaluate(element => {
+    let scrollFrames = 0
+    element.addEventListener('scroll', () => {
+      element.setAttribute('data-scroll-frames', String(++scrollFrames))
+    })
+  })
+
+  const start = (await hitPoint(grip))!
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x, start.y + 150, { steps: 8 })
+  await page.mouse.up()
+  await expect(separator).toHaveAttribute('aria-valuenow', '60')
+
+  await expect
+    .poll(() => layout.getAttribute('data-scroll-frames').then(Number))
+    .toBeGreaterThan(1)
+  await expect(grip).toBeInViewport({ ratio: 1 })
+  await expect.poll(() => hitPoint(grip)).not.toBeNull()
 })
 
 test('material navigation cancels drafts, returns focus, and commits only the confirmed identity', async ({

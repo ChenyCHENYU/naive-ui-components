@@ -52,10 +52,14 @@
           >
             <span
               v-for="tick in ticks"
-              :key="tick.offset"
+              :key="tick.time"
+              :class="{
+                'is-start': tick.offset === 0,
+                'is-end': tick.offset === 100,
+              }"
               :style="{ left: percentage(tick.offset) }"
             >
-              {{ formatTime(tick.time) }}
+              {{ formatTick ? formatTick(tick.time) : formatTime(tick.time) }}
             </span>
           </div>
         </div>
@@ -88,15 +92,18 @@
               :key="item.booking.key"
               class="c-resource-schedule__booking"
               :class="{ 'is-conflict': item.conflict }"
+              :data-tone="bookingTone?.(item.booking)"
               type="button"
               :style="{
                 ...position(item),
                 top: `calc(var(--c-schedule-track-height) * ${item.track} + 4px)`,
               }"
               :aria-pressed="selectedKey === item.booking.key"
-              :aria-label="bookingLabel(item.booking, item.conflict)"
-              :title="bookingLabel(item.booking, item.conflict)"
+              :aria-label="labelBooking(item.booking, item.conflict)"
+              :title="labelBooking(item.booking, item.conflict)"
               @click="select(item.booking)"
+              @dblclick="activate($event, item.booking)"
+              @keydown.enter="activate($event, item.booking)"
             >
               <span
                 v-if="item.conflict"
@@ -117,7 +124,7 @@
         </div>
       </div>
       <div
-        v-if="selected"
+        v-if="selected && !hideDetails"
         class="c-resource-schedule__detail"
       >
         <slot
@@ -176,6 +183,7 @@
     'update:range': [range: ResourceScheduleRange]
     'update:modelValue': [key: B['key']]
     select: [booking: B]
+    activate: [booking: B]
   }>()
   defineSlots<{
     booking?: (props: ResourceScheduleBookingSlot<R, B>) => unknown
@@ -222,7 +230,9 @@
   const lanes = computed(() =>
     buildScheduleLanes(props.resources, props.bookings, props.range)
   )
-  const ticks = computed(() => getScheduleTicks(props.range, props.tickCount))
+  const ticks = computed(() =>
+    getScheduleTicks(props.range, props.tickCount, props.axisTicks)
+  )
   const selected = computed(() => {
     for (const lane of lanes.value) {
       const item = lane.bookings.find(
@@ -237,6 +247,13 @@
     emit('update:modelValue', booking.key)
     emit('select', booking)
   }
+  const activate = (event: MouseEvent | KeyboardEvent, booking: B) => {
+    if (!props.activatable?.(booking)) return
+    event.preventDefault()
+    if ('repeat' in event && event.repeat) return
+    if (selectedKey.value !== booking.key) select(booking)
+    emit('activate', booking)
+  }
   const nextRange = (direction: -1 | 1): ResourceScheduleRange => {
     const [start, end] = props.range
     const shift = (end - start) * direction
@@ -247,8 +264,10 @@
     const range = nextRange(direction)
     if (isScheduleRange(range)) emit('update:range', range)
   }
-  const bookingLabel = (booking: B, conflict: boolean) => {
-    const label = `${booking.label}, ${formatRange(booking.start, booking.end)}`
+  const labelBooking = (booking: B, conflict: boolean) => {
+    const label =
+      props.bookingLabel?.(booking) ??
+      `${booking.label}, ${formatRange(booking.start, booking.end)}`
     return conflict ? `${label}, ${t('conflict')}` : label
   }
   const percentage = (value: number) => `${value}%`
@@ -256,12 +275,28 @@
     left: percentage(offset),
     width: percentage(width),
   })
+  const axisGrid = computed(() => {
+    if (!props.axisTicks?.length) return undefined
+    const lines = ticks.value.flatMap(({ offset }) => {
+      if (offset <= 0 || offset >= 100) return []
+      const start = percentage(offset)
+      const end = `calc(${start} + 1px)`
+      return [
+        `transparent ${start}`,
+        `var(--c-schedule-line) ${start} ${end}`,
+        `transparent ${end}`,
+      ]
+    })
+    return lines.length ? `linear-gradient(90deg, ${lines.join(', ')})` : 'none'
+  })
   const themeStyle = computed(() => ({
     ...theme.value,
     '--c-schedule-interval': percentage(
       100 / Math.max(1, ticks.value.length - 1)
     ),
-    '--c-schedule-axis-min': `${Math.max(24, (ticks.value.length - 1) * 7)}rem`,
+    '--c-schedule-axis-min': `max(24rem, calc(${Math.max(0, ticks.value.length - 1)} * var(--c-schedule-tick-width, 7rem)))`,
+    '--c-schedule-grid': axisGrid.value,
+    '--c-schedule-grid-size': axisGrid.value ? '100%' : undefined,
     '--c-schedule-track-height': {
       small: '30px',
       medium: '36px',

@@ -14,7 +14,8 @@ const budgets = {
   // 0.36 补齐并隔离流程 SDK 必需的定位样式，增加约 5.3 KiB。
   // 0.37 公共变量优先/私有主题兜底的显式 CSS 增加约 26 KiB。
   // 0.42 的拖拽焦点与读屏样式使全量样式达到 728.3 KiB。
-  'style.css': { min: 430 * 1024, max: 729 * 1024 },
+  // 活动行和排班区间状态使全量样式达到 730.3 KiB。
+  'style.css': { min: 430 * 1024, max: 731 * 1024 },
   'C_Form.base.css': { min: 20 * 1024, max: 45 * 1024 },
   'C_Form.css': { min: 80 * 1024, max: 120 * 1024 },
   // 0.40 的 inline 模式字面量产生两条 scoped 工具类，闭包实增 84 B；保留 1 KiB 有界余量。
@@ -96,8 +97,10 @@ const totalSize = files.reduce(
 // 操作防连点及双格式声明实测超出原总量约 1 KiB，补 2 KiB。
 // 上传、选项索引及任务生命周期修复的双格式产物超出上限 4,973 B，补 5 KiB。
 // 0.42 的键盘调序与排班索引超出上一预算 5,216 B，补 6 KiB。
+// 分栏手柄的滚动与过渡修复为双格式物理产物补 3 KiB。
+// 活动行、键盘页签、候选筛选和区间排班增加约 14.7 KiB，补 15 KiB。
 // 各组件的 CSS 闭包和 gzip 入口继续使用独立限额。
-const totalLimit = 5 * 1024 * 1024 + 253 * 1024
+const totalLimit = 5 * 1024 * 1024 + 271 * 1024
 if (totalSize - sheetJsSize > totalLimit) {
   failures.push(
     `dist excluding reviewed SheetJS: ${totalSize - sheetJsSize} bytes > ${totalLimit} bytes`

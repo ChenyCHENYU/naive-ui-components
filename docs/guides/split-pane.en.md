@@ -86,6 +86,8 @@ A fine divider line carries a centered capsule grip (80px long, 16px thick by de
 
 The capsule itself accepts dragging without increasing the layout space reserved by `gutterSize`. Touch input gets a 24px grip thickness and permanently visible 28px buttons. Collapsed controls dock inside the container to avoid clipping. Inline SVG arrows require no remote icon request, and reduced-motion preferences disable transitions.
 
+Collapsing, switching panes and restoring use a short transition. You can reverse it or take over by dragging before it finishes. Inside a scrolling container, the grip moves back into view with the smallest necessary scroll after the interaction. With reduced motion enabled, resizing and scrolling take effect immediately.
+
 The [W3C APG Window Splitter pattern](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/) informs keyboard behavior and separator semantics. Use Left/Right for left/right layouts and Up/Down for top/bottom layouts. Home/End move to the current boundaries. Enter or double-click collapses the first pane or restores either collapsed pane. A single click focuses the separator. A pointer drag starts after 3px of movement.
 
 For workspaces that keep both panels visible, use `collapsible="false"`. The `gutterSize` sets the separator's layout width or height. Reserve space for drag travel in addition to the panel minimums and the gutter.

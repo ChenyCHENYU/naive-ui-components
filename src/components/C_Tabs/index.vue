@@ -7,6 +7,7 @@
 -->
 <template>
   <NTabs
+    ref="tabsRef"
     :value="nativeActiveValue"
     @update:value="handleValueUpdate"
     class="c-tabs"
@@ -31,6 +32,10 @@
       :display-directive="displayDirective"
       :class="paneClass"
       :style="paneStyle"
+      :tab-props="getTabProps(item)"
+      :id="tabsOnly ? undefined : panelId(item)"
+      :role="tabsOnly ? undefined : 'tabpanel'"
+      :aria-labelledby="tabsOnly ? undefined : tabId(item)"
     >
       <template #tab>
         <slot
@@ -92,7 +97,11 @@
     computed,
     defineComponent,
     ref,
+    nextTick,
+    useId,
     watch,
+    watchPostEffect,
+    type ComponentPublicInstance,
     onBeforeUnmount,
     type PropType,
     type VNodeChild,
@@ -121,6 +130,30 @@
     beforeChange: undefined,
   })
   const emit = defineEmits<CTabsEmits>()
+  const tabsRef = ref<ComponentPublicInstance | null>(null)
+  const instanceId = useId()
+  const enabledItems = computed(() =>
+    props.items.filter(item => !item.disabled)
+  )
+  const vertical = computed(
+    () =>
+      props.type !== 'segment' &&
+      (props.placement === 'left' || props.placement === 'right')
+  )
+
+  function syncTablist() {
+    // NTabs 的第一层导航容器持有标签，内容区与它是同级节点。
+    const nav: Element | undefined = tabsRef.value?.$el?.firstElementChild
+    if (!nav) return
+    nav.setAttribute('role', 'tablist')
+    nav.setAttribute(
+      'aria-orientation',
+      vertical.value ? 'vertical' : 'horizontal'
+    )
+    if (props.ariaLabel) nav.setAttribute('aria-label', props.ariaLabel)
+    else nav.removeAttribute('aria-label')
+  }
+  watchPostEffect(syncTablist)
 
   const tabIconSize = computed(
     () => ({ small: 14, medium: 16, large: 18 })[props.size]
@@ -151,7 +184,7 @@
   const fallbackValue = (): TabsValue | null =>
     isEnabled(props.defaultValue)
       ? props.defaultValue
-      : (props.items.find(item => !item.disabled)?.key ?? null)
+      : (enabledItems.value[0]?.key ?? null)
 
   const internalValue = ref<TabsValue | null>(fallbackValue())
   let leaveVersion = 0
@@ -188,7 +221,7 @@
 
   const handleBeforeLeave = async (
     target: TabsValue,
-    current: TabsValue
+    current: TabsValue | null
   ): Promise<boolean> => {
     const version = ++leaveVersion
     if (!isEnabled(target)) return false
@@ -210,6 +243,82 @@
   }
 
   const getPaneSlotName = (item: TabsItem): string => `pane-${String(item.key)}`
+  const itemId = (item: TabsItem) =>
+    `${instanceId}-${typeof item.key}-${encodeURIComponent(String(item.key))}`
+  const tabId = (item: TabsItem) => item.tabId ?? `c-tab-${itemId(item)}`
+  const panelId = (item: TabsItem) =>
+    item.panelId ?? `c-tab-panel-${itemId(item)}`
+
+  function adjacentTab(key: string, item: TabsItem, tab: HTMLElement) {
+    const items = enabledItems.value
+    if (!items.length) return
+    const previous = vertical.value ? 'ArrowUp' : 'ArrowLeft'
+    const next = vertical.value ? 'ArrowDown' : 'ArrowRight'
+    if (key !== previous && key !== next) return
+
+    const index = items.findIndex(entry => entry.key === item.key)
+    const rtl =
+      !vertical.value &&
+      tab.ownerDocument.defaultView?.getComputedStyle(tab).direction === 'rtl'
+    const step = (key === previous ? -1 : 1) * (rtl ? -1 : 1)
+    return items[(index + step + items.length) % items.length]
+  }
+
+  function keyTarget(key: string, item: TabsItem, tab: HTMLElement) {
+    switch (key) {
+      case 'Enter':
+      case ' ':
+        return item
+      case 'Home':
+        return enabledItems.value[0]
+      case 'End':
+        return enabledItems.value[enabledItems.value.length - 1]
+      default:
+        return adjacentTab(key, item, tab)
+    }
+  }
+
+  function focusAcceptedTab(origin: HTMLElement, item: TabsItem) {
+    const document = origin.ownerDocument
+    if (activeValue.value !== item.key || document.activeElement !== origin)
+      return
+    document.getElementById(tabId(item))?.focus({ preventScroll: true })
+  }
+
+  async function handleTabKeydown(event: KeyboardEvent, item: TabsItem) {
+    if (
+      item.disabled ||
+      event.target !== event.currentTarget ||
+      event.defaultPrevented
+    )
+      return
+    const tab = event.currentTarget as HTMLElement
+    const target = keyTarget(event.key, item, tab)
+    if (!target) return
+    event.preventDefault()
+    const current = activeValue.value
+    if (
+      target.key === current ||
+      !(await handleBeforeLeave(target.key, current))
+    )
+      return
+    activeValue.value = target.key
+    await nextTick()
+    focusAcceptedTab(tab, target)
+  }
+
+  function getTabProps(item: TabsItem) {
+    const focusedKey = activeValue.value ?? enabledItems.value[0]?.key
+    return {
+      id: tabId(item),
+      role: 'tab',
+      'aria-selected': activeValue.value === item.key,
+      'aria-disabled': item.disabled || undefined,
+      'aria-controls': props.tabsOnly ? item.panelId : panelId(item),
+      tabindex: !item.disabled && item.key === focusedKey ? 0 : -1,
+      onKeydown: (event: KeyboardEvent) => handleTabKeydown(event, item),
+    }
+  }
 
   watch(
     [

@@ -11,6 +11,38 @@ const tabItems = [
 ]
 
 describe('tabs select a valid enabled fallback', () => {
+  test('keyboard selects and focuses enabled tabs, with accessible links to their panels', async () => {
+    const wrapper = mount(C_Tabs, {
+      attachTo: document.body,
+      props: {
+        ariaLabel: 'Details',
+        items: [
+          tabItems[0],
+          { key: 'skip', label: 'Skip', disabled: true },
+          tabItems[1],
+        ],
+      },
+    })
+    await flushPromises()
+    const list = wrapper.get('[role="tablist"]')
+    const [first, disabled, last] = list.findAll('[role="tab"]')
+    expect(list.attributes('aria-label')).toBe('Details')
+    expect(disabled!.attributes('tabindex')).toBe('-1')
+    const firstTab = first!.element as HTMLElement
+    firstTab.focus()
+    await first!.trigger('keydown', { key: 'ArrowRight' })
+    await flushPromises()
+    expect(document.activeElement).toBe(last!.element)
+    expect(last!.attributes('aria-selected')).toBe('true')
+    expect(
+      wrapper.get(`#${last!.attributes('aria-controls')}`).attributes('role')
+    ).toBe('tabpanel')
+    await last!.trigger('keydown', { key: 'Home' })
+    await flushPromises()
+    expect(document.activeElement).toBe(firstTab)
+    wrapper.unmount()
+  })
+
   test('invalid defaults and removed defaults fall back to an existing enabled item', async () => {
     const wrapper = mount(C_Tabs, {
       props: { defaultValue: 'missing', items: tabItems },

@@ -32,6 +32,7 @@ interface UseSplitResizeOptions {
   disabled: Ref<boolean>
   collapsible: Ref<boolean>
   step: MaybeRefOrGetter<number>
+  interruptMotion?: () => number | undefined
   onUpdateSize?: (size: number) => void
   onResize?: (firstSize: number, secondSize: number) => void
   onCollapse?: (target: CollapseTarget) => void
@@ -207,6 +208,7 @@ export function useSplitResize(options: UseSplitResizeOptions) {
     priorPressDragged = currentPressDragged
     currentPressDragged = false
     const startSize = panelSize.value
+    let dragOrigin = startSize
     let previousRequestedSize: number | undefined
     stopGesture = startSplitPointer(event, {
       direction: direction.value,
@@ -218,9 +220,12 @@ export function useSplitResize(options: UseSplitResizeOptions) {
       onDelta: delta => {
         const length = availableLength.value
         if (!length) return
+        // 首帧从正在显示的位置接手，避免跳到折叠动画的终点。
+        if (previousRequestedSize === undefined)
+          dragOrigin = options.interruptMotion?.() ?? startSize
         const { min, max } = bounds.value
         const next = clampSplitSize(
-          startSize + (delta / length) * 100,
+          dragOrigin + (delta / length) * 100,
           min,
           max
         )

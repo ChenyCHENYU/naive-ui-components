@@ -23,6 +23,44 @@ const deferredBatch = () => {
 }
 
 describe('C_Table combined feature contracts', () => {
+  test('controlled active rows activate by mouse and keyboard while cell controls keep their own actions', async () => {
+    const onRowClick = vi.fn()
+    const onCellClick = vi.fn()
+    const rows = [{ id: 1 }, { id: 2 }]
+    const wrapper = mount(C_Table<{ id: number }>, {
+      attrs: { rowProps: () => ({ onClick: onRowClick }) },
+      props: {
+        data: rows,
+        activeRowKey: null,
+        columns: [
+          {
+            key: 'id',
+            title: 'ID',
+            render: row => h('button', { onClick: onCellClick }, row.id),
+          },
+        ],
+        config: { pagination: false, toolbar: { show: false } },
+      },
+    })
+    const [first, second] = wrapper.findAll('tr[data-c-table-activatable]')
+    expect(first!.attributes('aria-selected')).toBe('false')
+    await first!.get('button').trigger('click')
+    expect(onCellClick).toHaveBeenCalledOnce()
+    expect(wrapper.emitted('row-activate')).toBeUndefined()
+    await first!.trigger('click')
+    await second!.trigger('keydown', { key: ' ' })
+    expect(wrapper.emitted('row-activate')).toEqual([
+      [rows[0], 1],
+      [rows[1], 2],
+    ])
+    expect(wrapper.emitted('selection-change')).toBeUndefined()
+    expect(onRowClick).toHaveBeenCalledTimes(2)
+    await wrapper.setProps({ activeRowKey: 2 })
+    expect(second!.attributes('aria-selected')).toBe('true')
+    expect(first!.attributes('aria-selected')).toBe('false')
+    wrapper.unmount()
+  })
+
   test('inline actions use offline presets and lock only the matching row without firing row clicks', async () => {
     let finish!: () => void
     const work = new Promise<void>(resolve => {

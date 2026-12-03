@@ -169,15 +169,26 @@ export function buildScheduleLanes<
   return lanes
 }
 
-/** Space labels evenly across the controlled viewport. */
-export function getScheduleTicks(range: ResourceScheduleRange, requested = 7) {
+/** Position explicit clock ticks, falling back to evenly spaced ticks. */
+export function getScheduleTicks(
+  range: ResourceScheduleRange,
+  requested = 7,
+  explicit?: readonly number[]
+) {
   if (!isScheduleRange(range)) return []
+  const [start, end] = range
+  const span = end - start
+  const times = explicit?.filter(time => time >= start && time <= end)
+  if (times?.length) {
+    return Array.from(new Set(times))
+      .sort((first, second) => first - second)
+      .map(time => ({ time, offset: ((time - start) / span) * 100 }))
+  }
   const count = Number.isFinite(requested)
     ? Math.max(2, Math.min(24, Math.trunc(requested)))
     : 7
-  const span = range[1] - range[0]
   return Array.from({ length: count }, (_, index) => {
     const fraction = index / (count - 1)
-    return { time: range[0] + span * fraction, offset: fraction * 100 }
+    return { time: start + span * fraction, offset: fraction * 100 }
   })
 }
