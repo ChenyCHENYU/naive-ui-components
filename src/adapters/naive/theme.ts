@@ -43,6 +43,18 @@ export function createComponentTheme(
   const radius = resolveRadius(options.radius)
   const { primary, success, warning, error, info } = palette
   const controlBorder = `1px solid ${palette.border}`
+  const buttonPrimary = mixThemeColor(
+    primary,
+    palette.onSolid === '#ffffff' ? 0 : 255,
+    0.28
+  )
+  const primaryButton = {
+    colorPrimary: buttonPrimary,
+    colorHoverPrimary: mixThemeColor(buttonPrimary, 255, 0.08),
+    colorFocusPrimary: mixThemeColor(buttonPrimary, 255, 0.08),
+    colorPressedPrimary: mixThemeColor(buttonPrimary, 0, 0.12),
+    colorDisabledPrimary: buttonPrimary,
+  }
   const common = {
     baseColor: mode === 'dark' ? '#000000' : '#ffffff',
     textColorBase: mode === 'dark' ? '#ffffff' : '#000000',
@@ -139,7 +151,9 @@ export function createComponentTheme(
         buttonTextColorActive: palette.onSolid,
       },
       Switch: { textColor: palette.onSolid },
+      Dialog: { peers: { Button: primaryButton } },
       Button: {
+        ...primaryButton,
         textColorPrimary: palette.onSolid,
         textColorDisabledPrimary: palette.onSolid,
         textColorHoverPrimary: palette.onSolid,

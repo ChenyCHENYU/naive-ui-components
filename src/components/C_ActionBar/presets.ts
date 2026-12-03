@@ -70,6 +70,33 @@ export const resolveActionState = (
   state: ActionState | undefined
 ): boolean | undefined => (typeof state === 'function' ? state() : unref(state))
 
+/** 默认警告按钮使用浅底。调用方显式选择的按钮变体优先。 */
+export function resolveActionButtonProps({ type, buttonProps }: ActionItem) {
+  if ((buttonProps?.type ?? type) !== 'warning') return buttonProps
+  const explicit = [
+    'ghost',
+    'dashed',
+    'text',
+    'tertiary',
+    'quaternary',
+  ] as const
+  if (
+    buttonProps &&
+    (buttonProps.secondary === false ||
+      explicit.some(variant => buttonProps[variant]))
+  )
+    return buttonProps
+  return {
+    ...buttonProps,
+    secondary: true,
+    themeOverrides: {
+      colorOpacitySecondary: '0.16',
+      colorOpacitySecondaryHover: '0.21',
+      ...buttonProps?.themeOverrides,
+    },
+  }
+}
+
 /** 保留动作字面量推导，使用侧无需重复声明 ActionItem[]。 */
 export const defineActions = <const T extends ActionItem[]>(actions: T): T =>
   actions

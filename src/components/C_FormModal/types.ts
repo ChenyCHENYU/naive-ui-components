@@ -29,6 +29,8 @@ export interface FormModalEditor<T extends object = FormRecord> {
   model: Ref<T | null>
   title: Ref<string>
   loading: Ref<boolean> | ComputedRef<boolean>
+  /** 编辑器切换记录时可更新会话键。 */
+  sessionKey?: Readonly<Ref<number | string>>
   setModel(model: T): void
   close(): void
   submit(model?: T): Promise<boolean>

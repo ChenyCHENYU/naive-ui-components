@@ -9,6 +9,7 @@ import { expect, test, vi } from 'vitest'
 import { defineComponent, h, KeepAlive, nextTick, ref, shallowRef } from 'vue'
 import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
 import C_FormModal from '../../src/components/C_FormModal/index.vue'
+import { useFormModalEditor } from '../../src/components/C_FormModal/useFormModalEditor'
 import type {
   FormModalEditor,
   FormModalInstance,
@@ -19,6 +20,31 @@ import { FORM_GLOBAL_CONFIG_KEY } from '../../src/context'
 interface Draft {
   name: string
 }
+
+test('回调编辑器隔离旧保存，新的记录可以继续编辑及重试', async () => {
+  const pending = deferred<boolean>()
+  const save = vi
+    .fn()
+    .mockReturnValueOnce(pending.promise)
+    .mockReturnValueOnce(false)
+  const { editor, open } = useFormModalEditor<Draft>(save)
+  open({ name: '原记录' }, '编辑原记录')
+  const oldSave = editor.submit()
+  expect(editor.loading.value).toBe(true)
+  await expect(editor.submit()).resolves.toBe(false)
+
+  open({ name: '新记录' }, '编辑新记录', 'create')
+  pending.resolve(true)
+  await expect(oldSave).resolves.toBe(false)
+  expect(editor.visible.value).toBe(true)
+  expect(editor.model.value).toEqual({ name: '新记录' })
+
+  await expect(editor.submit()).resolves.toBe(false)
+  expect(editor.visible.value).toBe(true)
+  await expect(editor.submit({ name: '已修改' })).resolves.toBe(true)
+  expect(save).toHaveBeenLastCalledWith({ name: '已修改' }, 'create')
+  expect(editor.visible.value).toBe(false)
+})
 
 function deferred<T>() {
   let resolve!: (value: T) => void

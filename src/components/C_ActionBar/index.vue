@@ -114,6 +114,7 @@
   } from './types'
   import {
     ACTION_BAR_DEFAULT_CONFIG,
+    resolveActionButtonProps,
     resolveActionPreset,
     resolveActionState,
   } from './presets'
@@ -372,7 +373,7 @@
                 if (event.key === 'Tab') dropdownOpen.value = false
               },
             }),
-            ...buttonProps,
+            ...resolveActionButtonProps(resolvedAction.value),
             loading: isActionLoading(props.action, props.taskKey),
             disabled: isActionDisabled(props.action, props.taskKey),
             onClick: notifyNativeClick,
