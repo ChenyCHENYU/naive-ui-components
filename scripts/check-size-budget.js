@@ -100,7 +100,9 @@ const totalSize = files.reduce(
 // 分栏手柄的滚动与过渡修复为双格式物理产物补 3 KiB。
 // 活动行、键盘页签、候选筛选和区间排班增加约 14.7 KiB，补 15 KiB。
 // 各组件的 CSS 闭包和 gzip 入口继续使用独立限额。
-const totalLimit = 5 * 1024 * 1024 + 271 * 1024
+// 0.43.1 的编辑器和操作配色增加约 6.1 KiB 双格式产物，追加 7 KiB。
+// 每个入口的 gzip、懒加载和 CSS 限额维持原值。
+const totalLimit = 5 * 1024 * 1024 + 278 * 1024
 if (totalSize - sheetJsSize > totalLimit) {
   failures.push(
     `dist excluding reviewed SheetJS: ${totalSize - sheetJsSize} bytes > ${totalLimit} bytes`
