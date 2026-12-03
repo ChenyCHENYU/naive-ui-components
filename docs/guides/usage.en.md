@@ -253,6 +253,7 @@ For create/edit flows, `C_FormModal` consumes a structural headless `editor` dir
 <script setup lang="ts">
   import { C_FormModal } from '@robot-admin/naive-ui-components/C_FormModal'
   import type { FormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+  import { NCheckbox } from 'naive-ui'
   import {
     defineFormConfig,
     defineFormOptions,
@@ -260,6 +261,7 @@ For create/edit flows, `C_FormModal` consumes a structural headless `editor` dir
 
   interface UserForm {
     name: string
+    notify: boolean
   }
 
   defineProps<{ editor: FormModalEditor<UserForm> }>()
@@ -275,11 +277,22 @@ For create/edit flows, `C_FormModal` consumes a structural headless `editor` dir
     :editor="editor"
     :options="fields"
     :config="formConfig"
-  />
+  >
+    <template #after-form="{ model, disabled, update }">
+      <NCheckbox
+        :checked="model.notify"
+        :disabled="disabled"
+        @update:checked="notify => update({ notify })"
+        >Send a notification after saving</NCheckbox
+      >
+    </template>
+  </C_FormModal>
 </template>
 ```
 
 Any controller exposing `visible/mode/model/title/loading/setModel/close/submit` can drive the modal. The default uses a responsive 620px width, compact density, `small` form controls, and a right-aligned icon-based `C_ActionBar` with `tiny` footer buttons. You can configure the close button, mask click, and Escape for idle sessions. Validation and saving temporarily block all modal close controls. `@submit(payload, saved)` reports the current session's save result, including when the editor closes the modal after a successful save. `submitSuccessText` appears only when `saved` is `true`.
+
+Use the optional `#after-form` for a preview or extra controls after the configured fields. `model` gives a read-only view of the current draft, and `update({ field: value })` patches that same draft. Pass a replacement array when editing a list. Existing validation rules can read the updated values, saving submits the whole draft, and extra edits count toward the unsaved-change guard. The extra section is locked during validation, saving, or a pending discard confirmation. The modal owns `after-form` and forwards the other named slots to `C_Form`.
 
 Pass `:before-close="({ signal }) => confirmDiscard(signal)"` to protect unsaved edits. The close button, mask click, Escape, and Cancel share one confirmation for a dirty draft. A `true` result permits closing. A `false` result or a rejected confirmation preserves the draft. The signal cancels a pending decision when the draft or modal session changes, so the host can dismiss its confirmation dialog.
 
@@ -312,6 +325,10 @@ When binding a headless CRUD controller through `:crud`, the table recognizes `{
 For dynamic reports, bind `<C_Table :columns="report.columns" :data="report.rows" row-key="id" />` and replace the report snapshot when the request completes. Each column uses `{ key, title }`. User width, visibility, pinning, and order follow stable keys. Give separate reports distinct `config.persistKey` values and update the report key, columns, and rows together.
 
 The table displays continuous row numbers and a pager with 10 rows per page by default. Use `:row-number="false"` for the automatic index and `:pagination="false"` to disable pagination. An explicit `{ type: 'index' }` keeps its configured position and title. Column headers and cells, including numbers, are centered by default and can be overridden with `titleAlign` and `align`.
+
+Use `:config="{ pagination: { variant: 'numbered' } }"` for a bounded set of page numbers. The total stays on the left in both styles. Clicking an ellipsis moves to the nearest hidden page. The page-size picker remains available on a single page, and the numbered pager disappears after an empty result is confirmed. Changing style keeps the current page and size. A separate `:pagination` object continues to configure Naive UI's native pager.
+
+Numbered pagination was verified with Naive UI 2.45.3. Older versions without `showQuickJumpDropdown`, including 2.35.0, use the classic pager.
 
 Tree data can use `<C_Table :data="rows" :columns="columns" :config="{ tree: { defaultExpandAll: true }, pagination: false }" />` directly. `children` is the default child key and can be changed with `tree.childrenKey`. Default expansion includes parent rows added later without reopening rows the user collapsed.
 

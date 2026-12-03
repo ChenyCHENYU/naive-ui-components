@@ -11,6 +11,7 @@ import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
 import C_FormModal from '../../src/components/C_FormModal/index.vue'
 import { useFormModalEditor } from '../../src/components/C_FormModal/useFormModalEditor'
 import type {
+  FormModalAfterFormSlotProps,
   FormModalEditor,
   FormModalInstance,
   FormModalProps,
@@ -91,6 +92,122 @@ function button(wrapper: Pick<VueWrapper, 'getComponent'>, text: string) {
   if (!result) throw new Error(`缺少按钮 ${text}`)
   return result
 }
+
+interface SupplementalDraft extends Draft {
+  note: string
+}
+
+const renderNoteSlot = (note: string) =>
+  vi.fn(
+    ({
+      model,
+      disabled,
+      update,
+    }: FormModalAfterFormSlotProps<SupplementalDraft>) =>
+      h(
+        'button',
+        {
+          id: 'supplemental-note',
+          type: 'button',
+          disabled,
+          onClick: () => update({ note }),
+        },
+        model.note
+      )
+  )
+
+test('扩展区和字段共享保存草稿，提交锁定与换会话拦截迟到写入', async () => {
+  const saving = deferred<boolean>()
+  const save = vi.fn(() => saving.promise)
+  const { editor, open } = useFormModalEditor<SupplementalDraft>(save)
+  open({ name: '原记录', note: '原备注' }, '原记录')
+  const afterForm = renderNoteSlot('新备注')
+  const wrapper = mount(C_FormModal<SupplementalDraft>, {
+    attachTo: document.body,
+    props: {
+      editor,
+      options: [
+        { type: 'input', prop: 'name' },
+        { type: 'hint', prop: 'note' },
+      ],
+      renderers: {
+        hint: (_props, _field, _config, { slots }) =>
+          slots?.['note-hint']?.()[0] ?? null,
+      },
+    },
+    slots: {
+      'note-hint': () => h('output', '字段自己的提示'),
+      'after-form': afterForm,
+    },
+  })
+  const body = new DOMWrapper(document.body)
+  const note = () => body.get<HTMLButtonElement>('#supplemental-note')
+  await flushPromises()
+  expect(body.get('form output').text()).toBe('字段自己的提示')
+  await body.get('input').setValue('新名称')
+  await note().trigger('click')
+  expect(note().text()).toBe('新备注')
+  expect(editor.model.value).toEqual({ name: '新名称', note: '新备注' })
+  const { update: updateOldDraft } = afterForm.mock.lastCall![0]
+
+  await button(wrapper, '保存').trigger('click')
+  await vi.waitFor(() =>
+    expect(save).toHaveBeenCalledExactlyOnceWith(
+      { name: '新名称', note: '新备注' },
+      'edit'
+    )
+  )
+  expect(note().element.disabled).toBe(true)
+  expect(note().element.closest('[inert]')).not.toBeNull()
+  updateOldDraft({ note: '保存期间迟到的备注' })
+  expect(editor.model.value?.note).toBe('新备注')
+
+  open({ name: '下一条', note: '下一条备注' }, '下一条记录')
+  updateOldDraft({ note: '旧会话迟到的备注' })
+  saving.resolve(true)
+  await flushPromises()
+  expect(editor.visible.value).toBe(true)
+  expect(editor.model.value).toEqual({ name: '下一条', note: '下一条备注' })
+  expect(note().element.disabled).toBe(false)
+})
+
+test('只修改扩展区也会触发丢弃确认，撤回确认后仍可编辑', async () => {
+  const { editor, open } = useFormModalEditor<SupplementalDraft>(() => true)
+  open({ name: '记录', note: '原备注' }, '编辑记录')
+  const first = deferred<boolean>()
+  const beforeClose = vi.fn(() => first.promise)
+  const afterForm = renderNoteSlot('修改备注')
+  const wrapper = mount(C_FormModal<SupplementalDraft>, {
+    attachTo: document.body,
+    props: { editor, options: [{ type: 'input', prop: 'name' }], beforeClose },
+    slots: { 'after-form': afterForm },
+  })
+  const body = new DOMWrapper(document.body)
+  const note = () => body.get<HTMLButtonElement>('#supplemental-note')
+  await flushPromises()
+  await note().trigger('click')
+  await button(wrapper, '取消').trigger('click')
+  await vi.waitFor(() => expect(beforeClose).toHaveBeenCalledOnce())
+  expect(note().element.disabled).toBe(true)
+  first.resolve(false)
+  await flushPromises()
+
+  expect(note().element.disabled).toBe(false)
+  expect(editor.model.value).toEqual({ name: '记录', note: '修改备注' })
+  afterForm.mock.lastCall![0].update({ note: '原备注' })
+  await flushPromises()
+  expect(note().text()).toBe('原备注')
+  await button(wrapper, '取消').trigger('click')
+  await flushPromises()
+  expect(beforeClose).toHaveBeenCalledOnce()
+  expect(editor.visible.value).toBe(false)
+  open({ name: '记录', note: '原备注' }, '编辑记录')
+  await flushPromises()
+  await button(wrapper, '取消').trigger('click')
+  await flushPromises()
+  expect(beforeClose).toHaveBeenCalledOnce()
+  expect(editor.visible.value).toBe(false)
+})
 
 test('缓存页离开时收起弹窗并中止确认，返回时恢复脏草稿', async () => {
   const editor = createEditor()

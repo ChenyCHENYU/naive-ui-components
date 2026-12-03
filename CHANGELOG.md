@@ -1,5 +1,17 @@
 # @robot-admin/naive-ui-components
 
+## 0.43.5
+
+### Patch Changes
+
+- `C_FormModal` 支持表单下方的 `after-form` 插槽，可在同一个编辑会话中展示只读预览、维护关联记录，并共用保存锁与未保存保护。
+
+## 0.43.4
+
+### Patch Changes
+
+- `C_Table` 自带分页将总条数放到左侧。通过 `config.pagination.variant: 'numbered'` 启用数字分页，切换样式保留当前页和每页条数。支持关闭省略页下拉的 Naive UI 版本会使用固定长度的页码窗口。
+
 ## 0.43.3
 
 ### Patch Changes

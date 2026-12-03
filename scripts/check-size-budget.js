@@ -19,7 +19,8 @@ const budgets = {
   'C_Form.base.css': { min: 20 * 1024, max: 45 * 1024 },
   'C_Form.css': { min: 80 * 1024, max: 120 * 1024 },
   // 0.40 的 inline 模式字面量产生两条 scoped 工具类，闭包实增 84 B；保留 1 KiB 有界余量。
-  'C_Table.base.css': { min: 30 * 1024, max: 67 * 1024 },
+  // 总数对齐和窄容器折行需要独立作用域的分页样式。
+  'C_Table.base.css': { min: 30 * 1024, max: 67 * 1024 + 256 },
   'C_Table.css': { min: 90 * 1024, max: 148 * 1024 },
 }
 
@@ -104,7 +105,9 @@ const totalSize = files.reduce(
 // 小号操作栏的局部主题使物理产物超出原上限 576 B，追加 1 KiB。
 // 每个入口的 gzip、懒加载和 CSS 限额维持原值。
 // 0.43.3 分离原生按钮和业务按钮主题，补充 1 KiB 双格式产物余量。
-const totalLimit = 5 * 1024 * 1024 + 280 * 1024
+// 数字分页与其声明、折行样式合计超出物理产物上限 969 B，追加 1 KiB。
+// 表单弹窗扩展区的 ESM、CJS 与类型声明合计净增 2,406 B，物理产物预算追加 3 KiB。
+const totalLimit = 5 * 1024 * 1024 + 284 * 1024
 if (totalSize - sheetJsSize > totalLimit) {
   failures.push(
     `dist excluding reviewed SheetJS: ${totalSize - sheetJsSize} bytes > ${totalLimit} bytes`

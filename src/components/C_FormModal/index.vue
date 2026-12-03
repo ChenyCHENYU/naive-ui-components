@@ -27,7 +27,7 @@
       :inert="saving || discardPending"
     >
       <template
-        v-for="(_, slotName) in $slots"
+        v-for="slotName in getFormSlotNames()"
         #[slotName]="slotProps"
       >
         <slot
@@ -36,6 +36,20 @@
         />
       </template>
     </C_Form>
+
+    <div
+      v-if="modalVisible && editor.model.value && $slots['after-form']"
+      :key="`after-form-${session}`"
+      class="c-form-modal__after-form"
+      :inert="busy"
+    >
+      <slot
+        name="after-form"
+        :model="afterFormModel"
+        :disabled="afterFormDisabled"
+        :update="updateAfterForm"
+      />
+    </div>
 
     <template #footer>
       <p
@@ -60,6 +74,7 @@
     onActivated,
     onDeactivated,
     onScopeDispose,
+    readonly,
     ref,
     shallowRef,
     watch,
@@ -69,6 +84,7 @@
   import { defineActions } from '../C_ActionBar/presets'
   import {
     C_Form,
+    type FieldPath,
     type FormConfig,
     type FormInstance,
     type FormRecord,
@@ -90,6 +106,7 @@
     FormModalEmits,
     FormModalInstance,
     FormModalProps,
+    FormModalSlots,
   } from './types'
 
   defineOptions({ name: 'C_FormModal' })
@@ -103,6 +120,9 @@
     closeOnEsc: true,
   })
   const emit = defineEmits<FormModalEmits<T>>()
+  const slots = defineSlots<FormModalSlots<T>>()
+  const getFormSlotNames = () =>
+    Object.keys(slots).filter(name => name !== 'after-form')
   const formRef = ref<FormInstance<T> | null>(null)
   const globalFormConfig = useFormGlobalConfig()
   const effectiveFormConfig = computed(() =>
@@ -125,6 +145,7 @@
   })
   const modalTitle = computed(() => props.editor.title.value)
   const session = ref(0)
+  const afterFormFields = new Set<FieldPath<T>>()
   const draftChanged = ref(false)
   const suspendedDirty = ref(false)
   const saveTasks = useActionTask<number>()
@@ -139,6 +160,14 @@
   const discardPending = computed(() => discardAttempt.value !== undefined)
   const busy = computed(() => editingBusy.value || discardPending.value)
   let disposed = false
+
+  function hasDirtyDraft() {
+    const form = formRef.value
+    if (!form) return false
+    if (form.isDirty) return true
+    // C_Form 默认只统计配置字段，扩展区写入的字段使用同一份初始快照比较。
+    return [...afterFormFields].some(field => form.isFieldDirty(field))
+  }
 
   function cancelDiscard() {
     const previous = discardAttempt.value
@@ -156,6 +185,7 @@
     ([editor, visible, key], [previousEditor, , previousKey]) => {
       if (visible || editor !== previousEditor || key !== previousKey) {
         session.value++
+        afterFormFields.clear()
         draftChanged.value = false
         suspendedDirty.value = false
       }
@@ -173,7 +203,7 @@
   })
   onDeactivated(() => {
     // 缓存页面仍持有编辑器草稿，但 Teleport 和旧确认属于已离开的页面。
-    suspendedDirty.value ||= !!formRef.value?.isDirty
+    suspendedDirty.value ||= hasDirtyDraft()
     active.value = false
     session.value++
     cancelDiscard()
@@ -187,6 +217,33 @@
     set: value => {
       if (active.value && !saving.value) props.editor.setModel(value)
     },
+  })
+  const afterFormModel = computed(
+    () => readonly(formRef.value?.formModel ?? formModel.value) as Readonly<T>
+  )
+  const afterFormDisabled = computed(
+    () =>
+      busy.value ||
+      !formRef.value ||
+      !!effectiveFormConfig.value.disabled ||
+      !!effectiveFormConfig.value.readonly
+  )
+  const updateAfterForm = computed(() => {
+    const slotSession = session.value
+    return (patch: Partial<T>) => {
+      const form = formRef.value
+      if (
+        !form ||
+        !modalVisible.value ||
+        slotSession !== session.value ||
+        afterFormDisabled.value
+      )
+        return
+      form.setFields(patch)
+      for (const field of Object.keys(patch) as FieldPath<T>[]) {
+        afterFormFields.add(field)
+      }
+    }
   })
 
   const canSaveDraft = (validatedDraft: T | undefined): boolean => {
@@ -288,7 +345,7 @@
   async function requestDiscard(action: () => void): Promise<boolean> {
     if (disposed || busy.value || !modalVisible.value) return false
     const { beforeClose } = props
-    if (beforeClose && (suspendedDirty.value || formRef.value?.isDirty))
+    if (beforeClose && (suspendedDirty.value || hasDirtyDraft()))
       return confirmDiscard(beforeClose, action)
     action()
     return true

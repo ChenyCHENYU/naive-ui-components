@@ -5,7 +5,21 @@
     :config="config"
     :before-close="({ signal }) => !signal.aborted"
     :session-key="model?.id"
-  />
+  >
+    <template #after-form="{ model: draft, update, disabled }">
+      <button
+        type="button"
+        :disabled="disabled"
+        @click="update({ note: draft.name.trim() })"
+      >
+        Use name as note
+      </button>
+      <!-- @vue-expect-error The inferred business draft is read-only. -->
+      <button @click="draft.note = ''">Mutate draft directly</button>
+      <!-- @vue-expect-error Supplemental updates retain field value types. -->
+      <button @click="update({ note: 123 })">Apply numeric note</button>
+    </template>
+  </C_FormModal>
 </template>
 
 <script setup lang="ts">
@@ -20,6 +34,7 @@
   interface RecordForm {
     id: string
     name: string
+    note: string
   }
 
   const model = ref<RecordForm | null>(null)

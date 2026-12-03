@@ -28,7 +28,7 @@
 
 **Naive UI Components** 是从 [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) 提炼的 Vue 3 组件库，以 `@robot-admin/naive-ui-components` 独立发布。表单、表格、实体选择和工作台可以通过类型化的配置接入。业务接口、权限和任务执行由宿主应用负责。
 
-当前仓库版本 **0.43.3**。小号操作栏统一为 24px 高、12px 字号和 8px 紧凑间距。表格支持活动行，页签支持键盘导航，分割面板在折叠和恢复时保持握柄可达。 [数据工作流](./docs/guides/data-workflows.md) · [分割面板](./docs/guides/split-pane.md) · [变更记录](./CHANGELOG.md)
+当前仓库版本 **0.43.5**。`C_Table` 分页左侧显示总条数，可按表格选择经典或数字分页。小号操作栏统一为 24px 高、12px 字号和 8px 紧凑间距。 [表格分页](./docs/guides/table-density.md#分页样式) · [数据工作流](./docs/guides/data-workflows.md) · [变更记录](./CHANGELOG.md)
 
 ## 快速开始
 
@@ -117,6 +117,8 @@ bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
 | 内容与媒体   | `C_Editor` · `C_Markdown` · `C_Attachments` · `C_FilePreview` · `C_WaterFall`  | 内容编辑、附件与文档预览、长列表                   |
 
 其余组件及依赖见[组件目录](./docs/components.md)。可以在 [Robot Admin](https://robotadmin.cn) 查看应用中的组件效果。
+
+`C_FormModal` 的 `#after-form` 可以在表单下方展示预览或额外编辑区，扩展区与表单共用草稿、提交和关闭保护。[表单弹窗用法](./docs/guides/usage.md#c_form--c_table-推荐用法)
 
 ## 场景接入
 

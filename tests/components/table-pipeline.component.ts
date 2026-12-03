@@ -114,12 +114,17 @@ describe('table sorting, filtering and pagination integration', () => {
             defaultSortOrder: 'ascend',
           },
         ],
-        pagination: { page: 1, pageSize: 1 },
-        config: { toolbar: { show: false } },
+        pagination: { page: 1, pageSize: 1, pageSlot: 5 },
+        config: {
+          toolbar: { show: false },
+          pagination: { variant: 'numbered' },
+        },
       },
     })
     await flushPromises()
     expect(wrapper.findAllComponents(NPagination)).toHaveLength(1)
+    expect(wrapper.getComponent(NPagination).props('pageSlot')).toBe(5)
+    expect(wrapper.find('.pagination-wrapper').exists()).toBe(false)
     expect(
       wrapper.findAll('tbody tr').map(row => row.get('td:last-child').text())
     ).toEqual(['1'])

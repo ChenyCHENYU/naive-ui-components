@@ -72,6 +72,22 @@ const config = {
 
 多表分屏请参阅[分割面板](./split-pane.md)；表单优先级与布局示例请参阅[表单密度](./form-density.md)。
 
+## 分页样式
+
+```vue
+<C_Table
+  :data="rows"
+  :columns="columns"
+  :config="{ pagination: { variant: 'numbered' } }"
+/>
+```
+
+不传 `variant` 默认使用 `classic`，左侧显示总条数，右侧保留页码、分页操作与当前记录范围。选择 `numbered` 时，右侧显示首尾页码与当前页附近的页码。点击省略号前往相邻的隐藏页，只有一页时仍可选择每页条数，确认结果为空后隐藏分页条。仍可用 `showSizePicker` 和 `showQuickJumper` 关闭对应控件。
+
+两种样式共用分页状态，切换样式保留页码与每页条数；从分页条更改每页条数时回到第一页。远程分页继续使用 `remote`、`total` 和 `@pagination-change`。传入独立的 `:pagination` 对象时，使用 Naive UI 原生分页配置。
+
+数字分页已在 Naive UI 2.45.3 验证；缺少 `showQuickJumpDropdown` 的旧版（如 2.35.0）会使用经典分页。
+
 ## 展开、序号和自动业务列
 
 默认辅助列宽度：选择列 `40px`、展开列 `40px`、序号列 `50px`；操作列默认 `180px`。这些结构列保持紧凑，默认不参与拖宽。未指定宽度的普通业务列按表头和显示内容测量基准，并按基准比例分配容器余量；空间不足时保留基准宽度，在表格内横向滚动。无需给某个名称或描述列单独配置填充行为：

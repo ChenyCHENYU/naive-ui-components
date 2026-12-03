@@ -207,6 +207,14 @@
   margin-top: var(--c-table-gap, 16px);
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  row-gap: 8px;
+
+  // 自有分页始终先渲染总条数，跟随 Naive 的自定义类名前缀。
+  > :deep(:first-child) {
+    margin-inline-end: auto;
+    white-space: nowrap;
+  }
 }
 
 // ================= 5. 表格列宽度管理 =================

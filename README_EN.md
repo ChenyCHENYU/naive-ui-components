@@ -28,7 +28,7 @@
 
 **Naive UI Components** is a Vue 3 library extracted from [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) and published independently as `@robot-admin/naive-ui-components`. It provides typed configuration for forms, tables, entity pickers, and workspaces. The host application owns endpoints, permissions, and task execution.
 
-The current repository version is **0.43.3**. Small action bars use 24px buttons, 12px text, and an 8px compact gap. Tables support active rows, tabs support keyboard navigation, and split panes keep the handle reachable during collapse and restore. [Data workflows](./docs/guides/data-workflows.md) · [Split panes](./docs/guides/split-pane.en.md) · [Changelog](./CHANGELOG.md)
+The current repository version is **0.43.5**. `C_Table` shows the total on the left and lets each table choose classic or numbered pagination. Small action bars use 24px buttons, 12px text, and an 8px compact gap. [Table configuration](./docs/guides/usage.en.md#recommended-c_form--c_table-setup) · [Data workflows](./docs/guides/data-workflows.md) · [Changelog](./CHANGELOG.md)
 
 ## Quick start
 
@@ -117,6 +117,8 @@ Pass a save handler to `config.onSubmit`. Use `useCForm()` when code outside the
 | Content and media       | `C_Editor` · `C_Markdown` · `C_Attachments` · `C_FilePreview` · `C_WaterFall`  | Content editing, attachments, document preview and long lists                                |
 
 See the [component catalog](./docs/components.en.md) for the remaining components and dependencies. Explore how the components are used in [Robot Admin](https://robotadmin.cn).
+
+Use `C_FormModal`'s `#after-form` for a preview or extra controls that share the form draft, submission, and close guard. [Form dialog guide](./docs/guides/usage.en.md#recommended-c_form--c_table-setup)
 
 ## Integration recipes
 
