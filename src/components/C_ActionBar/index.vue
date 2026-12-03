@@ -99,7 +99,13 @@
     type DirectiveArguments,
     type PropType,
   } from 'vue'
-  import { NButton, NTooltip, NDropdown, NDivider } from 'naive-ui'
+  import {
+    NButton,
+    NTooltip,
+    NDropdown,
+    NDivider,
+    useThemeVars,
+  } from 'naive-ui'
   import { renderActionIcon } from './actionIcon'
   import { useActionGroups } from './useActionGroups'
   import { useActionTask } from '../../composables/useActionTask'
@@ -123,6 +129,7 @@
 
   defineOptions({ name: 'C_ActionBar' })
   const themeStyle = useComponentTheme()
+  const themeVars = useThemeVars()
   const scopedDensity = useComponentDensity()
   const { t } = useComponentLocale()
   // 仅翻译组件的默认文案；公开预设及独立解析函数保留原中文契约。
@@ -324,7 +331,7 @@
           finalConfig.value.size
       )
       const resolvedButtonProps = computed(() =>
-        resolveActionButtonProps(resolvedAction.value)
+        resolveActionButtonProps(resolvedAction.value, themeVars.value)
       )
       const buttonTheme = computed(() => {
         const overrides = resolvedButtonProps.value?.themeOverrides

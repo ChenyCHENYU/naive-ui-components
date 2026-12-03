@@ -8,6 +8,10 @@
 
 import { unref } from 'vue'
 import type { ButtonProps } from 'naive-ui'
+import {
+  resolvePrimaryActionColors,
+  type PrimaryActionTheme,
+} from '../../core/theme'
 import type { ActionBarConfig, ActionItem, ActionState } from './types'
 
 /** 未命中语义预设时使用的中性图标，保证操作按钮默认都有清晰入口。 */
@@ -82,8 +86,15 @@ export const resolveActionState = (
 ): boolean | undefined => (typeof state === 'function' ? state() : unref(state))
 
 /** 默认警告按钮使用浅底。调用方显式选择的按钮变体优先。 */
-export function resolveActionButtonProps({ type, buttonProps }: ActionItem) {
-  if ((buttonProps?.type ?? type) !== 'warning') return buttonProps
+export function resolveActionButtonProps(
+  { type, buttonProps }: ActionItem,
+  theme: PrimaryActionTheme
+) {
+  const buttonType = buttonProps?.type ?? type
+  if (buttonType === 'primary') {
+    return { ...resolvePrimaryActionColors(theme), ...buttonProps }
+  }
+  if (buttonType !== 'warning') return buttonProps
   const explicit = [
     'ghost',
     'dashed',

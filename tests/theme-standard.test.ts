@@ -7,6 +7,7 @@ import {
   inferComponentColorMode,
   normalizeThemeColor,
   resolveComponentThemeColors,
+  resolvePrimaryActionColors,
   themeForeground,
 } from '../src/core/theme'
 
@@ -43,6 +44,11 @@ describe('component theme standard', () => {
     mode => {
       const theme = createComponentTheme({ mode, primary: '#409eff' })
       const button = theme.themeOverrides.Button!
+      expect(button.colorPrimary).toBeUndefined()
+      expect(resolvePrimaryActionColors(theme.themeOverrides.common)).toEqual({
+        color: '#2e72b8',
+        textColor: '#ffffff',
+      })
       for (const type of ['Primary', 'Success', 'Warning', 'Error', 'Info'])
         for (const state of ['', 'Hover', 'Pressed', 'Focus', 'Disabled'])
           expect(
@@ -62,6 +68,10 @@ describe('component theme standard', () => {
       warning: '#101010',
     })
     expect(theme.themeOverrides.common?.primaryColor).toBe('#ffff00')
+    expect(resolvePrimaryActionColors(theme.themeOverrides.common)).toEqual({
+      color: '#ffff00',
+      textColor: '#000000',
+    })
     expect(theme.themeOverrides.Button?.textColorPrimary).toBe('#000000')
     expect(theme.themeOverrides.Button?.textColorDisabledPrimary).toBe(
       '#000000'

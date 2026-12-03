@@ -1,6 +1,21 @@
 /** 包内语义标准：无 Vue/Naive UI 依赖；品牌配置与供应商主题适配分开维护。 */
 export type ComponentColorMode = 'light' | 'dark'
 
+export interface PrimaryActionTheme {
+  primaryColor?: string
+  robotComponentActionColor?: string
+  robotComponentOnSolidColor?: string
+}
+
+/** Only business actions use the action fill. Native buttons retain the host theme. */
+export function resolvePrimaryActionColors(theme?: PrimaryActionTheme) {
+  if (!theme?.robotComponentActionColor) return {}
+  return {
+    color: theme.robotComponentActionColor,
+    textColor: theme.robotComponentOnSolidColor,
+  }
+}
+
 /** 项目可覆盖的语义色；接受 #RGB / #RRGGBB，省略的角色沿用当前模式标准。 */
 export interface ComponentThemeColors {
   primary: string

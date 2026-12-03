@@ -4,6 +4,7 @@ import { renderActionIcon } from '../../components/C_ActionBar/actionIcon'
 import { useComponentLocale } from '../../composables/useComponentLocale'
 import { COMPONENT_FEEDBACK_KEY } from '../../context'
 import type { ComponentFeedback, ConfirmOptions } from '../../core/contracts'
+import { resolvePrimaryActionColors } from '../../core/theme'
 
 /** Reuse Naive providers when present and safely degrade to injected/no-op feedback. */
 export function useComponentFeedback(
@@ -66,6 +67,7 @@ export function useComponentFeedback(
         negativeText: options.negativeText ?? t('common.cancel'),
         positiveButtonProps: {
           type: method === 'error' ? 'error' : 'primary',
+          ...(method !== 'error' && resolvePrimaryActionColors(colors)),
           renderIcon: () => renderActionIcon('mdi:check', 14),
         },
         negativeButtonProps: {
