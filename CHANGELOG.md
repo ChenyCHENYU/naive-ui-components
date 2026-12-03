@@ -1,5 +1,11 @@
 # @robot-admin/naive-ui-components
 
+## 0.43.3
+
+### Patch Changes
+
+- 将主操作的配色限定在操作栏和确认按钮，保留原生按钮的自定义品牌色。
+
 ## 0.43.2
 
 ### Patch Changes

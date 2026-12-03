@@ -103,7 +103,8 @@ const totalSize = files.reduce(
 // 0.43.1 的编辑器和操作配色增加约 6.1 KiB 双格式产物，追加 7 KiB。
 // 小号操作栏的局部主题使物理产物超出原上限 576 B，追加 1 KiB。
 // 每个入口的 gzip、懒加载和 CSS 限额维持原值。
-const totalLimit = 5 * 1024 * 1024 + 279 * 1024
+// 0.43.3 分离原生按钮和业务按钮主题，补充 1 KiB 双格式产物余量。
+const totalLimit = 5 * 1024 * 1024 + 280 * 1024
 if (totalSize - sheetJsSize > totalLimit) {
   failures.push(
     `dist excluding reviewed SheetJS: ${totalSize - sheetJsSize} bytes > ${totalLimit} bytes`
