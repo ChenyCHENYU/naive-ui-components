@@ -42,7 +42,7 @@ export const COMPONENT_COLOR_PALETTES = Object.freeze({
   light: Object.freeze({
     primary: '#2563eb',
     success: '#15803d',
-    warning: '#b45309',
+    warning: '#8a620b',
     error: '#b91c1c',
     info: '#0369a1',
     onSolid: '#ffffff',
@@ -62,7 +62,7 @@ export const COMPONENT_COLOR_PALETTES = Object.freeze({
   dark: Object.freeze({
     primary: '#60a5fa',
     success: '#4ade80',
-    warning: '#fbbf24',
+    warning: '#e3bb75',
     error: '#f87171',
     info: '#38bdf8',
     onSolid: '#ffffff',

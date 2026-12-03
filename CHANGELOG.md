@@ -1,5 +1,13 @@
 # @robot-admin/naive-ui-components
 
+## 0.43.1
+
+### Patch Changes
+
+- 为 `C_FormModal` 提供 `useFormModalEditor`，让页面用保存回调打开新增或编辑会话，复用现有校验、草稿与提交保护。
+
+  `C_ActionBar` 的警告操作默认使用琥珀色浅底。确认弹窗的危险提示与确认按钮分开着色，取消按钮使用中性外观。
+
 ## 0.43.0
 
 ### Minor Changes

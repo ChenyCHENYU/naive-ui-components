@@ -1,5 +1,7 @@
 import { getCurrentInstance, inject, toValue, type MaybeRefOrGetter } from 'vue'
-import { useDialog, useMessage } from 'naive-ui'
+import { useDialog, useMessage, useThemeVars } from 'naive-ui'
+import { renderActionIcon } from '../../components/C_ActionBar/actionIcon'
+import { useComponentLocale } from '../../composables/useComponentLocale'
 import { COMPONENT_FEEDBACK_KEY } from '../../context'
 import type { ComponentFeedback, ConfirmOptions } from '../../core/contracts'
 
@@ -8,6 +10,8 @@ export function useComponentFeedback(
   local?: MaybeRefOrGetter<ComponentFeedback | undefined>
 ): Required<ComponentFeedback> {
   const instance = getCurrentInstance()
+  const theme = instance ? useThemeVars() : undefined
+  const { t } = useComponentLocale()
   const global = instance ? inject(COMPONENT_FEEDBACK_KEY, {}) : {}
   let message: ReturnType<typeof useMessage> | null = null
   let dialog: ReturnType<typeof useDialog> | null = null
@@ -54,14 +58,35 @@ export function useComponentFeedback(
         resolve(value)
       }
       const method = options.type ?? 'warning'
+      const colors = theme?.value
       dialog[method]({
         title: options.title,
         content: options.content,
-        positiveText: options.positiveText,
-        negativeText: options.negativeText,
+        positiveText: options.positiveText ?? t('common.confirm'),
+        negativeText: options.negativeText ?? t('common.cancel'),
+        positiveButtonProps: {
+          type: method === 'error' ? 'error' : 'primary',
+          renderIcon: () => renderActionIcon('mdi:check', 14),
+        },
+        negativeButtonProps: {
+          ghost: false,
+          renderIcon: () => renderActionIcon('mdi:close', 14),
+          ...(colors && {
+            themeOverrides: {
+              textColor: colors.textColor2,
+              textColorHover: colors.textColor2,
+              textColorPressed: colors.textColor2,
+              textColorFocus: colors.textColor2,
+              border: `1px solid ${colors.borderColor}`,
+              borderHover: `1px solid ${colors.borderColor}`,
+            },
+          }),
+        },
         onPositiveClick: () => finish(true),
         onNegativeClick: () => finish(false),
         onClose: () => finish(false),
+        onEsc: () => finish(false),
+        onMaskClick: () => finish(false),
       })
     })
   }

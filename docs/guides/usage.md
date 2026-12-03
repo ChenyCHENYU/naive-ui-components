@@ -300,7 +300,16 @@ const fields = defineFormOptions([
 
 异步保存放在 `config.onSubmit` 中并等待完成；`@submit` 是完成后的通知事件，不等待监听器返回的 Promise。第二参数提供 `context?.signal`，可直接传给支持取消的请求；组件卸载会发出取消信号，并停止晚到的提交事件和提示。`submitSuccessText` / `resetSuccessText` 为可选反馈文案，默认不显示成功提示，也不代表数据已持久化。
 
-新增/编辑场景推荐用 `C_FormModal` 直接消费 Headless CRUD 的结构化 `editor`。字段、校验和布局继续由 `C_Form` 配置驱动，页面不再重复编写 Modal、按钮、loading 和草稿状态；默认采用紧凑小尺寸表单和右下角带图标操作按钮，宽度、表单尺寸与动作文案仍可覆盖：
+新增和编辑使用 `C_FormModal`。已有 Headless CRUD 的页面可以直接传入结构化 `editor`。只有保存回调时，使用组件库提供的 `useFormModalEditor`。
+
+```ts
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+
+const { editor, open } = useFormModalEditor(saveRecord)
+// 将 editor 传给 C_FormModal，维护动作调用 open(record, '编辑记录')
+```
+
+保存回调返回 `false` 或抛出错误会保留草稿。返回成功后，编辑器会关闭当前会话。字段、校验和布局继续由 `C_Form` 配置驱动。
 
 ```vue
 <script setup lang="ts">

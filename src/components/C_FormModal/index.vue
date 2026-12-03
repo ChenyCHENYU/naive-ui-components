@@ -151,7 +151,7 @@
     [
       () => props.editor,
       () => props.editor.visible.value,
-      () => props.sessionKey,
+      () => props.sessionKey ?? props.editor.sessionKey?.value,
     ],
     ([editor, visible, key], [previousEditor, , previousKey]) => {
       if (visible || editor !== previousEditor || key !== previousKey) {

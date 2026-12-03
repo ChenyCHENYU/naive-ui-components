@@ -14,6 +14,7 @@ export type {
   TableGlobalConfig,
 } from './context'
 export { createComponentTheme } from './adapters/naive/theme'
+export { useComponentFeedback } from './adapters/naive/feedback'
 export type { ComponentThemeConfig } from './adapters/naive/theme'
 export {
   COMPONENT_COLOR_PALETTES,
