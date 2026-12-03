@@ -5,13 +5,20 @@ import type { DataPickerSourceInput, DataPickerValue } from './types'
 export interface LocalDataPickerSourceOptions<
   T extends object,
   V extends DataPickerValue = DataPickerValue,
+  F extends object = Record<string, unknown>,
 > extends Pick<
-  DataPickerSourceInput<T, Record<string, unknown>, V>,
+  DataPickerSourceInput<T, F, V>,
   'rowKey' | 'label' | 'value' | 'debounce' | 'minChars'
 > {
   rows: readonly T[]
   /** 默认按名称搜索，需要匹配编码等字段时返回对应文本。 */
-  searchText?: (row: T) => string
+  searchText?: false | ((row: T) => string)
+  /** 在分页前应用结构化条件；由本地规则接管关键词时可设置 searchText: false。 */
+  filter?: (
+    row: T,
+    filters: Readonly<F> | undefined,
+    context: { search: string }
+  ) => boolean
   /** 粘贴编码与提交值不一致时提供精确文本映射。 */
   code?: (row: T) => string
 }
@@ -20,25 +27,34 @@ export interface LocalDataPickerSourceOptions<
 export function createLocalDataPickerSource<
   T extends object,
   V extends DataPickerValue = DataPickerValue,
+  F extends object = Record<string, unknown>,
 >({
   rows,
   searchText,
+  filter,
   code,
   ...identity
-}: LocalDataPickerSourceOptions<T, V>): DataPickerSourceInput<
-  T,
-  Record<string, unknown>,
-  V
-> {
+}: LocalDataPickerSourceOptions<T, V, F>): DataPickerSourceInput<T, F, V> {
   const getSearchText = searchText ?? identity.label
-  const source: DataPickerSourceInput<T, Record<string, unknown>, V> = {
+  const source: DataPickerSourceInput<T, F, V> = {
     ...identity,
-    request: async ({ page, pageSize, search, signal }) => {
+    request: async ({ page, pageSize, search, filters, signal }) => {
       signal.throwIfAborted()
       const keyword = search.trim().toLowerCase()
-      const matched = keyword
-        ? rows.filter(row => getSearchText(row).toLowerCase().includes(keyword))
-        : rows
+      const matchesKeyword =
+        keyword && getSearchText
+          ? (row: T) => getSearchText(row).toLowerCase().includes(keyword)
+          : undefined
+      const context = { search }
+      const matched =
+        filter || matchesKeyword
+          ? rows.filter(
+              row =>
+                (!matchesKeyword || matchesKeyword(row)) &&
+                (!filter || filter(row, filters, context))
+            )
+          : rows
+      signal.throwIfAborted()
       const start = (page - 1) * pageSize
       return {
         rows: matched.slice(start, start + pageSize),

@@ -357,6 +357,7 @@
     mergeGlobalConfig,
   } from './composables/useTableGlobalConfig'
   import { useRowDrag } from './composables/useRowDrag'
+  import { withRowActivation } from './composables/rowActivation'
   import {
     normalizeSelectionLimit,
     useCrossPageSelection,
@@ -766,10 +767,18 @@
     const forwarded = attrs.rowProps ?? attrs['row-props']
     const userProps =
       typeof forwarded === 'function' ? forwarded(row, index) : undefined
-    if (!rowDragEnabled.value) return userProps
+    const activeKey = props.activeRowKey
+    const rowKey = activeKey !== undefined ? resolvedRowKey(row) : undefined
+    const rowProps =
+      rowKey == null
+        ? userProps
+        : withRowActivation(userProps, rowKey === activeKey, () =>
+            publicEmit('row-activate', row as unknown as T, rowKey)
+          )
+    if (!rowDragEnabled.value) return rowProps
     const key = getTableRowDragKey(row, resolvedRowKey)
     return {
-      ...userProps,
+      ...rowProps,
       'data-c-table-row-key':
         key !== undefined && draggableRows.value.get(key) === row
           ? key

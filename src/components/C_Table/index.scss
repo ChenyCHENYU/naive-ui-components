@@ -26,6 +26,27 @@
 }
 
 // 显式密度才覆盖既有布局，变量停留在当前表格实例。
+.c-table-wrapper :deep(tr[data-c-table-activatable]) {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--c-primary, #2080f0);
+    outline-offset: -2px;
+  }
+
+  &[aria-selected='true'] > td {
+    background: color-mix(
+      in srgb,
+      var(--c-primary, #2080f0) 9%,
+      var(--c-table-bg)
+    );
+  }
+
+  &[aria-selected='true'] > td:first-child {
+    box-shadow: inset 2px 0 var(--c-primary, #2080f0);
+  }
+}
+
 .c-table-wrapper--compact {
   --c-table-gap: 8px;
   --c-table-button-font-size: 14px;

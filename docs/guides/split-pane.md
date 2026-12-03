@@ -100,6 +100,8 @@
 
 胶囊是独立的实际拖动区域，其视觉厚度不会改变 `gutterSize` 占用的布局空间。触屏下握柄厚度增至 24px、折叠按钮增至 28px，并保持按钮常驻；折叠到边缘时控件向容器内部停靠，避免被裁切。箭头使用本地 SVG，不请求远程图标。
 
+折叠切换和恢复使用短过渡，动画中可以直接反向操作或接手拖动。分栏位于滚动容器内时，组件会在操作结束后按最短距离平滑露出手柄。系统启用「减少动态效果」时，布局和滚动立即到位。
+
 键盘交互与 separator 语义参照 [W3C APG Window Splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/)。可用 `aria-label="订单主表"` 设置面板对应的可访问名称。
 
 - 拖动支持鼠标、触控笔和触屏 Pointer Events，不接管宿主的 `document.onmousemove`。

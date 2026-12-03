@@ -449,6 +449,8 @@ export interface TableRuntimeProps<T extends object = DataRecord, C = unknown> {
   data?: MaybeRefLike<T[]>
   loading?: MaybeRefLike<boolean>
   rowKey?: TableRowKey<T>
+  /** 提供当前活动行键启用行激活。传 null 表示允许激活但当前无活动行。 */
+  activeRowKey?: DataTableRowKey | null
   /** 默认生成序号列；false 关闭自动列，显式声明的 index 列按列配置展示。 */
   rowNumber?: boolean
   /** 功能配置的统一入口。 */
@@ -519,6 +521,7 @@ export interface TableEditEvents<T extends object = DataRecord> {
 export interface TableEmits<T extends object = DataRecord, C = DataRecord>
   extends TableExpandEvents<T>, TableSelectionEvents<T, C>, TableEditEvents<T> {
   'pagination-change': [page: number, pageSize: number]
+  'row-activate': [row: T, key: DataTableRowKey]
   'row-delete': [deletedRow: T, index: number]
   'batch-action-error': [error: unknown, actionKey: string]
   'row-key-error': [issues: TableRowKeyIssue<T>[]]

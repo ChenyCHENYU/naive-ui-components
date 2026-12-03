@@ -1,5 +1,14 @@
 # @robot-admin/naive-ui-components
 
+## 0.43.0
+
+### Minor Changes
+
+- - `C_Table` 提供可选的活动行与激活事件。键盘和鼠标可以切换当前记录，勾选与行内控件继续各自处理交互。
+  - `C_Tabs` 支持方向键和 Home / End，跳过禁用项，并可关联组件外部的内容面板。
+  - `C_DataPicker` 的本地数据源支持结构化筛选。`C_ResourceSchedule` 支持自定义刻度、状态与单独的条目激活事件。
+  - `C_SplitPane` 优化折叠与恢复动画，保持恢复手柄可达，并在减少动态效果模式下直接切换。
+
 ## 0.42.2
 
 ### Patch Changes

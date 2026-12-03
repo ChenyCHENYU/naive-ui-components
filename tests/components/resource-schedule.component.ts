@@ -121,3 +121,50 @@ test('renders invalid or empty input without mutating state', async () => {
   expect(wrapper.emitted('update:range')).toBeUndefined()
   wrapper.unmount()
 })
+
+test('places explicit clock ticks and activates eligible bookings without changing click selection', async () => {
+  const wrapper = mount(C_ResourceSchedule, {
+    props: {
+      resources,
+      bookings,
+      range,
+      axisTicks: [time(6), time(-1), time(4.5), time(0), time(4.5), NaN],
+      formatTick: (value: number) => `+${(value - origin) / hour}h`,
+      bookingTone: item => (item.key === 'long' ? 'info' : undefined),
+      bookingLabel: item => `Batch ${item.key}`,
+      activatable: item => item.key !== 'adjacent',
+      hideDetails: true,
+      locale: { locale: 'en-US' },
+    },
+  })
+  const ticks = wrapper.findAll('.c-resource-schedule__time > span')
+  expect(
+    ticks.map(tick => [
+      tick.text(),
+      (tick.element as HTMLSpanElement).style.left,
+    ])
+  ).toEqual([
+    ['+0h', '0%'],
+    ['+4.5h', '75%'],
+    ['+6h', '100%'],
+  ])
+  const [long, nested, adjacent] = wrapper.findAll(
+    '.c-resource-schedule__booking'
+  )
+  expect(long.attributes('data-tone')).toBe('info')
+  expect(long.attributes('title')).toContain('Batch long')
+  expect(long.attributes('aria-label')).toContain('Conflicting booking')
+
+  await long.trigger('click')
+  expect(wrapper.emitted('activate')).toBeUndefined()
+  await long.trigger('dblclick')
+  expect(wrapper.emitted('select')).toEqual([[bookings[1]]])
+  await nested.trigger('keydown', { key: 'Enter', repeat: true })
+  await nested.trigger('keydown', { key: 'Enter' })
+  await adjacent.trigger('dblclick')
+  expect(wrapper.emitted('select')).toEqual([[bookings[1]], [bookings[2]]])
+  expect(wrapper.emitted('activate')).toEqual([[bookings[1]], [bookings[2]]])
+  expect(nested.attributes('aria-pressed')).toBe('true')
+  expect(wrapper.find('.c-resource-schedule__detail').exists()).toBe(false)
+  wrapper.unmount()
+})
