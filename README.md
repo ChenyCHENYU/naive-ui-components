@@ -28,7 +28,7 @@
 
 **Naive UI Components** 是从 [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) 提炼的 Vue 3 组件库，以 `@robot-admin/naive-ui-components` 独立发布。表单、表格、实体选择和工作台可以通过类型化的配置接入。业务接口、权限和任务执行由宿主应用负责。
 
-当前仓库版本 **0.43.5**。`C_Table` 分页左侧显示总条数，可按表格选择经典或数字分页。小号操作栏统一为 24px 高、12px 字号和 8px 紧凑间距。 [表格分页](./docs/guides/table-density.md#分页样式) · [数据工作流](./docs/guides/data-workflows.md) · [变更记录](./CHANGELOG.md)
+当前仓库版本 **0.43.6**。表单配置、操作组、本地选择器数据源、查询序列化和弹窗编辑会话可统一从 `/workflows` 按需导入。 [组件接入](./docs/guides/usage.md) · [变更记录](./CHANGELOG.md)
 
 ## 快速开始
 
@@ -144,6 +144,8 @@ bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
 | 组件子路径        | 按组件导入 `C_组件名/style.css`，会加载所需的组合样式与共享变量                           |
 | 自动导入 Resolver | 在 Vite 的 `unplugin-vue-components` 中配置 `RobotNaiveUiResolver({ importStyle: true })` |
 | 根入口或全量注册  | 按需导入对应样式，或统一导入包根的 `style.css`                                            |
+
+业务脚本中的按钮与表单配置、本地候选数据源、查询序列化和弹窗编辑会话可以统一从 `/workflows` 导入。 [组合函数用法](./docs/guides/usage.md#业务脚本中的组合函数)
 
 使用内置富文本字段时导入完整样式。普通表单与表格可以选用 `C_Form/base.css` 和 `C_Table/base.css`，自动导入对应的选项为 `importStyle: 'base'`。配置方式见[导入指南](./docs/guides/usage.md#导入方式)。
 

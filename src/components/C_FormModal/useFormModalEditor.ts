@@ -1,9 +1,7 @@
 import { computed, getCurrentScope, onScopeDispose, ref, shallowRef } from 'vue'
-import {
-  useComponentFeedback,
-  useComponentLocale,
-} from '../../component-config'
+import { useMessageFeedback } from '../../adapters/naive/messageFeedback'
 import { useActionTask } from '../../composables/useActionTask'
+import { useComponentLocale } from '../../composables/useComponentLocale'
 import { notifyObserver } from '../../core/observer'
 import { cloneData } from '../../utils/data'
 import type { FormModalEditor, FormModalMode } from './types'
@@ -15,7 +13,7 @@ export function useFormModalEditor<T extends object>(
     mode: FormModalMode
   ) => void | boolean | Promise<void | boolean>
 ) {
-  const feedback = useComponentFeedback()
+  const { notify } = useMessageFeedback()
   const { t } = useComponentLocale()
   const tasks = useActionTask<number>()
   const session = ref(0)
@@ -57,7 +55,7 @@ export function useFormModalEditor<T extends object>(
         if (current()) {
           const message =
             error instanceof Error ? error.message : t('formModal.saveFailed')
-          notifyObserver(() => feedback.warning(message))
+          notifyObserver(() => notify('warning', message))
         }
         return false
       }

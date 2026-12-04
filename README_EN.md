@@ -28,7 +28,7 @@
 
 **Naive UI Components** is a Vue 3 library extracted from [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) and published independently as `@robot-admin/naive-ui-components`. It provides typed configuration for forms, tables, entity pickers, and workspaces. The host application owns endpoints, permissions, and task execution.
 
-The current repository version is **0.43.5**. `C_Table` shows the total on the left and lets each table choose classic or numbered pagination. Small action bars use 24px buttons, 12px text, and an 8px compact gap. [Table configuration](./docs/guides/usage.en.md#recommended-c_form--c_table-setup) · [Data workflows](./docs/guides/data-workflows.md) · [Changelog](./CHANGELOG.md)
+The current repository version is **0.43.6**. Import form configuration, action definitions, local picker sources, query serialization, and form dialog sessions on demand from `/workflows`. [Usage guide](./docs/guides/usage.en.md) · [Changelog](./CHANGELOG.md)
 
 ## Quick start
 
@@ -144,6 +144,8 @@ Provide a reactive `persistPrefix` via `TABLE_GLOBAL_CONFIG_KEY`, then give each
 | Component subpaths                  | Import `C_Component/style.css` for the component, composed styles, and shared tokens                |
 | Resolver                            | Set `RobotNaiveUiResolver({ importStyle: true })` in Vite's `unplugin-vue-components` configuration |
 | Package root or global registration | Import the individual styles you need or the package root's `style.css`                             |
+
+Import action and form configuration, local picker sources, query serialization, and form dialog sessions from `/workflows` in page scripts. [Workflow helper imports](./docs/guides/usage.en.md#helpers-for-page-scripts)
 
 Use full styles for built-in rich-text fields. Ordinary forms and tables can use `C_Form/base.css` and `C_Table/base.css`, or `importStyle: 'base'` with the resolver. See [import strategies](./docs/guides/usage.en.md#import-strategies) for configuration examples.
 

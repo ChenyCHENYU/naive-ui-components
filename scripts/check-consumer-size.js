@@ -4,7 +4,24 @@ import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const workflowHelpers = [
+  'defineActions',
+  'createLocalDataPickerSource',
+  'defineFormConfig',
+  'defineFormOptions',
+  'serializeSearch',
+  'useFormModalEditor',
+]
 const cases = [
+  ...['workflows', 'index'].map(component => ({
+    name: `${component} helpers`,
+    component,
+    helpers: workflowHelpers,
+    budget: 16 * 1024,
+    cssBudget: 0,
+    forbiddenComponents:
+      /(?:\/(?:C_[^/]+|fieldRenderers|formModal)\.js$|\/naive-ui\/(?:es|lib)\/(?:dialog|data-table|tree)\/)/,
+  })),
   {
     name: 'C_Breadcrumb',
     component: 'C_Breadcrumb',
@@ -229,11 +246,13 @@ const failures = []
 for (const scenario of cases) {
   const entry = `virtual:consumer-size-${scenario.component}`
   const componentPath = path.join(root, 'dist', `${scenario.component}.js`)
-  const cssPath = path.join(root, 'dist', scenario.css)
-  const source = `import { createApp, h, ref } from 'vue';
-    import { ${scenario.component} } from ${JSON.stringify(componentPath)};
-    import ${JSON.stringify(cssPath)};
-    createApp({ render: () => h(${scenario.component}, ${scenario.props}) }).mount('#app');`
+  const source = scenario.helpers
+    ? `import { ${scenario.helpers.join(', ')} } from ${JSON.stringify(componentPath)};
+      globalThis.consumerHelpers = [${scenario.helpers.join(', ')}];`
+    : `import { createApp, h, ref } from 'vue';
+      import { ${scenario.component} } from ${JSON.stringify(componentPath)};
+      import ${JSON.stringify(path.join(root, 'dist', scenario.css))};
+      createApp({ render: () => h(${scenario.component}, ${scenario.props}) }).mount('#app');`
   const result = await build({
     root,
     configFile: false,
@@ -293,7 +312,10 @@ for (const scenario of cases) {
       )
     }
   }
-  if (scenario.cssBudget) {
+  if (scenario.helpers && chunks.length !== initial.size) {
+    failures.push(`${scenario.name}: emitted unexpected deferred chunks`)
+  }
+  if (scenario.cssBudget !== undefined) {
     const cssBytes = outputs
       .filter(
         output => output.type === 'asset' && output.fileName.endsWith('.css')

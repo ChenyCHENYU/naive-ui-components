@@ -4,7 +4,7 @@ import {
   mount,
   type VueWrapper,
 } from '@vue/test-utils'
-import { NButton, NModal } from 'naive-ui'
+import { NButton, NMessageProvider, NModal } from 'naive-ui'
 import { expect, test, vi } from 'vitest'
 import { defineComponent, h, KeepAlive, nextTick, ref, shallowRef } from 'vue'
 import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
@@ -16,7 +16,10 @@ import type {
   FormModalInstance,
   FormModalProps,
 } from '../../src/components/C_FormModal/types'
-import { FORM_GLOBAL_CONFIG_KEY } from '../../src/context'
+import {
+  COMPONENT_FEEDBACK_KEY,
+  FORM_GLOBAL_CONFIG_KEY,
+} from '../../src/context'
 
 interface Draft {
   name: string
@@ -46,6 +49,49 @@ test('回调编辑器隔离旧保存，新的记录可以继续编辑及重试',
   expect(save).toHaveBeenLastCalledWith({ name: '已修改' }, 'create')
   expect(editor.visible.value).toBe(false)
 })
+
+test.each([true, false])(
+  '保存失败保留草稿并通知用户（自定义反馈 %s）',
+  async customFeedback => {
+    const warning = vi.fn()
+    const failure = '保存失败，请重试'
+    const Editor = defineComponent({
+      setup() {
+        const { editor, open } = useFormModalEditor<Draft>(() => {
+          throw new Error(failure)
+        })
+        open({ name: '待重试' }, '编辑记录')
+        return () =>
+          h(
+            'button',
+            { onClick: () => editor.submit() },
+            editor.model.value?.name
+          )
+      },
+    })
+    const wrapper = mount(NMessageProvider, {
+      attachTo: document.body,
+      slots: { default: () => h(Editor) },
+      global: {
+        provide: customFeedback ? { [COMPONENT_FEEDBACK_KEY]: { warning } } : {},
+      },
+    })
+
+    try {
+      await wrapper.get('button').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('button').text()).toBe('待重试')
+      if (customFeedback) {
+        expect(warning).toHaveBeenCalledExactlyOnceWith(failure, undefined)
+        expect(document.body.textContent).not.toContain(failure)
+      } else {
+        expect(document.body.textContent).toContain(failure)
+      }
+    } finally {
+      wrapper.unmount()
+    }
+  }
+)
 
 function deferred<T>() {
   let resolve!: (value: T) => void

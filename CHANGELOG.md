@@ -1,5 +1,11 @@
 # @robot-admin/naive-ui-components
 
+## 0.43.6
+
+### Patch Changes
+
+- 通过 `/workflows` 集中提供操作组与表单配置、本地选择器数据源、查询序列化和弹窗编辑会话。旧入口继续可用，单独导入这些辅助函数时可按需排除组件界面和样式。
+
 ## 0.43.5
 
 ### Patch Changes

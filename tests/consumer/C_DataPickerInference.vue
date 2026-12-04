@@ -2,9 +2,10 @@
   import { ref } from 'vue'
   import {
     C_DataPicker,
-    createLocalDataPickerSource,
+    createLocalDataPickerSource as createLegacyLocalSource,
     type DataPickerValue,
   } from '@robot-admin/naive-ui-components/C_DataPicker'
+  import { createLocalDataPickerSource } from '@robot-admin/naive-ui-components/workflows'
 
   const material = { id: 1, name: '物料' }
   const source = {
@@ -28,7 +29,7 @@
     request: source.request,
     label: source.label,
   }
-  const legacyLocal = createLocalDataPickerSource({
+  const legacyLocal = createLegacyLocalSource({
     rows: [material],
     rowKey: 'id',
     label: source.label,
