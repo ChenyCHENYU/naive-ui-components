@@ -1,8 +1,8 @@
 <script setup lang="ts">
   import { ref } from 'vue'
+  import { serializeSearch } from '@robot-admin/naive-ui-components/workflows'
   import {
     C_FormSearch,
-    serializeSearch,
     type SearchFieldContext,
     type SearchFormItem,
     type SearchNumberRangeValue,

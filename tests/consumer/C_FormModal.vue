@@ -23,13 +23,12 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { C_FormModal } from '@robot-admin/naive-ui-components'
   import {
-    C_FormModal,
     defineFormConfig,
     defineFormOptions,
-    type FormModalEditor,
-  } from '@robot-admin/naive-ui-components'
+    useFormModalEditor,
+  } from '@robot-admin/naive-ui-components/workflows'
 
   interface RecordForm {
     id: string
@@ -37,19 +36,10 @@
     note: string
   }
 
-  const model = ref<RecordForm | null>(null)
-  const editor: FormModalEditor<RecordForm> = {
-    visible: ref(false),
-    mode: ref('create'),
-    model,
-    title: ref('Create record'),
-    loading: computed(() => false),
-    setModel: value => {
-      model.value = value
-    },
-    close: () => undefined,
-    submit: async () => true,
-  }
+  const { editor } = useFormModalEditor(
+    (record: RecordForm) => record.name.trim().length > 0
+  )
+  const { model } = editor
   const options = defineFormOptions<RecordForm>([
     { type: 'input', prop: 'name', label: 'Name' },
   ])

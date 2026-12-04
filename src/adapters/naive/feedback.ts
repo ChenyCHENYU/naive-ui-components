@@ -1,10 +1,10 @@
-import { getCurrentInstance, inject, toValue, type MaybeRefOrGetter } from 'vue'
-import { useDialog, useMessage, useThemeVars } from 'naive-ui'
+import { getCurrentInstance, type MaybeRefOrGetter } from 'vue'
+import { useDialog, useThemeVars } from 'naive-ui'
 import { renderActionIcon } from '../../components/C_ActionBar/actionIcon'
 import { useComponentLocale } from '../../composables/useComponentLocale'
-import { COMPONENT_FEEDBACK_KEY } from '../../context'
 import type { ComponentFeedback, ConfirmOptions } from '../../core/contracts'
 import { resolvePrimaryActionColors } from '../../core/theme'
+import { useMessageFeedback } from './messageFeedback'
 
 /** Reuse Naive providers when present and safely degrade to injected/no-op feedback. */
 export function useComponentFeedback(
@@ -13,32 +13,15 @@ export function useComponentFeedback(
   const instance = getCurrentInstance()
   const theme = instance ? useThemeVars() : undefined
   const { t } = useComponentLocale()
-  const global = instance ? inject(COMPONENT_FEEDBACK_KEY, {}) : {}
-  let message: ReturnType<typeof useMessage> | null = null
+  const { adapter, notify } = useMessageFeedback(local)
   let dialog: ReturnType<typeof useDialog> | null = null
 
   if (instance) {
-    try {
-      message = useMessage()
-    } catch {
-      message = null
-    }
     try {
       dialog = useDialog()
     } catch {
       dialog = null
     }
-  }
-
-  const adapter = () => toValue(local) ?? global
-  const notify = (
-    type: 'success' | 'error' | 'warning' | 'info',
-    text: string,
-    cause?: unknown
-  ) => {
-    const handler = adapter()[type]
-    if (handler) handler(text, cause)
-    else message?.[type](text)
   }
 
   const confirm = async (options: ConfirmOptions): Promise<boolean> => {

@@ -64,6 +64,21 @@ Each component provides an independent subpath entry that loads only the target 
 
 > Subpath imports provide full TypeScript support (`.d.ts`) with IDE auto-completion for props / emits / slots. Component-specific utilities such as `createMenuOptions` are exported from the same component subpath, so consumers do not need the root entry for one helper.
 
+### Helpers for page scripts
+
+Use `/workflows` for helpers shared by tables, search panels, and form dialogs. Let the model or callback supply the type context. Type-only imports can share the package root, and `satisfies` checks independently declared configurations.
+
+```ts
+import {
+  createLocalDataPickerSource,
+  defineActions,
+  serializeSearch,
+  useFormModalEditor,
+} from '@robot-admin/naive-ui-components/workflows'
+```
+
+This entry also exports `defineFormOptions` and `defineFormConfig`. Templates can load components and styles through the resolver or individual component subpaths.
+
 ### Standalone Composables
 
 ```typescript

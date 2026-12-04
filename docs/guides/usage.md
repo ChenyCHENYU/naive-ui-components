@@ -83,6 +83,21 @@ app.provide(COMPONENT_FEEDBACK_KEY, {
 
 默认中文，内置支持 `zh-CN` / `en-US`，自定义 `messages` 或 `t` 沿用现有协议。需要动态切换时提供响应式对象或 `locale` getter。Tree、Transfer、SplitPane、Chat、NotificationCenter、Theme、Language、Skeleton、Timeline、Upload、AvatarGroup、City、GlobalSearch、Guide、Login 的内置文案与已有 Form/Table/Search/Breadcrumb 一起使用该上下文；DataPicker 的局部语言也传给内嵌分类树。业务标题、菜单名称和显式传入的文案由宿主管理，上传文件名和服务端错误保持原文。
 
+### 业务脚本中的组合函数
+
+表格、搜索和弹窗的脚本可以共用 `/workflows`。配置助手可从业务模型和回调推断类型。跨组件使用的纯类型可从包根集中 `import type`，独立保存的配置可用 `satisfies` 保留字段检查。
+
+```ts
+import {
+  createLocalDataPickerSource,
+  defineActions,
+  serializeSearch,
+  useFormModalEditor,
+} from '@robot-admin/naive-ui-components/workflows'
+```
+
+`defineFormOptions` 和 `defineFormConfig` 也可从这里导入。组合入口提供数据源、配置、查询序列化和编辑会话。模板的组件及样式使用 Resolver 或组件子路径。
+
 ### Composables 单独使用
 
 ```typescript
