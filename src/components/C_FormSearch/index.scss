@@ -5,12 +5,8 @@
   // 宿主主题可能给所有 Naive 卡片加上悬停动效，查询面板默认保持静止。
   &.n-card:not(.n-card--hoverable) {
     transition: none !important;
-
-    &,
-    &:hover {
-      border-color: var(--c-border, var(--c-theme-border, #e5e7eb)) !important;
-      box-shadow: var(--c-shadow-sm, var(--c-theme-shadow-sm, none)) !important;
-    }
+    border-color: var(--c-border, var(--c-theme-border, #e5e7eb)) !important;
+    box-shadow: var(--c-shadow-sm, var(--c-theme-shadow-sm, none)) !important;
   }
 
   :deep(:is(.n-card-content, .n-card__content)) {
