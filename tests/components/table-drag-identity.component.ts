@@ -48,6 +48,26 @@ const move = (
 }
 
 describe('table drag uses stable business row identity', () => {
+  test('adding a row with an equivalent config preserves the bound Sortable', async () => {
+    const data = [{ id: 1 }, { id: 2 }]
+    const wrapper = mount(C_Table<DataRecord>, {
+      props: {
+        data,
+        columns: [{ key: 'id', title: 'ID' }],
+        config: { ...base, rowDrag: { handleSelector: '.handle' } },
+      },
+    })
+    const drag = await activeDrag(wrapper)
+    await wrapper.setProps({
+      data: [...data, { id: 3 }],
+      config: { ...base, rowDrag: { handleSelector: '.handle' } },
+    })
+    const current = await activeDrag(wrapper)
+    expect(current.instance).toBe(drag.instance)
+    expect(markedRows(current.element)).toHaveLength(3)
+    wrapper.unmount()
+  })
+
   test('initial mount binds without toggling rowDrag, and tree children cannot reorder unrelated roots', async () => {
     const source = [
       { id: 'parent', children: [{ id: 'child' }] },

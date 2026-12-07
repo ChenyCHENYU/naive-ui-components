@@ -7,19 +7,22 @@
 -->
 <template>
   <NCard
-    class="form-search-card custom-card"
+    class="form-search-card"
     :class="density && `form-search-card--${density}`"
     :style="densityStyle"
     :bordered="bordered"
   >
     <NForm
       class="form-search"
-      :class="{ 'form-search--grid': gridLayout }"
+      :class="{
+        'form-search--grid': gridLayout,
+        'form-search--compact-grid': compactGridLayout,
+      }"
       :model="formParams"
       ref="formRef"
       :size="resolvedSize"
       :label-placement="config?.labelPlacement || 'top'"
-      :label-width="config?.labelWidth"
+      :label-width="labelWidth"
       @submit.prevent="searchFn"
     >
       <div
@@ -29,6 +32,10 @@
       >
         <div
           class="form-search-item-box"
+          :class="{
+            'form-search-item-box--small':
+              item.type !== 'custom' && fieldSize(item) === 'small',
+          }"
           v-for="(item, index) of availableFields"
           v-show="expanded || index < foldThreshold"
           :key="item.prop || index"
@@ -586,6 +593,19 @@
   }
 
   const gridLayout = computed(() => props.config?.layout === 'grid')
+  const compactGridLayout = computed(
+    () =>
+      gridLayout.value &&
+      density.value === 'compact' &&
+      props.config?.labelPlacement === 'left'
+  )
+  const labelWidth = computed(
+    () =>
+      props.config?.labelWidth ??
+      (gridLayout.value && props.config?.labelPlacement === 'left'
+        ? 'auto'
+        : undefined)
+  )
   // Existing custom fields can already claim their own slot by prop or name.
   const actionsSlotIsField = computed(() =>
     props.formItemList.some(
@@ -605,7 +625,10 @@
     enabled: gridLayout.value,
     minWidth:
       props.config?.fieldMinWidth ?? (density.value === 'compact' ? 208 : 260),
-    gap: density.value ? densityTokens.value.gap : 32,
+    gap:
+      compactGridLayout.value || density.value === undefined
+        ? 32
+        : densityTokens.value.gap,
     columns: props.config?.columns,
   }))
   const fieldOptions = (

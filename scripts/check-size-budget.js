@@ -107,7 +107,9 @@ const totalSize = files.reduce(
 // 0.43.3 分离原生按钮和业务按钮主题，补充 1 KiB 双格式产物余量。
 // 数字分页与其声明、折行样式合计超出物理产物上限 969 B，追加 1 KiB。
 // 无界面工作流拆分后的 ESM、CJS 与类型声明物理产物合计净增 6,523 B，使用既有余量并追加 6 KiB。
-const totalLimit = 5 * 1024 * 1024 + 290 * 1024
+// 单元格编辑列宽与搜索静态面板的双格式产物相对 0.43.6 净增 1,707 B，追加 2 KiB。
+// 紧凑搜索的间距与字号净增 1,319 B，使用既有余量并补 1 KiB 物理产物空间。
+const totalLimit = 5 * 1024 * 1024 + 293 * 1024
 if (totalSize - sheetJsSize > totalLimit) {
   failures.push(
     `dist excluding reviewed SheetJS: ${totalSize - sheetJsSize} bytes > ${totalLimit} bytes`

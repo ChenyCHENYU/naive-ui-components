@@ -33,7 +33,11 @@ import { renderEditComponent } from '../editRenderer'
 export { renderEditComponent } from '../editRenderer'
 import { flattenTableColumns, mapTableColumnLeaves } from '../helpers'
 import C_Icon from '../../C_Icon/index.vue'
-import { columnPixels, allocateColumnWidths } from './columnLayout'
+import {
+  columnPixels,
+  allocateColumnWidths,
+  CELL_EDITOR_COLUMN_MIN_WIDTH,
+} from './columnLayout'
 import { nativeCellEllipsis } from './nativeCellEllipsis'
 import { useInlineEdit } from './useInlineEdit'
 
@@ -44,6 +48,7 @@ interface TableManagerRef {
   editStates: {
     cellEdit: {
       isSaving?: Ref<boolean>
+      editingCell?: Readonly<Ref<{ columnKey: string | null }>>
       isEditingCell: (rowKey: DataTableRowKey, columnKey: string) => boolean
       getEditingCellValue: (
         rowKey: DataTableRowKey,
@@ -550,6 +555,9 @@ export function useTableColumns(
   /* ================= 列映射 ================= */
 
   const measure = createColumnMeasurer()
+  const hasCellEditor = computed(
+    () => config.value.editable && editModeChecker.value.isCellEditMode()
+  )
   const headerWidth = (column: TableColumn, font: string) =>
     Math.ceil(
       measure(column.title ?? String(column.key ?? ''), font) +
@@ -561,6 +569,8 @@ export function useTableColumns(
     const { formatter, status } = column
     const key = String(column.key)
     const formatterConfig = formatter ? config.value.formatterConfig : undefined
+    // 与只读编辑单元格的 24px 图标和 4px gap 对齐。
+    const editSpace = hasCellEditor.value && column.editable !== false ? 28 : 0
     let width = 0
     const rows = options.data?.value ?? []
     const count = Math.min(rows.length, 100)
@@ -582,7 +592,10 @@ export function useTableColumns(
     const min = column.minWidth ?? 80
     return Math.max(
       min,
-      Math.min(Math.max(min, column.maxWidth ?? 360), Math.ceil(width + 28))
+      Math.min(
+        Math.max(min, column.maxWidth ?? 360),
+        Math.ceil(width + 28 + editSpace)
+      )
     )
   }
 
@@ -610,7 +623,7 @@ export function useTableColumns(
 
   // 表头完整展示优先，声明宽度和内容上限不能压缩标题。
   const widthWithHeader = (width: number | string, floor: number) =>
-    typeof width === 'number' ? Math.max(width, floor) : width
+    (columnPixels({ width }) ?? Infinity) < floor ? floor : width
 
   /** 序号列 */
   const mapIndexColumn = (
@@ -619,15 +632,16 @@ export function useTableColumns(
   ): DataTableColumn => {
     const col = column as ColumnWithKey
     const title = col.title ?? options.rowNumberTitle?.() ?? '序号'
+    const floor = getHeaderFloor({ ...col, title })
     return {
       ...col,
       type: undefined,
       key: '_index',
       title,
-      width: widthWithHeader(
-        col.width ?? 50,
-        getHeaderFloor({ ...col, title })
-      ),
+      width: widthWithHeader(col.width ?? 50, floor),
+      minWidth: Math.max(col.minWidth ?? 0, floor),
+      maxWidth:
+        col.maxWidth == null ? undefined : Math.max(col.maxWidth, floor),
       className: [col.className, 'c-table-index-column']
         .filter(Boolean)
         .join(' '),
@@ -691,11 +705,7 @@ export function useTableColumns(
     const getHeaderFloor = (column: TableColumn) => {
       headerFont ??= options.getFont?.(true) ?? '600 13px sans-serif'
       const floor = headerWidth(column, headerFont)
-      if (
-        !column.type &&
-        typeof column.width === 'number' &&
-        floor > column.width
-      )
+      if (!column.type && (columnPixels(column) ?? Infinity) < floor)
         hasHeaderFloor = true
       return floor
     }
@@ -809,8 +819,7 @@ export function useTableColumns(
         columnPixels(column) === undefined
     )
   })
-  const computedColumns = computed(() => {
-    const { columns } = columnLayout.value
+  const getWidthOptions = () => {
     const viewport = options.viewportWidth?.value
     if (frozenWidths && (viewport?.outerWidth ?? 0) !== frozenOuterWidth)
       frozenWidths = undefined
@@ -829,11 +838,33 @@ export function useTableColumns(
         )
         .map(column => column.key!)
     )
-    return allocateColumnWidths(columns, {
+    return {
       available: native ? 0 : (viewport?.width ?? 0),
       automatic,
       pending: pendingWidths,
       frozen: frozenWidths,
+    }
+  }
+  const normalColumns = computed(() =>
+    allocateColumnWidths(columnLayout.value.columns, getWidthOptions())
+  )
+  const computedColumns = computed(() => {
+    const columns = normalColumns.value
+    if (!hasCellEditor.value || usesNativeWidths.value) return columns
+    const editingKey =
+      tableManager.editStates.cellEdit.editingCell?.value.columnKey
+    if (editingKey == null) return columns
+    const editingColumn = flattenTableColumns(columns).find(
+      column => 'key' in column && column.key === editingKey
+    )
+    if (
+      !editingColumn ||
+      (columnPixels(editingColumn) ?? Infinity) >= CELL_EDITOR_COLUMN_MIN_WIDTH
+    )
+      return columns
+    return allocateColumnWidths(columnLayout.value.columns, {
+      ...getWidthOptions(),
+      editingKey,
     })
   })
 
@@ -910,7 +941,7 @@ export function useTableColumns(
 
   const rememberColumnWidth = (key: DataTableRowKey, width: number) => {
     if (!Number.isFinite(width) || width < 0) return
-    const current = flattenTableColumns(computedColumns.value)
+    const current = flattenTableColumns(normalColumns.value)
     if (
       current.some(
         column =>

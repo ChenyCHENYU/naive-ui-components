@@ -3,6 +3,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { NDataTable, type DataTableProps } from 'naive-ui'
 import { h, ref } from 'vue'
 import C_Table from '../../src/components/C_Table/index.vue'
+import { allocateColumnWidths } from '../../src/components/C_Table/composables/columnLayout'
 import { flattenTableColumns } from '../../src/components/C_Table/helpers'
 import type {
   DataRecord,
@@ -37,6 +38,134 @@ function expectManagedWidths(wrapper: VueWrapper) {
   expect(wrapper.getComponent(NDataTable).props('tableLayout')).toBe('fixed')
   return widths
 }
+
+test('formatted text in an editable column leaves room for the edit handle', async () => {
+  const wrapper = mount(C_Table<DataRecord>, {
+    props: {
+      data: [{ active: true, inactive: true }],
+      rowNumber: false,
+      columns: ['active', 'inactive'].map<TableColumn>(key => ({
+        key,
+        title: '状态',
+        editable: key === 'active',
+        formatter: { type: 'enum', mapping: { true: '已通过复核等待发运' } },
+      })),
+      config: { ...baseConfig, edit: { mode: 'cell' } },
+    },
+  })
+  await flushPromises()
+  const [editable, readOnly] = expectManagedWidths(wrapper)
+  expect(Number(editable) - Number(readOnly)).toBe(28)
+})
+
+test('pixel declarations and index constraints cannot shrink below their titles', async () => {
+  const wrapper = mount(C_Table<DataRecord>, {
+    props: {
+      data: rows,
+      columns: [
+        { type: 'index', title: '生产记录序号', width: 18, maxWidth: 24 },
+        { key: 'customer', title: '业务客户名称', width: '20px' },
+      ],
+      config: baseConfig,
+    },
+  })
+  await flushPromises()
+  const [index, customer] = leaves(wrapper)
+  expect(Number(index.width)).toBeGreaterThan(24)
+  expect(index.minWidth).toBe(index.width)
+  expect(index.maxWidth).toBe(index.width)
+  expect(Number(customer.width)).toBeGreaterThan(20)
+  expect(customer.minWidth).toBe(customer.width)
+})
+
+test('the active editor uses available width without reducing another content column below its measured width', () => {
+  const columns = [
+    { key: 'name', width: 96 },
+    { key: 'note', width: 120 },
+  ]
+  const options = {
+    automatic: new Set(['name', 'note']),
+    pending: new Map(),
+    editingKey: 'name',
+  }
+  expect(
+    allocateColumnWidths(columns, { ...options, available: 355 }).map(
+      column => column.width
+    )
+  ).toEqual([200, 155])
+  expect(
+    allocateColumnWidths(columns, { ...options, available: 265 }).map(
+      column => column.width
+    )
+  ).toEqual([200, 120])
+})
+
+test.each(['cancel', 'save'])(
+  'temporary editor width restores manual bounds on %s',
+  async action => {
+    const persistKey = `editor-width-${action}`
+    localStorage.removeItem(`c_table_cols_${persistKey}`)
+    const wrapper = mount(C_Table<DataRecord>, {
+      props: {
+        data: rows,
+        rowNumber: false,
+        columns: [
+          { ...columns[0], width: 96, maxWidth: 110 },
+          ...columns.slice(1),
+        ],
+        config: { ...baseConfig, persistKey, edit: { mode: 'cell' } },
+      },
+    })
+    await flushPromises()
+    const normal = expectManagedWidths(wrapper)
+    await wrapper.get('tbody .cell-edit-icon').trigger('click')
+    expect(expectManagedWidths(wrapper)).toEqual([200, ...normal.slice(1)])
+    expect(leaves(wrapper)[0].maxWidth).toBe(200)
+    await wrapper.get(`.cell-action-${action}`).trigger('click')
+    await flushPromises()
+    expect(expectManagedWidths(wrapper)).toEqual(normal)
+    expect(leaves(wrapper)[0].maxWidth).toBe(110)
+    expect(localStorage.getItem(`c_table_cols_${persistKey}`)).toBeNull()
+    wrapper.unmount()
+  }
+)
+
+test('opening an editor clears a stale native resize without writing its temporary width to preferences', async () => {
+  vi.useFakeTimers()
+  const persistKey = 'editor-width-after-drag'
+  const storage = `c_table_cols_${persistKey}`
+  localStorage.removeItem(storage)
+  const wrapper = mount(C_Table<DataRecord>, {
+    props: {
+      data: rows,
+      rowNumber: false,
+      columns,
+      config: { ...baseConfig, persistKey, edit: { mode: 'cell' } },
+    },
+  })
+  await flushPromises()
+  const table = wrapper.getComponent(NDataTable)
+  const resize = table.props('onUnstableColumnResize')!
+  resize(
+    105,
+    105,
+    leaves(wrapper)[0] as Parameters<typeof resize>[2],
+    () => 105
+  )
+  await vi.advanceTimersByTimeAsync(150)
+  await flushPromises()
+  const normal = expectManagedWidths(wrapper)
+  const saved = localStorage.getItem(storage)
+  expect(normal[0]).toBe(105)
+  expect(JSON.parse(saved!).columns).toEqual([{ key: 'customer', width: 105 }])
+
+  await wrapper.get('tbody .cell-edit-icon').trigger('click')
+  expect(expectManagedWidths(wrapper)).toEqual([200, ...normal.slice(1)])
+  await wrapper.get('.cell-action-cancel').trigger('click')
+  expect(expectManagedWidths(wrapper)).toEqual(normal)
+  expect(localStorage.getItem(storage)).toBe(saved)
+  wrapper.unmount()
+})
 
 for (const scrollX of [undefined, 1050]) {
   test(`content widths stay numeric and own the actual canvas with scrollX=${scrollX}`, async () => {

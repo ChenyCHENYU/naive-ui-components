@@ -1,6 +1,9 @@
 import type { DataTableColumn, DataTableRowKey } from 'naive-ui'
 import { flattenTableColumns, mapTableColumnLeaves } from '../helpers'
 
+// 留出单行控件、保存/取消及表格留白所需的宽度。
+export const CELL_EDITOR_COLUMN_MIN_WIDTH = 200
+
 /** 原生百分比等宽度由 Naive 处理；纯数值和 px 才进入包内分配。 */
 export function columnPixels(
   column: Pick<DataTableColumn, 'width'>
@@ -33,6 +36,7 @@ interface ColumnLayoutOptions {
   automatic: ReadonlySet<DataTableRowKey>
   pending: ReadonlyMap<DataTableRowKey, number>
   frozen?: ReadonlyMap<DataTableRowKey, number>
+  editingKey?: DataTableRowKey
 }
 
 function limitColumnWidth(column: DataTableColumn, width: number | undefined) {
@@ -53,6 +57,12 @@ export function allocateColumnWidths(
   const leaves = flattenTableColumns(columns)
   const bases = leaves.map(columnPixels)
   const numeric = bases.every(width => width !== undefined)
+  const editingColumn =
+    options.editingKey === undefined
+      ? undefined
+      : leaves.find(
+          column => 'key' in column && column.key === options.editingKey
+        )
   const widths = leaves.map((column, index) => {
     const key = 'key' in column ? column.key : undefined
     const automatic = key !== undefined && options.automatic.has(key)
@@ -61,7 +71,10 @@ export function allocateColumnWidths(
       key === undefined
         ? bases[index]
         : (options.pending.get(key) ?? frozen ?? bases[index])
-    return limitColumnWidth(column, preferred)
+    const width = limitColumnWidth(column, preferred)
+    return column === editingColumn
+      ? Math.max(CELL_EDITOR_COLUMN_MIN_WIDTH, width ?? 0)
+      : width
   })
   if (
     numeric &&
@@ -75,6 +88,7 @@ export function allocateColumnWidths(
       'key' in column &&
       options.automatic.has(column.key) &&
       !options.pending.has(column.key) &&
+      column !== editingColumn &&
       bases[index]! > 0
         ? [index]
         : []
@@ -104,6 +118,17 @@ export function allocateColumnWidths(
   )
   return mapTableColumnLeaves(columns, column => {
     const width = assigned.get(column)
+    if (column === editingColumn && width !== undefined)
+      return {
+        ...column,
+        width,
+        minWidth: width,
+        maxWidth:
+          typeof column.maxWidth === 'number'
+            ? Math.max(width, column.maxWidth)
+            : column.maxWidth,
+        resizable: false,
+      }
     return width === undefined || width === columnPixels(column)
       ? column
       : { ...column, width }

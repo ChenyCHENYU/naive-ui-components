@@ -242,9 +242,10 @@
 :deep(.cell-edit-wrapper) {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 4px;
   width: 100%;
   padding: var(--c-table-cell-padding, 6px 8px);
+  padding-inline: 0;
   min-height: var(--c-table-cell-min-height, 36px);
   border-radius: var(--c-radius-sm, var(--c-theme-radius-sm, 4px));
   transition: all 0.2s ease;
@@ -271,10 +272,10 @@
 // 单元格内容
 :deep(.cell-value) {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-right: 16px;
   line-height: 1.4;
   font-size: 13px;
 }
@@ -289,7 +290,6 @@
   justify-content: center;
   border-radius: 50%;
   cursor: pointer;
-  margin-left: 4px;
   transition: all 0.25s ease;
   color: var(--c-success, var(--c-theme-success, #18a058));
   opacity: 0;
@@ -321,11 +321,11 @@
 
 // ================= 7. 单元格编辑状态样式 =================
 
-// 宽列同排，窄列将操作组换到下一行，保留输入框的有效宽度。
+// 编辑控件和操作组保持同排，可分配列宽由列布局补足。
 :deep(.cell-editing-container) {
   display: flex !important;
-  flex-wrap: wrap;
   align-items: center !important;
+  box-sizing: border-box;
   width: 100% !important;
   min-height: var(--c-table-cell-min-height, 36px) !important;
   background-color: var(--c-bg-card, var(--c-theme-bg-card, #fff)) !important;
@@ -349,7 +349,7 @@
 
 // 动态编辑节点位于组件根后代；深度选择器同时覆盖普通和自带 scope 的输入。
 :deep(.cell-editing-input) {
-  flex: 1 0 6rem !important;
+  flex: 1 1 6rem !important;
   min-width: 0 !important;
   max-width: 100%;
   .n-input {
@@ -592,10 +592,6 @@
   // 移动端编辑图标
   .cell-edit-icon {
     opacity: 0.6 !important;
-  }
-
-  :deep(.cell-value) {
-    margin-right: 12px !important;
   }
 }
 
