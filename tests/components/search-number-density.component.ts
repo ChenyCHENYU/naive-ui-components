@@ -7,7 +7,7 @@
  */
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { reactive } from 'vue'
+import { h, reactive } from 'vue'
 import { NButton, NForm, NInput, NInputNumber } from 'naive-ui'
 import C_Form from '../../src/components/C_Form/index.vue'
 import C_FormSearchComponent from '../../src/components/C_FormSearch/index.vue'
@@ -35,13 +35,15 @@ test('搜索只继承全局密度，局部密度、显式尺寸和字段样式�
         {
           type: 'input',
           prop: 'explicit',
-          attrs: { size: 'large', style: 'width:312px' },
+          attrs: { size: 'large', style: 'width:312px;font-size:16px' },
         },
         { type: 'input', prop: 'extra' },
+        { type: 'custom', prop: 'custom' },
       ],
-      modelValue: { draft: '', explicit: '', extra: '' },
+      modelValue: { draft: '', explicit: '', extra: '', custom: '' },
       config: { foldThreshold: 2 },
     },
+    slots: { custom: () => h(NInput, { size: 'small' }) },
     global: { provide: { [FORM_GLOBAL_CONFIG_KEY as symbol]: globalConfig } },
   })
   expect(wrapper.findComponent(NForm).props('size')).toBe('small')
@@ -53,6 +55,14 @@ test('搜索只继承全局密度，局部密度、显式尺寸和字段样式�
   expect(wrapper.findAllComponents(NInput)[1].props('size')).toBe('large')
   expect(wrapper.findAllComponents(NInput)[1].attributes('style')).toContain(
     'width: 312px'
+  )
+  expect(
+    wrapper
+      .findAll('.form-search-layout > .form-search-item-box')
+      .map(field => field.classes().includes('form-search-item-box--small'))
+  ).toEqual([true, false, true, false])
+  expect(wrapper.findAllComponents(NInput)[1].attributes('style')).toContain(
+    'font-size: 16px'
   )
   expect(wrapper.attributes('style')).toContain('--c-search-field-width: 208px')
   expect(wrapper.attributes('style')).toContain('--c-search-padding: 12px')

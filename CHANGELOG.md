@@ -1,5 +1,12 @@
 # @robot-admin/naive-ui-components
 
+## 0.43.7
+
+### Patch Changes
+
+- `C_Table` 的自动列宽纳入编辑图标占位。单元格编辑时控件和操作按钮保持一行，编辑列临时扩宽，空间不足时表格横向滚动。保存或取消后恢复列宽，增删行保留拖拽实例。
+- `C_FormSearch` 稳定搜索面板的悬停样式，紧凑网格统一标签与列间距。小号文字默认 12px，可用 `--c-search-font-size` 或业务样式覆盖。
+
 ## 0.43.6
 
 ### Patch Changes

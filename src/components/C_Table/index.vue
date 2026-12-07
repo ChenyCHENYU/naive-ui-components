@@ -1519,20 +1519,18 @@
 
   watch(
     [
-      nativeTableVersion,
-      () => resolved.value.rowDrag,
       rowDragEnabled,
-      () => normalizedLoading.value,
-      () => rowDragEnabled.value && displayedRows.value.length,
-      () => rowDragEnabled.value && viewport.currentPage.value,
+      () => resolved.value.rowDrag?.handleSelector,
+      () => resolved.value.rowDrag?.animationDuration,
+      () => resolved.value.rowDrag?.ghostClass,
+      () => resolved.value.rowDrag?.chosenClass,
     ],
-    async () => {
-      await nextTick()
-      if (tableWrapperRef.value) {
-        await rowDragState.initRowDrag(tableWrapperRef.value)
-      }
+    () => {
+      // 行增删由 Sortable 读取当前 DOM；保留同一个实例，避免恢复旧的表单勾选快照。
+      if (tableWrapperRef.value)
+        void rowDragState.initRowDrag(tableWrapperRef.value)
     },
-    { immediate: true, deep: true, flush: 'post' }
+    { flush: 'post' }
   )
 
   onBeforeUnmount(() => {

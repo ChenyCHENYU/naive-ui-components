@@ -645,6 +645,7 @@ test('grid layout responds to the panel container and clamps spans without remou
   const { uid } = wrapper.getComponent(NInput).vm.$
   await resize(900)
   expect(fields.attributes('style')).toContain('repeat(4, minmax(0, 1fr))')
+  expect(fields.attributes('style')).toContain('column-gap: 32px')
   await actions.get('[aria-label="展开搜索条件"]').trigger('click')
   expect(
     actions.get('[aria-label="收起搜索条件"]').attributes('aria-expanded')
@@ -665,6 +666,25 @@ test('grid layout responds to the panel container and clamps spans without remou
   expect(wrapper.getComponent(NInput).vm.$.uid).toBe(uid)
   wrapper.unmount()
   expect(observer.disconnect).toHaveBeenCalled()
+})
+
+test('left labels share a width in grid mode while explicit widths still win', async () => {
+  const wrapper = mount(Search, {
+    props: {
+      modelValue: { keyword: '' },
+      formItemList: [{ type: 'input', prop: 'keyword', label: '名称' }],
+      config: { layout: 'grid', labelPlacement: 'left' },
+    },
+  })
+  const form = wrapper.getComponent(NForm)
+  expect(form.props('labelWidth')).toBe('auto')
+  expect(wrapper.classes()).not.toContain('custom-card')
+  await wrapper.setProps({
+    config: { layout: 'grid', labelPlacement: 'left', labelWidth: 96 },
+  })
+  expect(form.props('labelWidth')).toBe(96)
+  await wrapper.setProps({ config: { labelPlacement: 'left' } })
+  expect(form.props('labelWidth')).toBeUndefined()
 })
 
 test('a legacy custom field named actions retains its own scoped slot', () => {

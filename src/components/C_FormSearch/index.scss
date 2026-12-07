@@ -1,5 +1,14 @@
 .form-search-card {
   min-width: 0;
+  border-radius: var(--c-radius-panel, var(--c-theme-radius-panel, 12px));
+
+  // 宿主主题可能给所有 Naive 卡片加上悬停动效，查询面板默认保持静止。
+  &.n-card:not(.n-card--hoverable) {
+    transition: none !important;
+    border-color: var(--c-border, var(--c-theme-border, #e5e7eb)) !important;
+    box-shadow: var(--c-shadow-sm, var(--c-theme-shadow-sm, none)) !important;
+  }
+
   :deep(:is(.n-card-content, .n-card__content)) {
     padding: var(--c-search-padding, 20px);
   }
@@ -244,6 +253,30 @@
   }
 }
 
+// 保持默认字号的选择器权重较低，便于页面按实例覆盖。
+:where(.form-search-card--compact) {
+  :deep(.form-item-input:where(.n-form-item--small-size) > .n-form-item-label) {
+    // 在标签上替换 Naive UI 从表单项继承的值，保留页面直接设置字号的优先级。
+    --n-label-font-size: var(--c-search-font-size, 12px);
+  }
+
+  :deep(
+    .form-search-item-box--small :is(.n-input--small-size, .n-base-selection)
+  ) {
+    font-size: var(--c-search-font-size, 12px);
+  }
+}
+
+.form-search--compact-grid {
+  :deep(.n-form-item--left-labelled > .n-form-item-label) {
+    padding-inline-end: 16px;
+  }
+
+  .form-search-actions {
+    align-self: end;
+  }
+}
+
 /* responsive */
 @media (max-width: 1400px) {
   .form-search {
@@ -295,17 +328,17 @@
 /* grid 由容器宽度决定列数；所有控件占轨道宽度，字段 span 在逻辑层钳制。 */
 .form-search.form-search--grid {
   .form-search-layout {
+    --c-search-control-width: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
 
     .form-item-input {
       min-width: 0;
-      :deep(.n-input),
-      :deep(.n-select),
-      :deep(.n-input-number),
-      :deep(.n-date-picker),
       .form-search-input-control,
-      .form-search-number-range {
+      :deep(
+        .n-form-item-blank
+          > :is(.n-time-picker, .c-select-field, .c-auto-complete)
+      ) {
         width: 100%;
         min-width: 0;
       }
