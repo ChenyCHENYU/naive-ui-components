@@ -10,10 +10,6 @@ import {
   verifyBracesBehavior,
   verifyBracesMitigation,
 } from '../scripts/check-dependency-security.js'
-import {
-  legacyMinimatchReview,
-  verifyLegacyMinimatch,
-} from '../scripts/legacy-minimatch-review.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const knownAdvisory = {
@@ -21,12 +17,6 @@ const knownAdvisory = {
   url: bracesMitigation.url,
   severity: 'high',
   vulnerable_versions: '<=3.0.3',
-}
-const legacyAdvisory = {
-  id: 1244012,
-  url: legacyMinimatchReview.url,
-  severity: 'moderate',
-  vulnerable_versions: '<11.0.1',
 }
 const auditResult = (audit: unknown, status = 1) => ({
   status,
@@ -58,113 +48,44 @@ const withFixture = (check: (directory: string) => void) => {
 }
 
 describe('dependency security gate', () => {
-  test('retains the legacy raw finding separately from verified mitigations', () => {
-    const result = evaluateAuditResult(
-      auditResult({ minimatch: [legacyAdvisory] }),
-      () => verifyBracesMitigation(root),
-      () => verifyLegacyMinimatch(root)
-    )
-    expect(result).toEqual({
-      rawFindings: 1,
-      locallyMitigated: [],
-      notAffected: [legacyMinimatchReview.advisory],
-      behaviorChecks: 97,
-    })
-    expect(() =>
-      evaluateAuditResult(
-        auditResult({ minimatch: [legacyAdvisory] }),
-        () => 67
-      )
-    ).toThrow('Unreviewed')
-    for (const changed of [
-      { ...legacyAdvisory, id: 0 },
-      { ...legacyAdvisory, vulnerable_versions: '<12' },
-      { ...legacyAdvisory, severity: 'high' },
-    ])
-      expect(() =>
-        evaluateAuditResult(
-          auditResult({ minimatch: [changed] }),
-          () => 67,
-          () => 30
-        )
-      ).toThrow('Unreviewed')
-    expect(() =>
-      evaluateAuditResult(
-        auditResult({ minimatch: [legacyAdvisory] }),
-        () => 67,
-        () => {
-          throw new Error('source changed')
-        }
-      )
-    ).toThrow('source changed')
-  })
-
-  test('legacy classification rejects changed source bytes and any unreviewed modern resolution', () => {
-    withFixture(directory => {
-      const glob = path.join(directory, 'node_modules/glob')
-      const minimatch = path.join(glob, 'node_modules/minimatch')
-      fs.mkdirSync(minimatch, { recursive: true })
-      fs.writeFileSync(path.join(glob, 'package.json'), '{"version":"7.2.3"}')
-      fs.writeFileSync(
-        path.join(minimatch, 'package.json'),
-        '{"version":"3.1.5","main":"minimatch.js"}'
-      )
-      const require = createRequire(path.join(root, 'package.json'))
-      const legacy = createRequire(require.resolve('glob/package.json'))
-      fs.writeFileSync(
-        path.join(minimatch, 'minimatch.js'),
-        fs.readFileSync(legacy.resolve('minimatch'), 'utf8') + '\n'
-      )
-      expect(() => verifyLegacyMinimatch(directory)).toThrow('SHA-256')
-    })
-    withFixture(directory => {
-      fs.symlinkSync(
-        path.join(root, 'node_modules'),
-        path.join(directory, 'node_modules'),
-        'dir'
-      )
-      fs.appendFileSync(
-        path.join(directory, 'bun.lock'),
-        '\n"nested/minimatch": ["minimatch@10.2.6"]'
-      )
-      expect(() => verifyLegacyMinimatch(directory)).toThrow(
-        'Unreviewed minimatch resolution'
-      )
-    })
-  })
-
-  test('legacy callback glob and modern promise glob retain their actual matching contracts', async () => {
+  test('Commitizen, Rimraf and js-beautify use the repaired glob release', async () => {
     const directory = fs.mkdtempSync(
       path.join(os.tmpdir(), 'robot-glob-compat-')
     )
     try {
-      fs.mkdirSync(path.join(directory, 'child'))
+      const child = path.join(directory, 'child')
+      fs.mkdirSync(child)
+      fs.writeFileSync(path.join(directory, '.cz.json'), '{}')
       fs.writeFileSync(path.join(directory, 'a.ts'), '')
       fs.writeFileSync(path.join(directory, 'b.js'), '')
-      fs.writeFileSync(path.join(directory, 'child/c.ts'), '')
+      fs.writeFileSync(path.join(child, 'c.ts'), '')
+
       const require = createRequire(path.join(root, 'package.json'))
-      const glob = require('glob')
-      const expected = ['a.ts', 'child/c.ts']
-      expect(glob.sync('**/*.ts', { cwd: directory }).sort()).toEqual(expected)
-      const actual = await new Promise<string[]>((resolve, reject) =>
-        glob(
-          '**/*.ts',
-          { cwd: directory },
-          (error: unknown, files: string[]) =>
-            error ? reject(error) : resolve(files)
+      const commitizenConfig = require('commitizen/dist/configLoader')
+      expect(
+        commitizenConfig.findup(['.cz.json'], { cwd: child }, () => true)
+      ).toBe(path.join(directory, '.cz.json'))
+
+      const rimraf = require('rimraf')
+      await new Promise<void>((resolve, reject) =>
+        rimraf(path.join(directory, '*.ts'), (error: unknown) =>
+          error ? reject(error) : resolve()
         )
       )
-      expect(actual.sort()).toEqual(expected)
-      const modern = createRequire(require.resolve('js-beautify/package.json'))(
-        'glob'
+      expect(fs.existsSync(path.join(directory, 'a.ts'))).toBe(false)
+      expect(fs.existsSync(path.join(directory, 'b.js'))).toBe(true)
+      expect(fs.existsSync(path.join(child, 'c.ts'))).toBe(true)
+      rimraf.sync(path.join(child, '*.ts'))
+      expect(fs.existsSync(path.join(child, 'c.ts'))).toBe(false)
+
+      const patchedGlob = require.resolve('glob')
+      for (const name of ['commitizen', 'rimraf', 'js-beautify']) {
+        const resolveConsumer = createRequire(require.resolve(name))
+        expect(resolveConsumer.resolve('glob')).toBe(patchedGlob)
+      }
+      expect(require('js-beautify').html('<div><div>ok</div></div>')).toContain(
+        '\n'
       )
-      expect((await modern.glob('**/*.ts', { cwd: directory })).sort()).toEqual(
-        expected
-      )
-      expect(glob.sync('*.!(js)', { cwd: directory })).toEqual(['a.ts'])
-      expect(
-        require('js-beautify').html('<div><div>ok</div></div>')
-      ).toContain('\n')
     } finally {
       fs.rmSync(directory, { recursive: true, force: true })
     }
@@ -196,6 +117,7 @@ describe('dependency security gate', () => {
   test('fails closed for new packages, extra advisories and changed advisory identity/scope', () => {
     const unknownCases = [
       { lodash: [knownAdvisory] },
+      { minimatch: [{ id: 1244012, vulnerable_versions: '<11.0.1' }] },
       { braces: [knownAdvisory], lodash: [knownAdvisory] },
       { braces: [knownAdvisory, knownAdvisory] },
       {

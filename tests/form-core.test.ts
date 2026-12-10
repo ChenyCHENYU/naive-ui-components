@@ -17,7 +17,10 @@ import {
   SPEC_RULES,
   PRESET_RULES as rawPresets,
 } from '@robot-admin/form-validate'
-import { resolveFormRules } from '../src/components/C_Form/utils/formValidation'
+import {
+  PRESET_RULES,
+  resolveFormRules,
+} from '../src/components/C_Form/utils/formValidation'
 import {
   deleteDataPath,
   getDataPath,
@@ -304,6 +307,70 @@ describe('C_Form state engine', () => {
     scope.stop()
   })
 
+  test('invalidates a pending option request when its declared dependencies change', async () => {
+    const pending: Array<{
+      signal: AbortSignal
+      resolve: (options: { label: string; value: string }[]) => void
+    }> = []
+    const loader: NonNullable<FormOption['asyncOptions']> = (_model, context) =>
+      new Promise(resolve => {
+        pending.push({ signal: context!.signal, resolve })
+      })
+    const zone: FormOption = {
+      type: 'select',
+      prop: 'zone',
+      value: 'current',
+      children: [{ label: 'Fallback', value: 'fallback' }],
+      dependsOn: 'region',
+      asyncOptions: loader,
+    }
+    const options = ref<FormOption[]>([
+      { type: 'input', prop: 'region', value: 'east' },
+      { type: 'input', prop: 'site', value: 'plant-2' },
+      zone,
+    ])
+    const scope = effectScope()
+    const state = scope.run(() =>
+      useFormState(
+        computed(() => options.value),
+        computed(() => resolveFormConfig()),
+        ref<FormInst | null>(null),
+        () => undefined
+      )
+    )!
+
+    try {
+      await nextTick()
+      const oldOptions = [{ label: 'East', value: 'east' }]
+      pending[0].resolve(oldOptions)
+      await nextTick()
+      expect(state.asyncOptionsCache.value.zone).toEqual(oldOptions)
+      const outdated = state.reloadOptions('zone')
+
+      options.value[2] = { ...zone, dependsOn: ['site'] }
+      await nextTick()
+      await nextTick()
+      expect(pending[1].signal.aborted).toBe(true)
+      expect(state.asyncOptionsCache.value.zone).toEqual([])
+      expect(state.getFieldValue('zone')).toBe('current')
+      expect(pending).toHaveLength(3)
+
+      options.value[2] = { ...zone, dependsOn: 'site' }
+      await nextTick()
+      await nextTick()
+      expect(pending[2].signal.aborted).toBe(false)
+      expect(pending).toHaveLength(3)
+
+      const newOptions = [{ label: 'Plant 2', value: 'plant-2' }]
+      pending[2].resolve(newOptions)
+      pending[1].resolve(oldOptions)
+      await outdated
+      expect(state.asyncOptionsCache.value.zone).toEqual(newOptions)
+    } finally {
+      scope.stop()
+    }
+  })
+
   test('required flag generates a native rule with a field key', () => {
     const option: FormOption = {
       type: 'input',
@@ -400,6 +467,32 @@ describe('C_Form 验证库与提交生命周期', () => {
     }
   })
 
+  test('表单与验证库共用严格必填规则，拒绝隐式类型转换', async () => {
+    expect(PRESET_RULES).toBe(rawPresets)
+    const text = SPEC_RULES.requiredText('请填写炉号', ['blur'])
+    const count = PRESET_RULES.requiredNumber(
+      { kind: 'integer', min: 0, max: 20 },
+      '请填写 0 至 20 的整数',
+      'change'
+    )
+    const [textRule, countRule] = resolveFormRules([text, count])
+    expect(textRule.trigger).toEqual(['blur'])
+    expect(textRule.trigger).not.toBe(text.trigger)
+    expect(countRule.trigger).toBe('change')
+    await expect(
+      textRule.validator!(textRule, 123, () => undefined)
+    ).rejects.toThrow('请填写炉号')
+    await expect(
+      textRule.validator!(textRule, '   ', () => undefined)
+    ).rejects.toThrow('请填写炉号')
+    await expect(
+      countRule.validator!(countRule, '0', () => undefined)
+    ).rejects.toThrow('请填写 0 至 20 的整数')
+    await expect(
+      countRule.validator!(countRule, 0, () => undefined)
+    ).resolves.toBeUndefined()
+  })
+
   test('规则回调失败会阻止提交，修复配置后可重新提交', async () => {
     let calls = 0
     const fixture = createForm(
@@ -432,6 +525,61 @@ describe('C_Form 验证库与提交生命周期', () => {
       await nextTick()
       expect(await fixture.state.submit()).toBe(true)
       expect(calls).toBe(1)
+    } finally {
+      fixture.scope.stop()
+    }
+  })
+
+  test('等待校验时新增必填规则，旧结果不能提交空字段', async () => {
+    const finished = Promise.withResolvers<{ warnings: undefined }>()
+    let submitted = 0
+    const fixture = createForm({ onSubmit: () => submitted++ }, [
+      { type: 'input', prop: 'code' },
+    ])
+    try {
+      fixture.formRef.value.validate = () => finished.promise
+      const pending = fixture.state.submit()
+      fixture.options.value[0].required = true
+      await nextTick()
+      finished.resolve({ warnings: undefined })
+
+      expect(await pending).toBe(false)
+      expect(submitted).toBe(0)
+      expect(fixture.events.map(event => event.event)).not.toContain(
+        'validate-success'
+      )
+      expect(fixture.state.isSubmitting.value).toBe(false)
+    } finally {
+      fixture.scope.stop()
+    }
+  })
+
+  test('等待校验时只更新字段文案和候选，仍可完成提交', async () => {
+    const finished = Promise.withResolvers<{ warnings: undefined }>()
+    const field: FormOption = {
+      type: 'select',
+      prop: 'site',
+      value: 'p1',
+      label: '站点',
+      required: true,
+      children: [{ label: '一号站点', value: 'p1' }],
+    }
+    const fixture = createForm({}, [field])
+    try {
+      fixture.formRef.value.validate = () => finished.promise
+      const pending = fixture.state.submit()
+      fixture.options.value = [
+        {
+          ...field,
+          label: '生产站点',
+          children: [{ label: '生产一号站点', value: 'p1' }],
+        },
+      ]
+      await nextTick()
+      finished.resolve({ warnings: undefined })
+
+      expect(await pending).toBe(true)
+      expect(fixture.events.map(event => event.event)).toContain('submit')
     } finally {
       fixture.scope.stop()
     }

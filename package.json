@@ -3,7 +3,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.43.7",
+  "version": "0.43.8",
   "description": "基于 Naive UI 的 Vue 3 组件库",
   "packageManager": "bun@1.4.2",
   "engines": {
@@ -79,6 +79,7 @@
     "./C_*/style.css": "./dist/C_*.css",
     "./C_Form/base.css": "./dist/C_Form.base.css",
     "./C_Form/full.css": "./dist/C_Form.css",
+    "./C_FormModal/base.css": "./dist/C_FormModal.base.css",
     "./C_Table/base.css": "./dist/C_Table.base.css",
     "./C_Table/full.css": "./dist/C_Table.css"
   },
@@ -138,7 +139,7 @@
     "test:browser": "playwright test --config playwright.config.ts",
     "test:performance": "playwright test --config playwright.performance.config.ts",
     "type-check:e2e": "tsc --noEmit -p e2e/tsconfig.json",
-    "prepublishOnly": "bun run verify",
+    "prepublishOnly": "bun run check:audit && bun run verify",
     "release": "changeset publish",
     "changeset": "changeset",
     "version": "changeset version",
@@ -184,16 +185,16 @@
     "@fullcalendar/list": "^6.1.21",
     "@fullcalendar/vue3": "^6.1.21",
     "@iconify/vue": "^5.0.1",
-    "@robot-admin/form-validate": "3.4.4",
+    "@robot-admin/form-validate": "3.5.0",
     "@types/leaflet": "^1.9.22",
-    "@visactor/vtable": "^1.26.7",
-    "@visactor/vtable-editors": "^1.26.7",
-    "@visactor/vtable-gantt": "^1.26.7",
+    "@visactor/vtable": "1.26.7",
+    "@visactor/vtable-editors": "1.26.7",
+    "@visactor/vtable-gantt": "1.26.7",
     "@vue-flow/core": "^1.48.2",
-    "@wangeditor-next/editor": "6.2.0",
-    "@wangeditor-next/editor-for-vue": "6.2.0",
+    "@wangeditor-next/editor": "6.7.2",
+    "@wangeditor-next/editor-for-vue": "6.7.2",
     "altcha": "3.2.2",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "driver.js": "^1.8.0",
     "highlight.js": "^11.12.0",
     "html2canvas": "^1.4.1",
@@ -233,7 +234,7 @@
     "@vue/eslint-config-typescript": "^14.9.0",
     "@vue/language-core": "^3.3.11",
     "@vue/test-utils": "^2.5.1",
-    "commitizen": "^4.3.2",
+    "commitizen": "4.3.2",
     "cz-customizable": "^7.5.4",
     "eslint": "^10.9.1",
     "eslint-plugin-jsdoc": "^62.9.0",
@@ -262,8 +263,6 @@
     "xlsx": "file:vendor/xlsx-0.20.3.tgz"
   },
   "overrides": {
-    "glob@13.0.6": "14.0.2",
-    "minimatch@10.2.6": "11.0.1",
     "@xmldom/xmldom": "0.8.15",
     "defu": "6.1.7",
     "fast-uri": "3.1.9",
@@ -274,7 +273,14 @@
     "protocol-buffers-schema": "3.6.1",
     "tmp": "0.2.7",
     "yaml": "2.9.0",
-    "markdown-it": "14.3.3"
+    "markdown-it": "14.3.3",
+    "commitizen@^4": "4.3.2",
+    "cross-spawn@^7": "7.1.1",
+    "glob@^7": "14.0.7",
+    "glob@^13": "14.0.7",
+    "minimatch@^10": "11.0.11",
+    "minimatch@^11": "11.0.11",
+    "ws@^8": "8.23.1"
   },
   "config": {
     "commitizen": {
@@ -295,6 +301,8 @@
     ]
   },
   "patchedDependencies": {
-    "braces@3.0.3": "patches/braces@3.0.3.patch"
+    "braces@3.0.3": "patches/braces@3.0.3.patch",
+    "commitizen@4.3.2": "patches/commitizen@4.3.2.patch",
+    "rimraf@2.6.3": "patches/rimraf@2.6.3.patch"
   }
 }

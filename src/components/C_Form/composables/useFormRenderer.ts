@@ -26,6 +26,7 @@ import { getDataPath, parseDataPath, setDataPath } from '../../../utils/data'
 import { resolveNumberInputProps } from '../numberInput'
 import { bindTemporalField } from '../../../core/temporalField'
 import { useComponentLocale } from '../../../composables/useComponentLocale'
+import { createFieldSourceResolver } from '../../../composables/resolveFieldSource'
 import {
   createOptionValueBinder,
   createOptionValueBinding,
@@ -361,6 +362,7 @@ export function useFormRenderer(opts: UseFormRendererOptions) {
 
   const C = componentMap
   const { t } = useComponentLocale(() => config.value.locale)
+  const resolveFieldSource = createFieldSourceResolver(() => formModel)
   const builtInRenderers = buildRenderers(C)
   const injectedRegistry = getCurrentInstance()
     ? inject(FORM_RENDERER_REGISTRY_KEY, undefined)
@@ -586,8 +588,7 @@ export function useFormRenderer(opts: UseFormRendererOptions) {
   /** 来源按当前模型取依赖条件，原生选项属性继续保留给非来源控件。 */
   function applySourceProps(item: FormOption, props: RendererProps): void {
     if (item.source) {
-      props.source =
-        typeof item.source === 'function' ? item.source(formModel) : item.source
+      props.source = resolveFieldSource(item.prop, item.source)
     }
     if (item.type === 'select' && item.source) props.options = item.children
     if (item.type === 'autocomplete') props.options ??= item.children

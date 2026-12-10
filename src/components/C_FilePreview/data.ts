@@ -246,23 +246,41 @@ export async function loadWord(file: File): Promise<WordLoadResult> {
   return { content: tempDiv.innerHTML, headings }
 }
 
-/**
- *
- */
-export async function loadExcel(
-  file: File,
+/** 确定解析前的文件大小及工作表资源预算。 */
+export function resolveExcelPreviewCells(
+  size: number,
   limits: FilePreviewLimits = {}
-): Promise<ExcelLoadResult> {
+): number {
   const maxBytes = excelByteLimit(limits)
   const maxCells = resolvePreviewLimit(
     limits.maxCells,
     MAX_EXCEL_PREVIEW_CELLS,
     'maxCells'
   )
-  assertExcelByteLimit(file.size, maxBytes)
+  assertExcelByteLimit(size, maxBytes)
+  return maxCells
+}
+
+/** 读取工作簿目录，工作表内容仍可按需同步投影。 */
+export async function loadExcelSheets(
+  file: File,
+  limits: FilePreviewLimits = {}
+): Promise<ExcelLoadResult> {
+  const maxCells = resolveExcelPreviewCells(file.size, limits)
   const [arrayBuffer, { readExcelWorkbook }] = await Promise.all([
     file.arrayBuffer(),
     import('./excel'),
   ])
   return readExcelWorkbook(arrayBuffer, maxCells)
+}
+
+/** 编程接口预先准备首张表，其余工作表按需展开。 */
+export async function loadExcel(
+  file: File,
+  limits?: FilePreviewLimits
+): Promise<ExcelLoadResult> {
+  const result = await loadExcelSheets(file, limits)
+  const [first] = result.sheets
+  Object.assign(first, first.load?.())
+  return result
 }

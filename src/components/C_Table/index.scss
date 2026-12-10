@@ -11,6 +11,16 @@
   position: relative;
 }
 
+.table-row-drag-hint {
+  margin: 0;
+  color: var(--c-text-2, var(--c-theme-text-2, #4b5563));
+  font-size: 12px;
+
+  &:not(:empty) {
+    padding-block: 4px;
+  }
+}
+
 // Naive 没有 checked 行类；只观察本行直属选择单元格，展开子表不会点亮父行。
 // 内阴影不占列宽，也不使用固定列的 ::before/::after 或控件焦点层。
 .c-table-wrapper

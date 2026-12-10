@@ -21,6 +21,9 @@ function buildEntryMap(): Record<string, string> {
     data: 'src/data.ts',
     workflows: 'src/workflows.ts',
     resolver: 'src/resolver.ts',
+    // Vue reads the browser worker as a sibling URL. Share the reviewed SheetJS chunk.
+    'excel-preview.worker':
+      'src/components/C_FilePreview/excel-preview.worker.ts',
   }
   for (const dir of fs.readdirSync(componentsDir)) {
     if (!dir.startsWith('C_')) continue

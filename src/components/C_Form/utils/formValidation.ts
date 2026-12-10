@@ -34,12 +34,10 @@ export function resolveFormRules(
   rules: readonly FormValidationRule[] = []
 ): FormItemRule[] {
   return rules.map(rule => {
-    const native = isRuleSpec(rule) ? toNaiveRule(rule) : rule
+    if (isRuleSpec(rule)) return toNaiveRule(rule)
     return {
-      ...native,
-      ...(Array.isArray(native.trigger)
-        ? { trigger: [...native.trigger] }
-        : {}),
+      ...rule,
+      ...(Array.isArray(rule.trigger) ? { trigger: [...rule.trigger] } : {}),
     }
   })
 }
@@ -49,7 +47,8 @@ export function createRequiredFormRule(
   label: string,
   message: string
 ): FormItemRule {
-  return resolveFormRules([
-    { ...BasicRules.required(label, ['input', 'change', 'blur']), message },
-  ])[0]
+  return toNaiveRule({
+    ...BasicRules.required(label, ['input', 'change', 'blur']),
+    message,
+  })
 }

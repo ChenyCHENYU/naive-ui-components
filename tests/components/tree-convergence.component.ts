@@ -1,8 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { h, isRef, reactive, toRaw } from 'vue'
+import { defineComponent, h, isRef, reactive, toRaw } from 'vue'
 import { NConfigProvider, NTree, NInput, darkTheme } from 'naive-ui'
 import C_Tree from '../../src/components/C_Tree/index.vue'
+import { useTreeOperations } from '../../src/components/C_Tree/composables/useTreeOperations'
 import type {
   TreeExpose,
   TreeNodeData,
@@ -22,6 +23,33 @@ const api = (wrapper: ReturnType<typeof mount>) =>
   wrapper.vm as unknown as TreeExpose
 
 describe('C_Tree state and native capability contracts', () => {
+  test('local locate keeps the first breadth-first path and stops at repeated nodes', async () => {
+    const target = { id: 4, name: 'Target' }
+    const deep: TreeNodeData = { id: 1, name: 'Deep root', children: [] }
+    deep.children!.push({ id: 2, name: 'Branch', children: [deep, target] })
+    const shallow = { id: 3, name: 'Shallow root', children: [target] }
+    const later = { id: 5, name: 'Later root', children: [target] }
+    const wrapper = mount(
+      defineComponent({
+        setup(_, { expose }) {
+          const operations = useTreeOperations(
+            { data: [deep, shallow, later] },
+            vi.fn()
+          )
+          expose(operations.expose)
+          return () => null
+        },
+      })
+    )
+
+    expect(await api(wrapper).locate(4)).toBe(true)
+    expect(api(wrapper).expandedKeys).toEqual([3])
+    expect(api(wrapper).selectedKeys).toEqual([4])
+    expect(await api(wrapper).locate(9)).toBe(false)
+    expect(api(wrapper).expandedKeys).toEqual([3])
+    wrapper.unmount()
+  })
+
   test('controlled empty search stays empty and external changes update the input', async () => {
     const wrapper = mount(C_Tree<TreeNodeData>, {
       props: { data: nodes(), searchPattern: '' },

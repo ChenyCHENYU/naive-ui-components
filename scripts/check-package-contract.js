@@ -38,8 +38,9 @@ requireCondition(
 requireCondition(
   pkg.scripts?.['check:audit'] ===
     'node scripts/check-dependency-security.js' &&
-    pkg.scripts?.['check:audit:raw'] === 'bun audit --json',
-  'Dependency audit gate is missing'
+    pkg.scripts?.['check:audit:raw'] === 'bun audit --json' &&
+    pkg.scripts?.prepublishOnly === 'bun run check:audit && bun run verify',
+  'Dependency audit gate is missing from release checks'
 )
 requireCondition(
   pkg.patchedDependencies?.['braces@3.0.3'] === 'patches/braces@3.0.3.patch' &&
@@ -47,7 +48,9 @@ requireCondition(
   'Reviewed braces mitigation must remain installed and independently verified'
 )
 requireCondition(
-  pkg.dependencies?.dompurify === '^3.4.17' &&
+  pkg.dependencies?.dompurify === '^3.5.1' &&
+    pkg.dependencies?.['@wangeditor-next/editor'] === '6.7.2' &&
+    pkg.dependencies?.['@wangeditor-next/editor-for-vue'] === '6.7.2' &&
     pkg.overrides?.['markdown-it'] === '14.3.3' &&
     pkg.devDependencies?.vite === '8.2.4' &&
     pkg.devDependencies?.vitest === '4.1.12' &&
@@ -55,11 +58,21 @@ requireCondition(
     pkg.overrides?.['fast-uri'] === '3.1.9',
   'Reviewed security dependency baselines changed; re-run security validation'
 )
+for (const name of ['vtable', 'vtable-editors', 'vtable-gantt']) {
+  requireCondition(
+    pkg.dependencies?.[`@visactor/${name}`] === '1.26.7',
+    'Keep VTable dependencies on the reviewed version until the DOMPurify pin is fixed'
+  )
+}
 requireCondition(pkg.overrides?.tmp === '0.2.7', 'Secure tmp override changed')
 requireCondition(
-  pkg.overrides?.['glob@13.0.6'] === '14.0.2' &&
-    pkg.overrides?.['minimatch@10.2.6'] === '11.0.1',
-  'Reviewed modern glob/minimatch fixes changed; keep legacy glob APIs isolated'
+  pkg.overrides?.['cross-spawn@^7'] === '7.1.1' &&
+    pkg.overrides?.['glob@^7'] === '14.0.7' &&
+    pkg.overrides?.['glob@^13'] === '14.0.7' &&
+    pkg.overrides?.['minimatch@^10'] === '11.0.11' &&
+    pkg.overrides?.['minimatch@^11'] === '11.0.11' &&
+    pkg.overrides?.['ws@^8'] === '8.23.1',
+  'Reviewed tooling dependency baselines changed'
 )
 requireCondition(
   Boolean(pkg.dependencies?.['@types/leaflet']),
@@ -110,7 +123,7 @@ for (const staleDependency of ['@tato30/vue-pdf', '@vueuse/core']) {
 }
 
 requireCondition(
-  pkg.dependencies?.['@robot-admin/form-validate'] === '3.4.4' &&
+  pkg.dependencies?.['@robot-admin/form-validate'] === '3.5.0' &&
     fs
       .readFileSync(
         path.join(root, 'src/components/C_Form/utils/formValidation.ts'),
@@ -124,6 +137,7 @@ for (const entry of [
   './config',
   './C_Form/base.css',
   './C_Form/full.css',
+  './C_FormModal/base.css',
   './C_Table/base.css',
   './C_Table/full.css',
 ]) {

@@ -148,6 +148,7 @@ export function useTableViewport(options: TableViewportOptions) {
     currentPage,
     rowNumberOffset,
     displayedRows,
+    hasLocalSort: pipeline.hasLocalSort,
     getMatchingRows,
     tableData,
     // 管理模式已经向 Naive UI 提供当前页，避免内部再次筛选或分页。

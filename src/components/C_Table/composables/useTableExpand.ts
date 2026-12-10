@@ -325,21 +325,29 @@ const useSelectionLogic = <T extends object, C>(
 
   const selectedRowsCount = computed(() => state.checkedKeys.value.length)
 
-  /** 所有主表选择变更统一经过有效行、禁选、去重和数量上限。 */
-  const commitSelection = (
-    keys: DataTableRowKey[],
-    forceNotify = false
-  ): void => {
+  const normalizeSelection = (keys: DataTableRowKey[]) => {
+    if (!options.enableSelection || !keys.length) return []
     const selectableKeySet = new Set(
       selectableRows.value.map(row => utils.getRowKey(row))
     )
     const validKeys = [...new Set(keys)].filter(key =>
       selectableKeySet.has(key)
     )
-    const finalKeys = options.maxSelection
+    return options.maxSelection
       ? validKeys.slice(0, Math.max(0, options.maxSelection))
       : validKeys
-    state.checkedKeys.value = finalKeys
+  }
+  state.checkedKeys.value = normalizeSelection(state.checkedKeys.value)
+
+  /** 所有主表选择变更统一经过有效行、禁选、去重和数量上限。 */
+  const commitSelection = (keys: DataTableRowKey[], forceNotify = false) => {
+    const finalKeys = normalizeSelection(keys)
+    const previous = state.checkedKeys.value
+    if (
+      previous.length !== finalKeys.length ||
+      previous.some((key, index) => key !== finalKeys[index])
+    )
+      state.checkedKeys.value = finalKeys
     const selected = new Set(finalKeys)
     const selectedRows = utils.data.value.filter(row =>
       selected.has(utils.getRowKey(row))
@@ -726,10 +734,20 @@ export function useTableExpand<T extends object = DataRecord, C = DataRecord>(
   )
   const renderer = useRenderer(state, utils, childLogic, expandLogic, options)
 
-  watch(utils.data, () => {
-    if (!options.enableSelection || state.checkedKeys.value.length === 0) return
-    selectionLogic.handleSelectionChange(state.checkedKeys.value)
-  })
+  // A live predicate can temporarily disable interaction while the host confirms
+  // a draft. Reconcile local selection when its data or rule is replaced.
+  watch(
+    [
+      () => options.enableSelection,
+      () => options.maxSelection,
+      () => options.rowCheckable,
+      utils.data,
+    ],
+    () => {
+      if (state.checkedKeys.value.length)
+        selectionLogic.commitSelection(state.checkedKeys.value)
+    }
+  )
 
   const expandRow = async (key: DataTableRowKey): Promise<void> => {
     if (

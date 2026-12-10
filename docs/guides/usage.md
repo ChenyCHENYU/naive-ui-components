@@ -66,7 +66,7 @@ app.mount('#app')
 
 ### 按需配置语言与反馈
 
-独立 `/config` 入口导出共享注入键、协议类型、色板及主题工厂，不注册组件、不加载路由或消息／弹窗反馈适配器。主题工厂依赖 Naive UI 的公开主题接口，原生 CJS 导入会加载 Naive UI。该入口与根入口使用相同的注入键，可以直接配置按需使用的组件：
+独立 `/config` 入口提供共享注入键、协议类型、色板、主题工厂及 `useComponentFeedback()`。主题和默认反馈使用 Naive UI 的公开接口，原生 CJS 导入会加载 Naive UI。按需使用的组件和根入口使用相同的注入键。
 
 ```ts
 import {
@@ -80,6 +80,8 @@ app.provide(COMPONENT_FEEDBACK_KEY, {
   error: text => message.error(text),
 })
 ```
+
+在组件 `setup` 中获取 `confirm`，业务函数用 `if (await confirm({ title, content }))` 判断是否执行。使用内置 Naive 反馈时，取消、外部关闭和调用组件卸载都会结束等待。
 
 默认中文，内置支持 `zh-CN` / `en-US`，自定义 `messages` 或 `t` 沿用现有协议。需要动态切换时提供响应式对象或 `locale` getter。Tree、Transfer、SplitPane、Chat、NotificationCenter、Theme、Language、Skeleton、Timeline、Upload、AvatarGroup、City、GlobalSearch、Guide、Login 的内置文案与已有 Form/Table/Search/Breadcrumb 一起使用该上下文；DataPicker 的局部语言也传给内嵌分类树。业务标题、菜单名称和显式传入的文案由宿主管理，上传文件名和服务端错误保持原文。
 
@@ -132,6 +134,8 @@ import '@robot-admin/naive-ui-components/C_Form/base.css'
 import '@robot-admin/naive-ui-components/C_Table/base.css'
 // 完整模式也可显式使用 C_Form/full.css、C_Table/full.css
 ```
+
+仅使用基础字段的 `C_FormModal` 可手动导入 `C_FormModal/base.css`。含内置富文本编辑器的弹窗使用默认的 `C_FormModal/style.css`。
 
 ## Cron 与公式工作区
 
@@ -911,6 +915,10 @@ Excel 保留原始值、单元格类型和工作簿格式，不把文本编号�
 ```
 
 预算必须是有限安全正整数。远程 Excel 会在读取响应时执行字节上限，超限立即取消读取。工作簿解压后的内存消耗取决于文件内容。
+
+支持模块 Worker 的浏览器由随包分发的 Worker 解析 Excel。工作簿只在后台保留一份，打开工作表时才送回表格数据。浏览器无法启动 Worker 时沿用普通解析方式。关闭预览或更换文件会终止当前 Worker。
+
+宽表按需增加列分页，跨页合并单元格仍会显示原值。工作表超出预览上限时，可以继续打开同一文件内的其他工作表。
 
 `C_FilePreview` 的远程 URL 支持 HTTPS 和同源 HTTP。通过 `v-model:show` 控制浮层时，关闭会释放当前预览资源。打开期间切换文件源会刷新预览，过期的加载结果会被丢弃。
 

@@ -10,7 +10,12 @@
     C_Table,
     type TableColumn,
   } from '@robot-admin/naive-ui-components/C_Table'
+  import {
+    C_FormSearch,
+    type SearchFormItem,
+  } from '@robot-admin/naive-ui-components/C_FormSearch'
   import { C_SplitPane } from '@robot-admin/naive-ui-components/C_SplitPane'
+  import '@robot-admin/naive-ui-components/C_FormSearch/style.css'
   import '@robot-admin/naive-ui-components/C_OrgChart/style.css'
   import '@robot-admin/naive-ui-components/C_Table/style.css'
   import '@robot-admin/naive-ui-components/C_SplitPane/style.css'
@@ -19,7 +24,7 @@
 
   const host = ref<HTMLElement>()
   const chart = ref<OrgChartExpose>()
-  const mode = ref<'org' | 'workbench' | null>(null)
+  const mode = ref<'org' | 'workbench' | 'search' | null>(null)
   const size = ref(100)
   const org = shallowRef<OrgChartNode>({ id: 0, label: '部门 0' })
   const busy = ref(false)
@@ -127,6 +132,17 @@
       }),
     'aria-selected': selected.value === row.id,
   })
+  const searchFields: SearchFormItem<Record<string, string>>[] = Array.from(
+    { length: 80 },
+    (_, index) => ({
+      prop: `condition${index + 1}`,
+      type: 'input',
+      label: `条件 ${index + 1}`,
+      placeholder: `搜索条件 ${index + 1}`,
+    })
+  )
+  const searchDraft = ref<Record<string, string>>({ condition80: '初始条件' })
+  const searchConfig = { foldThreshold: 6, density: 'compact' } as const
 </script>
 
 <template>
@@ -136,7 +152,8 @@
         <h1>固定规模浏览器基准</h1>
         <p
           >100/500 个全部展开组织节点；300 行主表 + 300 行从表 + 30×8
-          个真实检测输入。耗时包含两帧布局等待，不代表堆内存。</p
+          个真实检测输入；80
+          个可折叠搜索字段。耗时包含两帧布局等待，不代表堆内存。</p
         >
         <nav>
           <button
@@ -162,6 +179,15 @@
             :disabled="busy || mode !== 'org'"
             @click="measure('locate', () => chart?.locate(size - 1))"
             >定位末节点</button
+          >
+          <button
+            :disabled="busy"
+            @click="
+              measure('folded-search', () => {
+                mode = 'search'
+              })
+            "
+            >挂载折叠搜索</button
           >
           <button
             :disabled="busy"
@@ -227,6 +253,19 @@
               measurements[0].C
             }}</output>
           </div>
+          <section
+            v-else-if="mode === 'search'"
+            data-testid="benchmark-search"
+          >
+            <C_FormSearch
+              v-model="searchDraft"
+              :form-item-list="searchFields"
+              :config="searchConfig"
+            />
+            <output data-testid="last-search-condition">{{
+              searchDraft.condition80
+            }}</output>
+          </section>
         </div>
       </main>
     </NMessageProvider>

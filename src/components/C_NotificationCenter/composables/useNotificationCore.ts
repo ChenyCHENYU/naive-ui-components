@@ -48,6 +48,11 @@ interface Snapshot {
   statisticsVersion: number
   queryCategory: NotificationCategory | 'all'
 }
+type PageUpdate = 'replace' | 'append' | 'refresh'
+type FailedAction = { retry: () => Promise<void> } & (
+  { kind: 'fetch'; page: number; background: boolean } | { kind: 'write' }
+)
+type Failure = FailedAction & { message: string }
 interface Operation {
   id: number
   kind: 'read' | 'delete' | 'read-all' | 'clear'
@@ -199,26 +204,28 @@ function applyOperation(state: Snapshot, operation: Operation): Snapshot {
   }
 }
 
-function snapshotFromResult(
-  result: FetchNotificationsResult,
-  previous: Snapshot,
-  reset: boolean,
-  queryCategory: NotificationCategory | 'all',
-  invalidResponse: string
-): Snapshot {
+function assertFetchResult(result: FetchNotificationsResult, message: string) {
   if (
     !Array.isArray(result?.list) ||
     !result.list.every(isNotificationMessage) ||
     !validCount(result.total) ||
     !validCount(result.unreadCount)
-  ) {
-    throw new Error(invalidResponse)
-  }
+  )
+    throw new Error(message)
+}
+
+function snapshotFromResult(
+  result: FetchNotificationsResult,
+  previous: Snapshot,
+  update: PageUpdate,
+  queryCategory: NotificationCategory | 'all'
+): Snapshot {
   const unique = new Map<string, NotificationMessage>()
   const known = new Map(previous.known)
-  if (!reset)
+  if (update !== 'replace')
     for (const message of previous.list) unique.set(message.id, message)
   for (const message of result.list) {
+    if (update === 'refresh' && !unique.has(message.id)) continue
     const record = cloneMessage(message)
     unique.set(message.id, record)
     known.set(message.id, record)
@@ -288,7 +295,8 @@ export function useNotificationCore(
   const selectedMessage = ref<NotificationMessage | null>(null)
   const popoverVisible = ref(false)
   const wsStatus = ref<WSConnectionStatus>('disconnected')
-  const error = ref<string | null>(null)
+  const failure = shallowRef<Failure>()
+  const error = computed(() => failure.value?.message ?? null)
   const unreadCount = computed(() => view.value.unread)
   const unreadByCategory = computed(() => view.value.categories)
   const filteredMessages = computed(() =>
@@ -309,6 +317,7 @@ export function useNotificationCore(
     ...new Set(operations.value.flatMap(operation => operation.ids)),
   ])
   let fetchVersion = 0
+  let fetching = false
   let changeVersion = 0
   let operationId = 0
   let scopeVersion = 0
@@ -317,16 +326,27 @@ export function useNotificationCore(
   let changes: Change[] = []
   let pollingTimer: ReturnType<typeof setInterval> | null = null
   let hadConnection = false
-  let retryAction: (() => Promise<void>) | undefined
+  let retryInFlight: Promise<void> | undefined
   const desktopNotifications = new Set<() => void>()
 
-  function report(cause: unknown, operation: string) {
-    error.value =
+  function report(cause: unknown, operation: string, failed: FailedAction) {
+    const message =
       cause instanceof Error ? cause.message : t('notification.operationFailed')
+    const current = failure.value
+    // 轮询失败不能替换用户正在处理的写操作或其他页的查询。
+    if (
+      !current ||
+      failed.kind === 'write' ||
+      (current.kind === 'fetch' &&
+        (!failed.background ||
+          current.background ||
+          failed.page === current.page))
+    )
+      failure.value = { ...failed, message }
     props.onError?.(cause, operation)
   }
   function clearError() {
-    error.value = null
+    failure.value = undefined
   }
   function pruneKnownRecords(state: Snapshot): Snapshot {
     // 可见数据和进行中命令始终保留；额外跨页索引只保留最近 256 条。
@@ -394,7 +414,7 @@ export function useNotificationCore(
       | Omit<Extract<Change, { counts: unknown }>, 'version'>
   ) {
     const version = ++changeVersion
-    if (loading.value) changes.push({ ...change, version } as Change)
+    if (fetching) changes.push({ ...change, version } as Change)
   }
   function matchesActiveCategory(message: NotificationMessage) {
     return (
@@ -462,50 +482,73 @@ export function useNotificationCore(
       if (change.version > started) next = applyChange(next, change)
     return next
   }
-  async function fetchPage(targetPage: number, reset: boolean) {
+  async function fetchPage(
+    targetPage: number,
+    update: PageUpdate,
+    background = false
+  ) {
     const version = ++fetchVersion
     const started = changeVersion
     const category = activeCategory.value
     const scope = scopeVersion
-    loading.value = true
-    clearError()
+    fetching = true
+    loading.value = !background
+    if (!background && failure.value?.kind === 'fetch') clearError()
     try {
-      if (mode.value === 'demo') {
-        loadDemo()
-        page.value = 1
-        return
-      }
       const result = await requestPage(targetPage, category)
       if (!currentRequest(version, scope)) return
-      const next = snapshotFromResult(
-        result,
-        base.value,
-        reset,
-        category,
-        t('notification.invalidResponse')
-      )
+      assertFetchResult(result, t('notification.invalidResponse'))
+      const next = snapshotFromResult(result, base.value, update, category)
       // 请求开始后的成功操作与推送不能被较旧的查询结果覆盖。
       base.value = pruneKnownRecords(changesSince(next, started))
-      page.value = targetPage
+      if (update !== 'refresh') page.value = targetPage
     } catch (cause) {
       if (currentRequest(version, scope)) {
-        retryAction = () => fetchPage(targetPage, reset)
-        report(cause, 'fetch')
+        report(cause, 'fetch', {
+          kind: 'fetch',
+          page: targetPage,
+          background,
+          retry: async () => {
+            if (activeCategory.value === category)
+              await fetchPage(targetPage, update)
+          },
+        })
       }
       throw cause
     } finally {
       if (currentRequest(version, scope)) {
+        fetching = false
         loading.value = false
         changes = []
       }
     }
   }
   async function fetchMessages(reset = false) {
-    await fetchPage(reset ? 1 : page.value, reset)
+    if (mode.value === 'demo') {
+      loadDemo()
+      page.value = 1
+      return
+    }
+    await fetchPage(reset ? 1 : page.value, reset ? 'replace' : 'append')
+  }
+  function refreshLatest() {
+    if (fetching) return
+    const previousFailure = failure.value
+    // 浏览旧消息时同步统计和已加载记录，保留列表顺序和下一次加载的页码。
+    void fetchPage(1, page.value === 1 ? 'replace' : 'refresh', true)
+      .then(() => {
+        if (
+          previousFailure?.kind === 'fetch' &&
+          previousFailure.page === 1 &&
+          previousFailure === failure.value
+        )
+          clearError()
+      })
+      .catch(() => undefined)
   }
   async function loadMore() {
     if (loading.value || !hasMore.value) return
-    await fetchPage(page.value + 1, false)
+    await fetchPage(page.value + 1, 'append')
   }
   function createOperation(
     kind: Operation['kind'],
@@ -542,13 +585,13 @@ export function useNotificationCore(
   async function execute(
     operation: Operation,
     adapter: (() => Promise<void>) | undefined,
-    name: string
+    name: string,
+    retry: () => Promise<void>
   ) {
     clearError()
     if (mode.value === 'remote' && !adapter) {
       const cause = new Error(t('notification.missingAction', { name }))
-      retryAction = () => execute(operation, adapter, name)
-      report(cause, name)
+      report(cause, name, { kind: 'write', retry })
       throw cause
     }
     const scope = scopeVersion
@@ -565,8 +608,7 @@ export function useNotificationCore(
       persist()
     } catch (cause) {
       if (!disposed && scope === scopeVersion) {
-        retryAction = () => execute(operation, adapter, name)
-        report(cause, name)
+        report(cause, name, { kind: 'write', retry })
       }
       throw cause
     } finally {
@@ -579,10 +621,12 @@ export function useNotificationCore(
     }
   }
   async function markAsRead(ids: string[]) {
+    const operation = createOperation('read', ids)
     await execute(
-      createOperation('read', ids),
-      props.markAsRead ? () => props.markAsRead!(ids) : undefined,
-      'mark-as-read'
+      operation,
+      props.markAsRead ? () => props.markAsRead!(operation.ids) : undefined,
+      'mark-as-read',
+      () => markAsRead(operation.ids)
     )
   }
   async function markAllAsRead(category?: NotificationCategory) {
@@ -592,18 +636,24 @@ export function useNotificationCore(
     await execute(
       createOperation('read-all', ids, category),
       props.markAllRead ? () => props.markAllRead!(category) : undefined,
-      'mark-all-as-read'
+      'mark-all-as-read',
+      () => markAllAsRead(category)
     )
   }
   async function deleteMessages(ids: string[]) {
+    const operation = createOperation('delete', ids)
     await execute(
-      createOperation('delete', ids),
+      operation,
       props.deleteNotification
-        ? () => props.deleteNotification!(ids)
+        ? () => props.deleteNotification!(operation.ids)
         : undefined,
-      'delete'
+      'delete',
+      () => deleteMessages(operation.ids)
     )
-    if (selectedMessage.value && ids.includes(selectedMessage.value.id))
+    if (
+      selectedMessage.value &&
+      operation.ids.includes(selectedMessage.value.id)
+    )
       clearSelection()
   }
   async function clearMessages(category?: NotificationCategory) {
@@ -615,7 +665,8 @@ export function useNotificationCore(
       props.clearNotifications
         ? () => props.clearNotifications!(category)
         : undefined,
-      'clear'
+      'clear',
+      () => clearMessages(category)
     )
     if (
       selectedMessage.value &&
@@ -688,8 +739,7 @@ export function useNotificationCore(
     wsStatus.value = status
     events.onWSStatusChange?.(status)
     if (status === 'connected') {
-      if (hadConnection && mode.value === 'remote')
-        void fetchMessages(true).catch(() => undefined)
+      if (hadConnection && mode.value === 'remote') refreshLatest()
       hadConnection = true
     }
   }
@@ -778,9 +828,7 @@ export function useNotificationCore(
     void fetchMessages(true).catch(() => undefined)
     const interval = props.pollingInterval ?? DEFAULT_POLLING_INTERVAL
     if (mode.value === 'remote' && interval > 0) {
-      pollingTimer = setInterval(() => {
-        if (!loading.value) void fetchMessages(true).catch(() => undefined)
-      }, interval)
+      pollingTimer = setInterval(refreshLatest, interval)
     }
     connectWS()
   }
@@ -789,10 +837,12 @@ export function useNotificationCore(
     disposed = true
     scopeVersion++
     fetchVersion++
+    fetching = false
     loading.value = false
     operations.value = []
     changes = []
-    retryAction = undefined
+    clearError()
+    retryInFlight = undefined
     seenPushes.clear()
     hadConnection = false
     if (pollingTimer) clearInterval(pollingTimer)
@@ -800,9 +850,21 @@ export function useNotificationCore(
     for (const close of desktopNotifications) close()
     disconnectWS()
   }
-  async function retry() {
-    if (retryAction) await retryAction()
-    else await fetchMessages(true)
+  function retry(): Promise<void> {
+    if (retryInFlight) return retryInFlight
+    if (disposed) return Promise.resolve()
+    const action = failure.value?.retry ?? (() => fetchMessages(true))
+    const scope = scopeVersion
+    clearError()
+    const request = Promise.resolve()
+      .then(() => {
+        if (scope === scopeVersion) return action()
+      })
+      .finally(() => {
+        if (retryInFlight === request) retryInFlight = undefined
+      })
+    retryInFlight = request
+    return request
   }
   if (getCurrentScope()) onScopeDispose(dispose)
   if (props.autoStart !== false) {
@@ -823,7 +885,6 @@ export function useNotificationCore(
       activeCategory.value = 'all'
       selectedMessage.value = null
       popoverVisible.value = false
-      error.value = null
       if (shouldStart) initialize()
     }
   )

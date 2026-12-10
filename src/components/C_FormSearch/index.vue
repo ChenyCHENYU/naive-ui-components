@@ -51,238 +51,268 @@
             :label="item.label"
             :show-label="!!item.label"
           >
-            <div
-              v-if="item.type === 'input'"
-              class="form-search-input-control"
-            >
-              <NInput
-                v-bind="item.attrs"
-                :clearable="item.attrs?.clearable !== false"
-                :size="fieldSize(item)"
-                :value="inputValue(item.prop)"
-                @update:value="value => setFieldValue(item.prop, value)"
-                :placeholder="item.placeholder"
-                :disabled="fieldDisabled(item)"
-                :readonly="fieldReadonly(item)"
-                @focus="history.handleFocus(item.prop)"
-                @blur="history.closeAllPanels"
-              />
-
+            <template v-if="mountedControls.has(item.prop || index)">
               <div
-                class="input-history"
-                v-if="item.isFocus"
-                @mousedown.prevent
+                v-if="item.type === 'input'"
+                class="form-search-input-control"
+                @focusout="historyNavigation.focusout"
+                @keydown="
+                  event =>
+                    historyNavigation.keydown(
+                      event,
+                      item.prop,
+                      Boolean(item.hisList?.length) &&
+                        !isSearchFieldLocked(item)
+                    )
+                "
               >
+                <NInput
+                  v-bind="item.attrs"
+                  :clearable="item.attrs?.clearable !== false"
+                  :size="fieldSize(item)"
+                  :value="inputValue(item.prop)"
+                  @update:value="value => setFieldValue(item.prop, value)"
+                  :placeholder="item.placeholder"
+                  :disabled="fieldDisabled(item)"
+                  :readonly="fieldReadonly(item)"
+                  @focus="historyNavigation.focus(item.prop)"
+                />
+
                 <div
-                  class="history-item"
-                  @click="history.selectHistoryItem(hisValue, item.prop)"
-                  v-for="(hisValue, hisIndex) of item.hisList"
-                  :key="hisValue"
+                  class="input-history"
+                  v-if="
+                    item.isFocus &&
+                    item.hisList?.length &&
+                    !isSearchFieldLocked(item)
+                  "
+                  role="group"
+                  :aria-label="t('search.inputHistory')"
                 >
-                  <span class="history-text">{{ hisValue }}</span>
-                  <NIcon
-                    class="delete-icon"
-                    size="14"
-                    @click.stop="history.deleteHistoryItem(item.prop, hisIndex)"
+                  <div
+                    class="history-item"
+                    v-for="(hisValue, hisIndex) of item.hisList"
+                    :key="hisValue"
                   >
-                    <div class="i-mdi:close" />
-                  </NIcon>
-                </div>
-                <div
-                  class="history-footer"
-                  v-if="item.hisList && item.hisList.length > 0"
-                >
-                  <span
-                    class="clear-all"
-                    @click.stop="history.clearAllHistory(item.prop)"
-                  >
-                    {{ t('search.clearHistory') }}
-                  </span>
+                    <button
+                      class="history-text"
+                      type="button"
+                      @click="
+                        historyNavigation.select($event, hisValue, item.prop)
+                      "
+                      >{{ hisValue }}</button
+                    >
+                    <button
+                      class="delete-icon"
+                      type="button"
+                      :aria-label="
+                        t('search.removeHistoryItem', { value: hisValue })
+                      "
+                      @click="
+                        historyNavigation.remove($event, item.prop, hisIndex)
+                      "
+                    >
+                      <NIcon
+                        size="14"
+                        aria-hidden="true"
+                      >
+                        <div class="i-mdi:close" />
+                      </NIcon>
+                    </button>
+                  </div>
+                  <div class="history-footer">
+                    <button
+                      class="clear-all"
+                      type="button"
+                      @click="historyNavigation.clear($event, item.prop)"
+                    >
+                      {{ t('search.clearHistory') }}
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <C_AutoComplete
-              v-if="item.type === 'autocomplete'"
-              v-bind="item.attrs"
-              :model-value="inputValue(item.prop)"
-              :source="fieldSource(item)"
-              :placeholder="item.placeholder"
-              :size="fieldSize(item)"
-              :disabled="fieldDisabled(item)"
-              :readonly="fieldReadonly(item)"
-              @update:model-value="value => setFieldValue(item.prop, value)"
-            />
-
-            <C_Select
-              v-if="item.type === 'select' && item.source"
-              v-bind="item.attrs"
-              :model-value="sourceValue(item.prop)"
-              :source="fieldSource(item)"
-              :placeholder="item.placeholder || t('search.selectPlaceholder')"
-              :clearable="item.attrs?.clearable !== false"
-              :size="fieldSize(item)"
-              :disabled="fieldDisabled(item) || fieldReadonly(item)"
-              @update:model-value="value => setFieldValue(item.prop, value)"
-            />
-
-            <NSelect
-              v-if="item.type === 'select' && !item.source"
-              v-bind="selectTagPresentation(item)"
-              :value="selectBinding(item).value"
-              @update:value="
-                (value, selected) => setSelectValue(item, value, selected)
-              "
-              :placeholder="item.placeholder || t('search.selectPlaceholder')"
-              :clearable="item.attrs?.clearable !== false"
-              :size="fieldSize(item)"
-              :options="selectBinding(item).options"
-              :fallback-option="selectFallback(item)"
-              :loading="
-                item.optionsState?.loading === true ||
-                item.attrs?.loading === true
-              "
-              :disabled="fieldDisabled(item) || fieldReadonly(item)"
-              :status="selectStatus(item)"
-            >
-              <template #empty>
-                <div
-                  v-if="item.optionsState?.error != null"
-                  role="alert"
-                  class="form-search-option-error"
-                >
-                  选项加载失败
-                  <NButton
-                    v-if="item.optionsState?.retry"
-                    text
-                    size="small"
-                    @click="retryOptions(item)"
-                    >重试</NButton
-                  >
-                </div>
-              </template>
-              <template #action>
-                <div
-                  v-if="
-                    item.optionsState?.error != null &&
-                    selectBinding(item).options?.length
-                  "
-                  role="alert"
-                  class="form-search-option-error"
-                >
-                  选项加载失败，保留已有选项
-                  <NButton
-                    v-if="item.optionsState?.retry"
-                    text
-                    size="small"
-                    @click="retryOptions(item)"
-                    >重试</NButton
-                  >
-                </div>
-              </template>
-            </NSelect>
-
-            <div
-              v-if="item.type === 'treeSelect' || item.type === 'cascader'"
-              class="form-search-hierarchy"
-            >
-              <component
-                :is="item.type === 'treeSelect' ? NTreeSelect : NCascader"
+              <C_AutoComplete
+                v-if="item.type === 'autocomplete'"
                 v-bind="item.attrs"
-                :value="hierarchyValue(item.prop)"
-                :options="fieldOptions(item)"
+                :model-value="inputValue(item.prop)"
+                :source="fieldSource(item)"
                 :placeholder="item.placeholder"
+                :size="fieldSize(item)"
+                :disabled="fieldDisabled(item)"
+                :readonly="fieldReadonly(item)"
+                @update:model-value="value => setFieldValue(item.prop, value)"
+              />
+
+              <C_Select
+                v-if="item.type === 'select' && item.source"
+                v-bind="item.attrs"
+                :model-value="sourceValue(item.prop)"
+                :source="fieldSource(item)"
+                :placeholder="item.placeholder || t('search.selectPlaceholder')"
                 :clearable="item.attrs?.clearable !== false"
                 :size="fieldSize(item)"
                 :disabled="fieldDisabled(item) || fieldReadonly(item)"
+                @update:model-value="value => setFieldValue(item.prop, value)"
+              />
+
+              <NSelect
+                v-if="item.type === 'select' && !item.source"
+                v-bind="selectTagPresentation(item)"
+                :value="selectBinding(item).value"
+                @update:value="
+                  (value, selected) => setSelectValue(item, value, selected)
+                "
+                :placeholder="item.placeholder || t('search.selectPlaceholder')"
+                :clearable="item.attrs?.clearable !== false"
+                :size="fieldSize(item)"
+                :options="selectBinding(item).options"
+                :fallback-option="selectFallback(item)"
                 :loading="
                   item.optionsState?.loading === true ||
                   item.attrs?.loading === true
                 "
+                :disabled="fieldDisabled(item) || fieldReadonly(item)"
                 :status="selectStatus(item)"
-                @update:value="
-                  (value: unknown) => setFieldValue(item.prop, value)
-                "
-              />
-              <div
-                v-if="item.optionsState?.error != null"
-                class="form-search-option-error"
-                role="alert"
               >
-                {{ t('options.failed') }}
-                <NButton
-                  v-if="item.optionsState.retry"
-                  text
-                  size="small"
-                  @click="retryOptions(item)"
-                  >{{ t('common.retry') }}</NButton
+                <template #empty>
+                  <div
+                    v-if="item.optionsState?.error != null"
+                    role="alert"
+                    class="form-search-option-error"
+                  >
+                    选项加载失败
+                    <NButton
+                      v-if="item.optionsState?.retry"
+                      text
+                      size="small"
+                      @click="retryOptions(item)"
+                      >重试</NButton
+                    >
+                  </div>
+                </template>
+                <template #action>
+                  <div
+                    v-if="
+                      item.optionsState?.error != null &&
+                      selectBinding(item).options?.length
+                    "
+                    role="alert"
+                    class="form-search-option-error"
+                  >
+                    选项加载失败，保留已有选项
+                    <NButton
+                      v-if="item.optionsState?.retry"
+                      text
+                      size="small"
+                      @click="retryOptions(item)"
+                      >重试</NButton
+                    >
+                  </div>
+                </template>
+              </NSelect>
+
+              <div
+                v-if="item.type === 'treeSelect' || item.type === 'cascader'"
+                class="form-search-hierarchy"
+              >
+                <component
+                  :is="item.type === 'treeSelect' ? NTreeSelect : NCascader"
+                  v-bind="item.attrs"
+                  :value="hierarchyValue(item.prop)"
+                  :options="fieldOptions(item)"
+                  :placeholder="item.placeholder"
+                  :clearable="item.attrs?.clearable !== false"
+                  :size="fieldSize(item)"
+                  :disabled="fieldDisabled(item) || fieldReadonly(item)"
+                  :loading="
+                    item.optionsState?.loading === true ||
+                    item.attrs?.loading === true
+                  "
+                  :status="selectStatus(item)"
+                  @update:value="
+                    (value: unknown) => setFieldValue(item.prop, value)
+                  "
+                />
+                <div
+                  v-if="item.optionsState?.error != null"
+                  class="form-search-option-error"
+                  role="alert"
                 >
+                  {{ t('options.failed') }}
+                  <NButton
+                    v-if="item.optionsState.retry"
+                    text
+                    size="small"
+                    @click="retryOptions(item)"
+                    >{{ t('common.retry') }}</NButton
+                  >
+                </div>
               </div>
-            </div>
 
-            <NInputNumber
-              v-if="item.type === 'number'"
-              v-bind="item.attrs"
-              :value="numberValue(item.prop)"
-              @update:value="value => setFieldValue(item.prop, value)"
-              :size="fieldSize(item)"
-              :placeholder="item.placeholder"
-              :show-button="
-                item.attrs?.showButton === undefined
-                  ? density !== 'compact'
-                  : item.attrs.showButton === true
-              "
-              :disabled="fieldDisabled(item)"
-              :readonly="fieldReadonly(item)"
-            />
-
-            <div
-              v-if="item.type === 'number-range'"
-              class="form-search-number-range"
-            >
               <NInputNumber
-                v-for="endpoint in [0, 1] as const"
-                :key="endpoint"
+                v-if="item.type === 'number'"
                 v-bind="item.attrs"
-                :value="numberRangeValue(item.prop, endpoint)"
-                @update:value="
-                  value => setNumberRangeValue(item.prop, endpoint, value)
-                "
+                :value="numberValue(item.prop)"
+                @update:value="value => setFieldValue(item.prop, value)"
                 :size="fieldSize(item)"
                 :placeholder="item.placeholder"
-                :show-button="false"
+                :show-button="
+                  item.attrs?.showButton === undefined
+                    ? density !== 'compact'
+                    : item.attrs.showButton === true
+                "
                 :disabled="fieldDisabled(item)"
                 :readonly="fieldReadonly(item)"
-                :input-props="rangeInputProps(item, endpoint)"
               />
-            </div>
 
-            <NDatePicker
-              v-if="
-                item.type === 'date-range' ||
-                item.type === 'date' ||
-                item.type === 'month'
-              "
-              :size="resolvedSize"
-              v-bind="dateBinding(item)"
-            />
-            <NTimePicker
-              v-if="item.type === 'time'"
-              :size="resolvedSize"
-              v-bind="timeBinding(item)"
-            />
+              <div
+                v-if="item.type === 'number-range'"
+                class="form-search-number-range"
+              >
+                <NInputNumber
+                  v-for="endpoint in [0, 1] as const"
+                  :key="endpoint"
+                  v-bind="item.attrs"
+                  :value="numberRangeValue(item.prop, endpoint)"
+                  @update:value="
+                    value => setNumberRangeValue(item.prop, endpoint, value)
+                  "
+                  :size="fieldSize(item)"
+                  :placeholder="item.placeholder"
+                  :show-button="false"
+                  :disabled="fieldDisabled(item)"
+                  :readonly="fieldReadonly(item)"
+                  :input-props="rangeInputProps(item, endpoint)"
+                />
+              </div>
 
-            <slot
-              v-if="item.type === 'custom'"
-              :name="item.slot || item.prop"
-              v-bind="fieldContext(item)"
-            >
-              <SearchCustomField
-                v-if="item.render"
-                :render="customRender(item)"
-                :context="fieldContext(item)"
+              <NDatePicker
+                v-if="
+                  item.type === 'date-range' ||
+                  item.type === 'date' ||
+                  item.type === 'month'
+                "
+                :size="resolvedSize"
+                v-bind="dateBinding(item)"
               />
-            </slot>
+              <NTimePicker
+                v-if="item.type === 'time'"
+                :size="resolvedSize"
+                v-bind="timeBinding(item)"
+              />
+
+              <slot
+                v-if="item.type === 'custom'"
+                :name="item.slot || item.prop"
+                v-bind="fieldContext(item)"
+              >
+                <SearchCustomField
+                  v-if="item.render"
+                  :render="customRender(item)"
+                  :context="fieldContext(item)"
+                />
+              </slot>
+            </template>
           </NFormItem>
         </div>
       </div>
@@ -456,6 +486,7 @@
     type VNodeChild,
   } from 'vue'
   import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { createFieldSourceResolver } from '../../composables/resolveFieldSource'
   import { useComponentLocale } from '../../component-config'
   import { resolveComponentDensity } from '../../core/density'
   import { shouldSummarizeSelectTags } from '../../core/selectPresentation'
@@ -474,6 +505,7 @@
     NIcon,
   } from 'naive-ui'
   import { useSearchState } from './composables/useSearchState'
+  import { useSearchHistoryNavigation } from './composables/useSearchHistoryNavigation'
   import { normalizeSearchFieldValue, isSearchFieldLocked } from './fieldValue'
   import { resolveSearchDateInput } from './dateRange'
   import {
@@ -493,6 +525,7 @@
     FormSearchEmits,
     FormSearchExpose,
     FormSearchRuntimeProps,
+    SearchFieldType,
     SearchFormParams,
     SearchFormItem,
     SearchOptionItem,
@@ -581,6 +614,39 @@
       maxItems: props.config?.historyMaxItems,
     }),
   })
+  const historyNavigation = useSearchHistoryNavigation(history)
+  const deferredControlTypes = new Set<SearchFieldType>([
+    'input',
+    'select',
+    'number',
+    'number-range',
+    'date',
+    'date-range',
+    'month',
+    'time',
+  ])
+  const canDeferControl = (item: SearchFormItem<T>) =>
+    deferredControlTypes.has(item.type) &&
+    !item.source &&
+    !item.optionsState &&
+    (!item.attrs || Object.keys(item.attrs).length === 0)
+  // 表单项持续注册校验。仅推迟内置控件首次挂载，按模板键和类型保留已挂载的实例。
+  const mountedControls = computed(
+    (previous?: ReadonlyMap<string | number, SearchFieldType>) => {
+      const next = new Map<string | number, SearchFieldType>()
+      const visibleCount = expanded.value ? Infinity : foldThreshold.value
+      for (const [index, item] of availableFields.value.entries()) {
+        const key = item.prop || index
+        if (
+          index < visibleCount ||
+          previous?.get(key) === item.type ||
+          !canDeferControl(item)
+        )
+          next.set(key, item.type)
+      }
+      return next
+    }
+  )
   const hiddenConditionsId = `form-search-hidden-${useId()}`
   const hiddenConditionsOpen = ref(false)
   watch(hiddenActiveCount, count => {
@@ -697,13 +763,14 @@
         SelectModelValue<SelectValue, boolean, boolean>
       >
     )[field]
+  const resolveFieldSource = createFieldSourceResolver(() => formParams.value)
   const fieldSource = (item: SearchFormItem<T>) => {
     // 泛型模型与旧动态模型在同一渲染出口汇合，来源的行类型由组件或字段助手保留。
     const source = item.source as
       | OptionSource<object, OptionValue, object>
       | ((model: Readonly<T>) => OptionSource<object, OptionValue, object>)
       | undefined
-    return typeof source === 'function' ? source(formParams.value) : source
+    return resolveFieldSource(item.prop, source)
   }
 
   const setSelectValue = (

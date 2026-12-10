@@ -8,6 +8,8 @@ import { parse } from 'postcss'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
+const editorStyle = '@wangeditor-next/editor/dist/css/style.css'
+const editorHighlight = '.w-e-text-container [data-slate-editor] pre>code'
 const markdownStyle = 'md-editor-v3/lib/style.css'
 const markdownTheme = '@vavt/markdown-theme/css/all.css'
 const workflowStyle = '@vue-flow/core/dist/style.css'
@@ -15,7 +17,7 @@ const workflowStyle = '@vue-flow/core/dist/style.css'
 const policies = {
   'vue3-puzzle-vcode/dist/main.css': /\.(?:vue-auth-box_|vue-puzzle-)/,
   'highlight.js/styles/github.css': /\.hljs(?:\b|-)/,
-  '@wangeditor-next/editor/dist/css/style.css': /\.w-e-/,
+  [editorStyle]: /\.w-e-/,
   'driver.js/dist/driver.css': /\.driver-/,
   'vue-cropper/dist/index.css': /\.vue-cropper(?:\b|-)/,
   'leaflet/dist/leaflet.css': /\.leaflet-/,
@@ -68,7 +70,8 @@ export function isolateVendorStyles(css, packagePath) {
   const namespace = policies[packagePath]
   if (!namespace) throw new Error(`未定义第三方样式边界: ${packagePath}`)
   const root = parse(css)
-  const markdown = packagePath === 'md-editor-v3/lib/style.css'
+  const editor = packagePath === editorStyle
+  const markdown = packagePath === markdownStyle
   const workflow = packagePath === workflowStyle
   const animationNames = markdown
     ? new Map([
@@ -118,10 +121,7 @@ export function isolateVendorStyles(css, packagePath) {
         return `.vue-cropper ${selector}`
       if (markdown && /^\.(?:animation|zoom-in|zoom-out)$/.test(selector))
         return `.md-editor-modal${selector}`
-      if (
-        packagePath === '@wangeditor-next/editor/dist/css/style.css' &&
-        selector === '.no-scroll'
-      )
+      if (editor && selector === '.no-scroll')
         return '.w-e-text-container.no-scroll'
       if (packagePath === 'leaflet/dist/leaflet.css' && selector === '.lvml')
         return '.leaflet-container .lvml'
@@ -136,7 +136,7 @@ export function isolateVendorStyles(css, packagePath) {
       if (namespace.test(positive)) continue
       // 编辑器的公共 token 保留原协议，内容样式必须有 w-e 命名空间。
       if (
-        packagePath === '@wangeditor-next/editor/dist/css/style.css' &&
+        editor &&
         [':root', ':host'].includes(selector) &&
         rule.nodes.every(
           node =>
@@ -150,5 +150,16 @@ export function isolateVendorStyles(css, packagePath) {
   })
   if (violations.length)
     throw new Error(`${packagePath}: 第三方样式越界 ${violations.join('; ')}`)
+  if (editor) {
+    // 供应商重复打包了代码高亮样式。保留相同规则最后出现的位置，维持层叠顺序。
+    const highlights = new Map()
+    for (const node of root.nodes.slice()) {
+      if (node.type !== 'rule' || !node.selector.startsWith(editorHighlight))
+        continue
+      const rule = node.toString()
+      highlights.get(rule)?.remove()
+      highlights.set(rule, node)
+    }
+  }
   return root.toString()
 }

@@ -34,6 +34,12 @@ interface SearchOptions<T extends object> {
   onLoadError: (error: unknown, node: T) => void
 }
 
+interface ProjectionInput<T extends object> {
+  matches: readonly (readonly T[])[]
+  retainedPath: readonly T[]
+  branches: ReadonlyMap<TreeKey, readonly T[]>
+}
+
 const bounded = (
   value: number | undefined,
   fallback: number,
@@ -46,9 +52,6 @@ const bounded = (
 /** 只协调远程路径与请求所有权；选中、复选、拖动和键盘仍由原生树负责。 */
 export function useTreeSearch<T extends object>(options: SearchOptions<T>) {
   const { props } = options
-  const matches = shallowRef<readonly (readonly T[])[]>([])
-  const retainedPath = shallowRef<readonly T[]>([])
-  const branches = shallowRef<ReadonlyMap<TreeKey, readonly T[]>>(new Map())
   const loading = ref(false)
   const error = shallowRef<unknown>(null)
   const matchIndex = ref(-1)
@@ -80,20 +83,35 @@ export function useTreeSearch<T extends object>(options: SearchOptions<T>) {
     TreeKey,
     { controller: AbortController; promise: Promise<boolean> }
   >()
-  const paths = computed(() =>
-    retainedPath.value.length
-      ? [...matches.value, retainedPath.value]
-      : matches.value
-  )
+
+  function makeProjection(input: ProjectionInput<T>) {
+    const paths = input.retainedPath.length
+      ? [...input.matches, input.retainedPath]
+      : input.matches
+    const result = computed(() =>
+      projectTreePaths(props.data, paths, input.branches, options.fields())
+    )
+    return { input, result }
+  }
+  const emptyInput = (): ProjectionInput<T> => ({
+    matches: [],
+    retainedPath: [],
+    branches: new Map(),
+  })
+  const state = shallowRef(makeProjection(emptyInput()))
+  const matches = computed(() => state.value.input.matches)
+
+  function commitProjection(patch: Partial<ProjectionInput<T>>) {
+    const next = makeProjection({ ...state.value.input, ...patch })
+    // 先验证候选投影。计算结果随状态发布，渲染继续复用同一次计算。
+    void next.result.value
+    state.value = next
+  }
+
   const projection = computed(() => {
     try {
       return {
-        ...projectTreePaths(
-          props.data,
-          paths.value,
-          branches.value,
-          options.fields()
-        ),
+        ...state.value.result.value,
         error: null,
       }
     } catch (cause) {
@@ -113,9 +131,7 @@ export function useTreeSearch<T extends object>(options: SearchOptions<T>) {
     () => projection.value.error,
     cause => {
       if (!cause) return
-      matches.value = []
-      retainedPath.value = []
-      branches.value = new Map()
+      state.value = makeProjection(emptyInput())
       report(cause)
     }
   )
@@ -135,9 +151,7 @@ export function useTreeSearch<T extends object>(options: SearchOptions<T>) {
     for (const request of pending.values()) request.controller.abort()
     pending.clear()
     loadingKeys.value = new Set()
-    matches.value = []
-    retainedPath.value = []
-    branches.value = new Map()
+    state.value = makeProjection(emptyInput())
     matchIndex.value = -1
     error.value = null
   }
@@ -150,8 +164,6 @@ export function useTreeSearch<T extends object>(options: SearchOptions<T>) {
     !controller.signal.aborted &&
     locateController === controller &&
     active.value
-  const currentPaths = (result: readonly (readonly T[])[]) =>
-    retainedPath.value.length ? [...result, retainedPath.value] : result
   async function run() {
     cancelSearch()
     if (!active.value || !ready.value) return
@@ -169,13 +181,7 @@ export function useTreeSearch<T extends object>(options: SearchOptions<T>) {
       })
       if (!currentSearch(controller, requestRevision)) return
       validateTreePaths(result, options.fields().key, limit.value)
-      projectTreePaths(
-        props.data,
-        currentPaths(result),
-        branches.value,
-        options.fields()
-      )
-      matches.value = result.map(path => [...path])
+      commitProjection({ matches: result.map(path => [...path]) })
       matchIndex.value = -1
       await options.preview(result, () =>
         currentSearch(controller, requestRevision)
@@ -191,7 +197,8 @@ export function useTreeSearch<T extends object>(options: SearchOptions<T>) {
   }
   function schedule() {
     cancelSearch()
-    matches.value = []
+    if (matches.value.length)
+      state.value = makeProjection({ ...state.value.input, matches: [] })
     matchIndex.value = -1
     error.value = null
     if (!active.value || !ready.value) return
@@ -226,7 +233,14 @@ export function useTreeSearch<T extends object>(options: SearchOptions<T>) {
   })
 
   async function locatePath(path: readonly T[]) {
-    if (props.searchSource) retainedPath.value = path
+    if (props.searchSource) {
+      try {
+        commitProjection({ retainedPath: path.slice() })
+      } catch (cause) {
+        report(cause)
+        return false
+      }
+    }
     return options.reveal(path)
   }
   async function locateMatch(index: number) {
@@ -242,7 +256,6 @@ export function useTreeSearch<T extends object>(options: SearchOptions<T>) {
       throw new TypeError(
         'Resolved tree path does not end at the requested key'
       )
-    projectTreePaths(props.data, [path], branches.value, options.fields())
   }
   async function locate(key: TreeKey) {
     const source = props.searchSource
@@ -292,9 +305,7 @@ export function useTreeSearch<T extends object>(options: SearchOptions<T>) {
         if (!mayCommit()) return false
         if (!Array.isArray(children))
           throw new TypeError('Tree load must return a complete child array')
-        const next = new Map(branches.value).set(key, children)
-        projectTreePaths(props.data, paths.value, next, options.fields())
-        branches.value = next
+        acceptBranch(key, children)
         return true
       } catch (cause) {
         if (mayCommit()) options.onLoadError(cause, node)
@@ -308,9 +319,8 @@ export function useTreeSearch<T extends object>(options: SearchOptions<T>) {
     }
   }
   function acceptBranch(key: TreeKey, children: readonly T[]) {
-    const next = new Map(branches.value).set(key, children)
-    projectTreePaths(props.data, paths.value, next, options.fields())
-    branches.value = next
+    const branches = new Map(state.value.input.branches).set(key, children)
+    commitProjection({ branches })
   }
   if (getCurrentInstance()) {
     onDeactivated(() => {

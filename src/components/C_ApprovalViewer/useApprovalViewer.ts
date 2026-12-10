@@ -41,6 +41,15 @@ export function useApprovalViewer(props: ApprovalViewerProps) {
       const instances = await key.source.listInstances(key.businessKey, signal)
       if (!Array.isArray(instances))
         throw new TypeError('Invalid approval list')
+      const ids = new Set<string>()
+      for (const instance of instances) {
+        const id = instance?.id
+        if (typeof id !== 'string' || !id.trim() || ids.has(id))
+          throw new TypeError(
+            'Approval instances require unique, non-empty IDs'
+          )
+        ids.add(id)
+      }
       return {
         scope: key,
         instances: [...instances].sort((a, b) => b.startedAt - a.startedAt),

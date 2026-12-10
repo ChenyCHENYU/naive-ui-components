@@ -139,7 +139,5 @@ export function readExcelWorkbook(
     }
   })
 
-  // 先准备首张表，让错误进入统一预览反馈；其他工作表在切换时才展开。
-  Object.assign(sheets[0], sheets[0].load?.())
   return { sheets }
 }

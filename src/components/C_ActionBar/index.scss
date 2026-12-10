@@ -130,22 +130,30 @@
       transform 0.16s ease;
     font-weight: 500;
 
-    .n-icon {
-      transition: transform 0.3s ease;
-    }
-
     &:hover:not(:disabled) {
-      transform: translateY(-1px);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-
-      .n-icon {
-        transform: scale(1.1);
-      }
     }
 
     &:active:not(:disabled) {
-      transform: translateY(0);
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .n-icon {
+        transition: transform 0.3s ease;
+      }
+
+      &:hover:not(:disabled) {
+        transform: translateY(-1px);
+
+        .n-icon {
+          transform: scale(1.1);
+        }
+      }
+
+      &:active:not(:disabled) {
+        transform: translateY(0);
+      }
     }
 
     &:disabled {
@@ -158,33 +166,18 @@
     }
   }
 
-  :deep(.n-button--primary-type) {
+  :deep(
+    :is(
+      .n-button--primary-type,
+      .n-button--info-type,
+      .n-button--success-type,
+      .n-button--warning-type,
+      .n-button--error-type
+    )
+  ) {
     &:hover:not(:disabled) {
-      box-shadow: 0 4px 12px rgba(24, 160, 88, 0.3);
-    }
-  }
-
-  :deep(.n-button--info-type) {
-    &:hover:not(:disabled) {
-      box-shadow: 0 4px 12px rgba(42, 148, 125, 0.3);
-    }
-  }
-
-  :deep(.n-button--success-type) {
-    &:hover:not(:disabled) {
-      box-shadow: 0 4px 12px rgba(99, 226, 183, 0.3);
-    }
-  }
-
-  :deep(.n-button--warning-type) {
-    &:hover:not(:disabled) {
-      box-shadow: 0 4px 12px rgba(240, 138, 0, 0.3);
-    }
-  }
-
-  :deep(.n-button--error-type) {
-    &:hover:not(:disabled) {
-      box-shadow: 0 4px 12px rgba(208, 48, 80, 0.3);
+      box-shadow: 0 4px 12px
+        color-mix(in srgb, var(--n-color-hover) 30%, transparent);
     }
   }
 }

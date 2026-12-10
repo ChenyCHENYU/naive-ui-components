@@ -82,7 +82,8 @@ export function useRowDrag<T extends object = DataRecord>(
   }
 
   const destroyInstance = () => {
-    sortableInstance?.destroy()
+    restoreDraggedElement()
+    const instance = sortableInstance
     sortableInstance = null
     boundBody = null
     dragSnapshot = undefined
@@ -90,6 +91,7 @@ export function useRowDrag<T extends object = DataRecord>(
     draggedElement = undefined
     originalNextSibling = null
     isDragging.value = false
+    instance?.destroy()
   }
 
   const canReorder = (

@@ -7,6 +7,16 @@ import {
 } from 'vue'
 import type { DataPickerValue } from './types'
 
+type Navigation = {
+  direction: 1 | -1
+  ownsFocus: () => boolean
+}
+
+type PendingRow = {
+  key: DataPickerValue
+  ownsFocus: Navigation['ownsFocus']
+}
+
 /** 候选焦点归当前面板拥有；行节点来自公开 rowProps，虚拟滚动使用公开 scrollTo。 */
 export function usePickerKeyboard<T extends object>(options: {
   rows: () => readonly T[]
@@ -22,23 +32,27 @@ export function usePickerKeyboard<T extends object>(options: {
   const active = shallowRef<DataPickerValue>()
   const nodes = new Map<DataPickerValue, HTMLElement>()
   let disposed = false
-  let pending: DataPickerValue | undefined
-  let pendingDirection: 1 | -1 | undefined
-  const focus = (key: DataPickerValue, node: HTMLElement) => {
-    if (disposed || pending !== key || !node.isConnected || !options.enabled())
+  let pendingRow: PendingRow | undefined
+  let pendingNavigation: Navigation | undefined
+  const focus = (target: PendingRow, node: HTMLElement) => {
+    if (pendingRow !== target || !node.isConnected || !options.enabled()) return
+    pendingRow = undefined
+    if (!target.ownsFocus()) {
+      if (active.value === target.key) active.value = undefined
       return
-    pending = undefined
+    }
     node.focus({ preventScroll: true })
     node.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }
-  function navigate(direction: 1 | -1): boolean {
-    if (disposed || !options.enabled()) return false
+  function move(navigation: Navigation): boolean | undefined {
+    const { direction, ownsFocus } = navigation
+    if (disposed || !options.enabled() || !ownsFocus()) return
     const candidates = options.rows().filter(options.selectable)
     if (!candidates.length) {
-      pendingDirection = options.loading() ? direction : undefined
-      return pendingDirection !== undefined
+      pendingNavigation = options.loading() ? navigation : undefined
+      return pendingNavigation !== undefined
     }
-    pendingDirection = undefined
+    pendingNavigation = undefined
     const current = candidates.findIndex(
       row => options.key(row) === active.value
     )
@@ -50,33 +64,64 @@ export function usePickerKeyboard<T extends object>(options: {
         : Math.max(0, Math.min(candidates.length - 1, current + direction))
     const row = candidates[index]
     const key = options.key(row)
+    const target = { key, ownsFocus }
+    pendingRow = target
     active.value = key
-    pending = key
     // 已挂载行只做 nearest 可见性调整；跨虚拟窗口才按身份请求挂载。
     if (!nodes.get(key)?.isConnected) options.reveal(row)
     void nextTick(() => {
       const node = nodes.get(key)
-      if (node) focus(key, node)
+      if (node) focus(target, node)
     })
     return true
+  }
+  function navigate(direction: 1 | -1, origin: HTMLElement) {
+    const root = origin.getRootNode()
+    if (!('activeElement' in root) || root.activeElement !== origin) return
+    const document = origin.ownerDocument
+    return move({
+      direction,
+      // 虚拟滚动可能卸载原行。焦点自然落回 body 时，可继续到目标行。
+      ownsFocus: () =>
+        root.activeElement === origin ||
+        (!origin.isConnected && document.activeElement === document.body),
+    })
   }
   watch(
     [options.rows, options.enabled],
     () => {
       active.value = undefined
-      pending = undefined
+      pendingRow = undefined
       nodes.clear()
-      if (!options.enabled()) pendingDirection = undefined
-      if (pendingDirection && options.rows().length) {
-        const direction = pendingDirection
-        void nextTick(() => navigate(direction))
+      if (!options.enabled()) pendingNavigation = undefined
+      const navigation = pendingNavigation
+      if (navigation && options.rows().length) {
+        void nextTick(() => {
+          if (pendingNavigation !== navigation) return
+          pendingNavigation = undefined
+          move(navigation)
+        })
       }
     },
     { flush: 'pre' }
   )
+  watch(
+    options.loading,
+    loading => {
+      // 本轮查询结束时没有可导航结果，清除按键，避免下一次搜索跳走焦点。
+      if (
+        !loading &&
+        pendingNavigation &&
+        !options.rows().some(options.selectable)
+      )
+        pendingNavigation = undefined
+    },
+    { flush: 'sync' }
+  )
   onScopeDispose(() => {
     disposed = true
-    pending = undefined
+    pendingRow = undefined
+    pendingNavigation = undefined
     nodes.clear()
   })
   function rowProps(row: T) {
@@ -93,7 +138,8 @@ export function usePickerKeyboard<T extends object>(options: {
           return
         }
         nodes.set(key, instance)
-        if (pending === key) void nextTick(() => focus(key, instance))
+        const target = pendingRow
+        if (target?.key === key) void nextTick(() => focus(target, instance))
       },
       onFocus: (event: FocusEvent) => {
         if (event.target === event.currentTarget) active.value = key
@@ -117,6 +163,7 @@ export function usePickerKeyboard<T extends object>(options: {
       onKeydown: (event: KeyboardEvent) => {
         if (
           event.target !== event.currentTarget ||
+          !(event.target instanceof HTMLElement) ||
           event.isComposing ||
           event.defaultPrevented
         )
@@ -124,7 +171,7 @@ export function usePickerKeyboard<T extends object>(options: {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault()
           event.stopPropagation()
-          navigate(event.key === 'ArrowDown' ? 1 : -1)
+          navigate(event.key === 'ArrowDown' ? 1 : -1, event.target)
         } else if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault()
           event.stopPropagation()

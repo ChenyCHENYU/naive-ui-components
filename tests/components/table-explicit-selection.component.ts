@@ -157,6 +157,8 @@ describe('explicit selection columns own the omitted selection default', () => {
       true,
     ])
     expect(boxes()[0].attributes('tabindex')).toBe('0')
+    expect(api.selectRow(2)).toBe(false)
+    expect(api.selectRow(3)).toBe(false)
     await boxes()[0].trigger('click')
     expect(api.getSelectedRows()).toEqual([source[0]])
     expect(wrapper.emitted('selection-change')?.at(-1)?.slice(0, 2)).toEqual([
@@ -165,6 +167,51 @@ describe('explicit selection columns own the omitted selection default', () => {
     ])
     expect(selectionColumn.disabled).toBe(disabled)
     expect(selectionColumn.disabled!(source[0])).toBe(false)
+  })
+
+  test('cross-page selection observes row and column rules without losing eligible remote snapshots', async () => {
+    const allowed = ref(true)
+    const selection = {
+      type: 'selection',
+      disabled: (row: Row) => row.id === 2,
+    } as const
+    const remote = {
+      ...config,
+      pagination: { remote: true, total: 3, pageSize: 2 },
+      crossPageSelection: true,
+      selection: { rowCheckable: (row: Row) => row.id !== 3 || allowed.value },
+    } satisfies TableConfig<Row>
+    const fourth = { id: 4, name: 'Four' }
+    const wrapper = mount(C_Table<Row>, {
+      props: {
+        data: rows,
+        columns: [selection, businessColumn],
+        config: remote,
+      },
+    })
+    const api = wrapper.vm as unknown as TableInstance<Row>
+    expect(api.selectRow(2)).toBe(false)
+    expect(api.crossPageSelection.select(2)).toBe(false)
+    api.selectAll()
+    expect(api.getSelectedRows()).toEqual([rows[0]])
+
+    await wrapper.setProps({ data: [{ id: 3, name: 'Three' }, fourth] })
+    await wrapper.findAll('.n-checkbox')[1].trigger('click')
+    expect([...api.crossPageSelection.selectedKeys.value]).toEqual([1, 3])
+    allowed.value = false
+    await flushPromises()
+    expect(api.getSelectedRows()).toEqual([rows[0]])
+    expect(api.selectRow(3)).toBe(false)
+    api.crossPageSelection.selectAll()
+    expect(api.getSelectedRows()).toEqual([rows[0], fourth])
+
+    await wrapper.setProps({ config: { ...remote, selection: false } })
+    expect(api.crossPageSelection.enabled.value).toBe(false)
+    expect(api.crossPageSelection.select(4)).toBe(false)
+    expect(api.selectRow(4)).toBe(false)
+    expect(api.getSelectedRows()).toEqual([])
+    expect(wrapper.emitted('selection-change')?.at(-1)?.[0]).toEqual([])
+    wrapper.unmount()
   })
 
   test('disabled selection does not activate the disabled expansion adapter or rewrite its native renderer', async () => {

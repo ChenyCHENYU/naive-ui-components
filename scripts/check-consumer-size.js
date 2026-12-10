@@ -12,6 +12,8 @@ const workflowHelpers = [
   'serializeSearch',
   'useFormModalEditor',
 ]
+const formModalProps =
+  "{ options: [{ prop: 'title', type: 'input' }], editor: { visible: ref(false), title: ref('Edit'), loading: ref(false), mode: ref('edit'), model: ref({ title: '' }), close() {}, submit() {} } }"
 const cases = [
   ...['workflows', 'index'].map(component => ({
     name: `${component} helpers`,
@@ -122,10 +124,17 @@ const cases = [
     name: 'C_FormModal',
     component: 'C_FormModal',
     css: 'C_FormModal.css',
-    props:
-      "{ options: [], editor: { visible: ref(false), title: ref('Edit'), loading: ref(false), mode: ref('edit'), model: ref({}), close() {}, submit() {} } }",
+    props: formModalProps,
     budget: 215 * 1024,
     cssBudget: 17 * 1024,
+  },
+  {
+    name: 'C_FormModal base',
+    component: 'C_FormModal',
+    css: 'C_FormModal.base.css',
+    props: formModalProps,
+    budget: 215 * 1024,
+    cssBudget: 8 * 1024,
   },
   {
     name: 'C_UserPicker',
@@ -158,6 +167,8 @@ const cases = [
     cssBudget: 9 * 1024,
     firstOpen: { module: /\/C_FilePreview\d+\.js$/, budget: 58 * 1024 },
     forbiddenComponents: /\/C_FilePreview\d*\.js$/,
+    // Worker bytes are fetched for Excel, independently of the preview shell.
+    excelWorkerBudget: 175 * 1024,
   },
   {
     name: 'C_AntV',
@@ -194,7 +205,8 @@ const cases = [
     name: 'C_TaskPanel',
     component: 'C_TaskPanel',
     css: 'C_TaskPanel.css',
-    props: "{ tasks: [{ key: 'export-1', title: 'Export', status: 'running' }] }",
+    props:
+      "{ tasks: [{ key: 'export-1', title: 'Export', status: 'running' }] }",
     budget: 78 * 1024,
     cssBudget: 11 * 1024,
     // The detail view owns the deferred table, selector and pagination dependencies.
@@ -325,6 +337,24 @@ for (const scenario of cases) {
       failures.push(`${scenario.name}: emitted CSS exceeds budget`)
     console.log(
       `${scenario.name}: emitted CSS gzip ${(cssBytes / 1024).toFixed(1)} KiB / ${scenario.cssBudget / 1024} KiB`
+    )
+  }
+  if (scenario.excelWorkerBudget !== undefined) {
+    const workers = outputs.filter(
+      output =>
+        output.type === 'asset' &&
+        /(?:^|\/)excel-preview\.worker-[^/]+\.js$/.test(output.fileName)
+    )
+    const workerBytes = workers.reduce(
+      (sum, worker) => sum + gzipSync(worker.source).length,
+      0
+    )
+    if (workers.length !== 1 || workerBytes > scenario.excelWorkerBudget)
+      failures.push(
+        `${scenario.name}: expected one Excel worker within budget, got ${workers.length} / ${workerBytes} bytes`
+      )
+    console.log(
+      `${scenario.name}: Excel worker gzip ${(workerBytes / 1024).toFixed(1)} KiB / ${scenario.excelWorkerBudget / 1024} KiB`
     )
   }
   if (eagerHeavyModules.length) {

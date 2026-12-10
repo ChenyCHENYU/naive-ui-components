@@ -1,4 +1,10 @@
-import { getCurrentInstance, type MaybeRefOrGetter } from 'vue'
+import {
+  getCurrentInstance,
+  getCurrentScope,
+  nextTick,
+  onScopeDispose,
+  type MaybeRefOrGetter,
+} from 'vue'
 import { useDialog, useThemeVars } from 'naive-ui'
 import { renderActionIcon } from '../../components/C_ActionBar/actionIcon'
 import { useComponentLocale } from '../../composables/useComponentLocale'
@@ -24,9 +30,32 @@ export function useComponentFeedback(
     }
   }
 
+  const scope = getCurrentScope()
+  const pending = new Set<() => void>()
+  if (scope) {
+    onScopeDispose(() => {
+      for (const cancel of pending) cancel()
+    })
+  }
+
   const confirm = async (options: ConfirmOptions): Promise<boolean> => {
+    if (scope?.active === false) return false
     const customConfirm = adapter().confirm
-    if (customConfirm) return (await customConfirm(options)) !== false
+    if (customConfirm) {
+      if (!scope) return (await customConfirm(options)) !== false
+      let cancel!: () => void
+      const cancelled = new Promise<boolean>(resolve => {
+        cancel = () => resolve(false)
+      })
+      pending.add(cancel)
+      try {
+        // 调用方卸载即取消等待，弹窗的关闭仍由宿主适配器管理。
+        const result = await Promise.race([cancelled, customConfirm(options)])
+        return scope.active && result !== false
+      } finally {
+        pending.delete(cancel)
+      }
+    }
     if (!dialog) {
       return typeof window !== 'undefined' &&
         typeof window.confirm === 'function'
@@ -39,11 +68,17 @@ export function useComponentFeedback(
       const finish = (value: boolean) => {
         if (settled) return
         settled = true
+        pending.delete(cancel)
         resolve(value)
+      }
+      const cancel = () => {
+        finish(false)
+        // 当确认框和调用方同一轮卸载时，等待 Provider 注册实例再关闭。
+        void nextTick(() => handle.destroy())
       }
       const method = options.type ?? 'warning'
       const colors = theme?.value
-      dialog[method]({
+      const handle = dialog[method]({
         title: options.title,
         content: options.content,
         positiveText: options.positiveText ?? t('common.confirm'),
@@ -72,7 +107,9 @@ export function useComponentFeedback(
         onClose: () => finish(false),
         onEsc: () => finish(false),
         onMaskClick: () => finish(false),
+        onAfterLeave: () => finish(false),
       })
+      pending.add(cancel)
     })
   }
 

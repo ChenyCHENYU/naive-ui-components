@@ -15,10 +15,11 @@ import {
   readVendorStyles,
 } from '../scripts/build/vendor-style-boundary.js'
 
+const editorStyle = '@wangeditor-next/editor/dist/css/style.css'
 const dependencies = [
   'vue3-puzzle-vcode/dist/main.css',
   'highlight.js/styles/github.css',
-  '@wangeditor-next/editor/dist/css/style.css',
+  editorStyle,
   'driver.js/dist/driver.css',
   'vue-cropper/dist/index.css',
   'leaflet/dist/leaflet.css',
@@ -78,7 +79,21 @@ describe('vendor style boundaries', () => {
     parse(source).walkRules(() => {
       originalCount++
     })
-    expect(selectors.length).toBeGreaterThanOrEqual(originalCount)
+    if (dependency !== editorStyle)
+      expect(selectors.length).toBeGreaterThanOrEqual(originalCount)
+  })
+
+  test('编辑器移除重复的代码高亮规则并保留最后出现的层叠次序', () => {
+    const selector = '.w-e-text-container [data-slate-editor] pre>code'
+    const highlight = `${selector}{color:red}`
+    const override = `${selector}{color:blue}`
+    const toolbar = '.w-e-toolbar{color:black}'
+    expect(
+      isolateVendorStyles(
+        highlight + override + highlight + toolbar,
+        editorStyle
+      )
+    ).toBe(override + highlight + toolbar)
   })
 
   test('Markdown Teleport 弹层保留动画，关键帧不占用宿主名称', () => {

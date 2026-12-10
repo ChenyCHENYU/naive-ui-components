@@ -1,5 +1,7 @@
-import { afterEach, expect, test } from 'vitest'
-import { effectScope, reactive, ref, type EffectScope } from 'vue'
+import { afterEach, expect, test, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { effectScope, nextTick, reactive, ref, type EffectScope } from 'vue'
+import C_FormSearch from '../../src/components/C_FormSearch/index.vue'
 import { useSearchHistory } from '../../src/components/C_FormSearch/composables/useSearchHistory'
 import type { SearchFormItem } from '../../src/components/C_FormSearch/types'
 
@@ -138,4 +140,99 @@ test('an explicitly cleared scope stays empty when revisited while a new scope k
   options.storageKey = 'a'
   options.storageKey = 'b'
   expect(fields.value[0].hisList).toEqual([])
+})
+
+test('search history owns only its navigation keys and keeps ordinary form submit available', async () => {
+  const inside = document.createElement('div')
+  document.body.append(inside)
+  const hostKey = vi.fn()
+  inside.addEventListener('keydown', hostKey)
+  const onSearch = vi.fn()
+  const wrapper = mount(C_FormSearch<{ name: string }>, {
+    attachTo: inside,
+    props: {
+      formItemList: [
+        { prop: 'name', type: 'input', hisList: ['First', 'Last'] },
+      ],
+      modelValue: { name: 'draft' },
+      config: { onSearch },
+    },
+  })
+  const input = wrapper.get('input').element
+  const press = (key: string, target: HTMLElement = input) => {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+    })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  input.focus()
+  await nextTick()
+  expect(press('Enter').defaultPrevented).toBe(false)
+  expect(hostKey).toHaveBeenCalledOnce()
+  expect(press('ArrowDown').defaultPrevented).toBe(true)
+  const first = wrapper.get<HTMLButtonElement>('button.history-text').element
+  expect(document.activeElement).toBe(first)
+  expect(wrapper.findAll('button.clear-all')).toHaveLength(1)
+  expect(press('Escape', first).defaultPrevented).toBe(true)
+  await nextTick()
+  expect(document.activeElement).toBe(input)
+  expect(wrapper.find('.input-history').exists()).toBe(false)
+  expect(press('Escape').defaultPrevented).toBe(false)
+  expect(hostKey).toHaveBeenCalledTimes(2)
+
+  expect(press('ArrowUp').defaultPrevented).toBe(true)
+  await nextTick()
+  const last = wrapper.findAll<HTMLButtonElement>('button.history-text')[1]
+    .element
+  expect(document.activeElement).toBe(last)
+  last.click()
+  await nextTick()
+  expect(wrapper.vm.formParams).toEqual({ name: 'Last' })
+  expect(document.activeElement).toBe(input)
+  expect(onSearch).not.toHaveBeenCalled()
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(onSearch).toHaveBeenCalledOnce()
+  expect(onSearch).toHaveBeenCalledWith({ name: 'Last' })
+})
+
+test('focus can enter history actions, remove a row and clear the remaining history', async () => {
+  const wrapper = mount(C_FormSearch<{ name: string }>, {
+    attachTo: document.body,
+    props: {
+      formItemList: [
+        { prop: 'name', type: 'input', hisList: ['First', 'Second'] },
+      ],
+    },
+  })
+  const input = wrapper.get('input').element
+  input.focus()
+  await nextTick()
+  const remove = wrapper.get<HTMLButtonElement>(
+    'button[aria-label="删除历史记录：First"]'
+  ).element
+  remove.focus()
+  await nextTick()
+  expect(document.activeElement).toBe(remove)
+  expect(wrapper.get('[role="group"]').attributes('aria-label')).toBe(
+    '搜索历史'
+  )
+  remove.click()
+  await nextTick()
+  expect(
+    wrapper.findAll('button.history-text').map(option => option.text())
+  ).toEqual(['Second'])
+  expect(document.activeElement).toBe(
+    wrapper.get('button.history-text').element
+  )
+  const clear = wrapper.get<HTMLButtonElement>('button.clear-all').element
+  clear.focus()
+  clear.click()
+  await nextTick()
+  expect(wrapper.find('.input-history').exists()).toBe(false)
+  expect(document.activeElement).toBe(input)
 })

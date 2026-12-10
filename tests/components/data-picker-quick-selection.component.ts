@@ -1,9 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { h } from 'vue'
+import { effectScope, h, nextTick } from 'vue'
 import { NButton, NPopover, NDataTable } from 'naive-ui'
 import Picker from '../../src/components/C_DataPicker/index.vue'
 import Panel from '../../src/components/C_DataPicker/PickerPanel.vue'
+import { usePickerKeyboard } from '../../src/components/C_DataPicker/usePickerKeyboard'
 import type {
   DataPickerProps,
   DataPickerSourceInput,
@@ -109,6 +110,161 @@ test('candidate arrows skip disabled rows; Enter selects a draft and Escape rest
   expect(document.activeElement).toBe(input.element)
   expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   wrapper.unmount()
+})
+
+test.each([false, true])(
+  'pending remote results respect focus after ArrowDown (moved=%s)',
+  async moved => {
+    let finish!: (result: { rows: Row[]; total: number }) => void
+    const adapter = source()
+    adapter.request = vi.fn(
+      () =>
+        new Promise<{ rows: Row[]; total: number }>(resolve => {
+          finish = resolve
+        })
+    )
+    const wrapper = setup({ source: adapter })
+    const input = wrapper.get<HTMLInputElement>('.c-data-picker__trigger input')
+    const more = wrapper.get<HTMLButtonElement>('.c-data-picker__more')
+    try {
+      input.element.focus()
+      await vi.waitFor(() => expect(adapter.request).toHaveBeenCalledOnce())
+      await input.trigger('keydown', { key: 'ArrowDown' })
+      if (moved) more.element.focus()
+
+      finish({ rows, total: rows.length })
+      const panel = wrapper.getComponent(Panel)
+      await vi.waitFor(() => expect(panel.findAll('tbody tr')).toHaveLength(3))
+      await flushPromises()
+      expect(document.activeElement).toBe(
+        moved ? more.element : panel.findAll('tbody tr')[0].element
+      )
+    } finally {
+      wrapper.unmount()
+    }
+  }
+)
+
+test('a settled empty result cannot transfer a prior ArrowDown to the next search', async () => {
+  let finish!: (result: { rows: Row[]; total: number }) => void
+  const adapter = source()
+  const request = vi
+    .fn(async () => ({ rows, total: rows.length }))
+    .mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve
+        })
+    )
+  adapter.request = request
+  const wrapper = setup({ source: adapter })
+  const input = wrapper.get<HTMLInputElement>('.c-data-picker__trigger input')
+  try {
+    input.element.focus()
+    await vi.waitFor(() => expect(request).toHaveBeenCalledOnce())
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    finish({ rows: [], total: 0 })
+    await flushPromises()
+    expect(document.activeElement).toBe(input.element)
+
+    await input.setValue('零')
+    await input.trigger('keydown', { key: 'Enter' })
+    const panel = wrapper.getComponent(Panel)
+    await vi.waitFor(() => expect(panel.findAll('tbody tr')).toHaveLength(3))
+    await flushPromises()
+    expect(request).toHaveBeenCalledTimes(2)
+    expect(document.activeElement).toBe(input.element)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+test.each([false, true])(
+  'a virtual candidate takes focus only when keyboard navigation still owns it (moved=%s)',
+  async moved => {
+    const scope = effectScope()
+    const fixture = document.createElement('div')
+    const first = document.createElement('button')
+    const otherControl = document.createElement('button')
+    const target = document.createElement('button')
+    fixture.append(first, otherControl)
+    document.body.append(fixture)
+    const firstRow = rows[0]
+    const targetRow = rows[2]
+    const reveal = vi.fn()
+    const keyboard = scope.run(() =>
+      usePickerKeyboard({
+        rows: () => rows,
+        loading: () => false,
+        enabled: () => true,
+        key: row => row.id,
+        selectable: row => row.enabled,
+        selected: () => false,
+        choose: vi.fn(),
+        reveal,
+        immediate: () => false,
+      })
+    )!
+    try {
+      const firstProps = keyboard.rowProps(firstRow)
+      firstProps.ref?.(first)
+      if (firstProps.onFocus)
+        first.addEventListener('focus', firstProps.onFocus)
+      first.focus()
+      // 虚拟窗口先卸载当前行，再挂载目标行。
+      expect(keyboard.navigate(1, first)).toBe(true)
+      expect(reveal).toHaveBeenCalledWith(targetRow)
+      await nextTick()
+      if (moved) otherControl.focus()
+      else first.blur()
+      first.remove()
+      fixture.append(target)
+      keyboard.rowProps(targetRow).ref?.(target)
+      await nextTick()
+
+      expect(document.activeElement).toBe(moved ? otherControl : target)
+    } finally {
+      scope.stop()
+      fixture.remove()
+    }
+  }
+)
+
+test('readonly and dismissed quick search leave host keyboard events available', async () => {
+  const adapter = source()
+  const wrapper = setup({ source: adapter, readonly: true })
+  const trigger = wrapper.get<HTMLInputElement>('.c-data-picker__trigger input')
+  const hostKeys = vi.fn()
+  wrapper.element.addEventListener('keydown', hostKeys)
+  const press = (key: string) => {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+    })
+    trigger.element.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  try {
+    expect([press('Escape'), press('Enter'), press('ArrowDown')]).toEqual([
+      false,
+      false,
+      false,
+    ])
+    expect(hostKeys).toHaveBeenCalledTimes(3)
+    expect(adapter.request).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ readonly: false })
+    await open(wrapper)
+    expect(press('Escape')).toBe(true)
+    await flushPromises()
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(hostKeys).toHaveBeenCalledTimes(3)
+    expect(press('Escape')).toBe(false)
+    expect(hostKeys).toHaveBeenCalledTimes(4)
+  } finally {
+    wrapper.unmount()
+  }
 })
 
 test.each([true, false])(

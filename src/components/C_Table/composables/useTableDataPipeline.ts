@@ -29,23 +29,26 @@ function defaultCompare(left: unknown, right: unknown): number {
   return 0
 }
 
-function compareRows(column: DataColumn, left: DataRecord, right: DataRecord) {
+function columnComparator(column: DataColumn) {
   const { sorter } = column
-  if (typeof sorter === 'function') return sorter(left, right)
+  if (typeof sorter === 'function')
+    return (left: DataRecord, right: DataRecord) => sorter(left, right)
   if (
     sorter &&
     typeof sorter === 'object' &&
     typeof sorter.compare === 'function'
   ) {
-    return sorter.compare(left, right)
+    const { compare } = sorter
+    return (left: DataRecord, right: DataRecord) =>
+      compare.call(sorter, left, right)
   }
   if (
     sorter === 'default' ||
-    (typeof sorter === 'object' && sorter.compare === 'default')
+    (typeof sorter === 'object' && sorter?.compare === 'default')
   ) {
-    return defaultCompare(left[column.key], right[column.key])
+    return (left: DataRecord, right: DataRecord) =>
+      defaultCompare(left[column.key], right[column.key])
   }
-  return 0
 }
 
 function matchesFilter(
@@ -139,24 +142,28 @@ export function useTableDataPipeline(options: {
     })
   })
 
-  const processedData = computed(() => {
-    if (toValue(options.remote)) return toValue(options.data)
-    const tasks = activeSorters.value
+  const localSortTasks = computed(() => {
+    if (toValue(options.remote)) return []
+    return activeSorters.value
       .flatMap(state => {
         if (!state.order) return []
         const column = columnsByKey.value.get(state.columnKey)
-        if (!column?.sorter) return []
+        const compare = column ? columnComparator(column) : undefined
+        if (!column || !compare) return []
         const priority =
           typeof column.sorter === 'object' ? (column.sorter.multiple ?? 0) : 0
         return [
-          { column, direction: state.order === 'ascend' ? 1 : -1, priority },
+          { compare, direction: state.order === 'ascend' ? 1 : -1, priority },
         ]
       })
       .sort((left, right) => right.priority - left.priority)
+  })
+  const processedData = computed(() => {
+    const tasks = localSortTasks.value
     if (!tasks.length) return filteredData.value
     return filteredData.value.slice().sort((left, right) => {
       for (const task of tasks) {
-        const result = compareRows(task.column, left, right) * task.direction
+        const result = task.compare(left, right) * task.direction
         if (result) return result
       }
       return 0
@@ -165,6 +172,7 @@ export function useTableDataPipeline(options: {
 
   return {
     processedData,
+    hasLocalSort: computed(() => localSortTasks.value.length > 0),
     filteredRowCount: computed(() => filteredData.value.length),
     setSorter: (value: SortState | undefined) => {
       sorter.value = value

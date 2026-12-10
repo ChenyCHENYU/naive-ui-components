@@ -31,13 +31,15 @@ The browser suite runs in Chromium, Firefox and WebKit without retries. Coverage
 - Contract field review on a narrow screen and nested quality conditions.
 - File mapping and preview before committing a batch.
 - Pointer-driven moves between board columns and keyboard selection on the resource schedule.
-- Lazy Word rendering and the narrow toolbar's overflow action.
+- Lazy Word rendering, Excel worker startup and disposal across workbook changes, direct Excel parsing without Worker, and the narrow toolbar's overflow action.
 
 The suite checks page errors and console errors/warnings. Focus assertions cover command-search containment, observed trigger return and native Tab between quality fields; they do not claim a complete keyboard or assistive-technology audit for every component. Sources are deterministic local async adapters, not verified business backends.
 
 ## Fixed-scale performance
 
 Chromium runs serially at 1440 × 1000. Fixtures mount 100 and 500 expanded organization cards, then locate the last node and unmount. The workbench mounts two virtualized tables of 300 rows each and 30 × 8 real inline inputs, switches a master row, edits an input and unmounts.
+
+The folded search fixture starts with 6 mounted inputs for 80 configured fields, then expands to 80 and checks that editing the final field survives collapse and re-expansion. The conservative ceilings are 2 seconds for initial mount and 1.5 seconds for expansion.
 
 Set `ROBOT_COMPONENTS_SLOW_CPU=1` when running `bun run test:performance` to repeat the same assertions with Chromium CPU throttled 4×. The result JSON records the throttle rate. This simulates slower CPU execution on the current host.
 
