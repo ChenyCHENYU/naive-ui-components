@@ -64,7 +64,9 @@ const missingEntries = componentNames.flatMap(name =>
 for (const asset of [
   SHARED_TOKENS_FILE,
   'C_Form.base.css',
+  'C_FormModal.base.css',
   'C_Table.base.css',
+  'excel-preview.worker.js',
 ]) {
   const filename = path.join(distDir, asset)
   if (!fs.existsSync(filename)) missingEntries.push(filename)
@@ -158,12 +160,21 @@ const componentStyleContracts = {
   'C_ApprovalViewer.css': ['.c-approval-viewer[', '.c-approval-viewer__meta['],
   'C_NotificationInbox.css': ['.c-notification-inbox[', '.notification-item['],
   'C_TaskBoard.css': ['.c-task-board[', '.c-draggable-list['],
-  'C_TaskPanel.css': ['.c-task-panel[', '.c-batch-result[', '.c-table-wrapper['],
+  'C_TaskPanel.css': [
+    '.c-task-panel[',
+    '.c-batch-result[',
+    '.c-table-wrapper[',
+  ],
   'C_FormModal.css': [
     // 弹窗壳使用原生 Card 分区样式；仍需完整发布操作栏和表单样式。
     '.c-action-bar[',
     '.c-form-actions[',
     '.w-e-text-container',
+  ],
+  'C_FormModal.base.css': [
+    '.c-action-bar[',
+    '.c-form-actions[',
+    '.c-option-status',
   ],
   'C_Cron.css': [
     '.c-cron[',
@@ -204,6 +215,13 @@ for (const [styleEntry, selectors] of Object.entries(componentStyleContracts)) {
     )
     process.exit(1)
   }
+}
+if (
+  readPublishedStyle(distDir, 'C_FormModal.base.css').includes(
+    '.w-e-text-container'
+  )
+) {
+  throw new Error('Form modal base styles must exclude the rich-text editor')
 }
 
 const mapCss = fs.readFileSync(path.join(distDir, 'C_Map.css'), 'utf8')

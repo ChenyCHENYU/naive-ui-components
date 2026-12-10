@@ -3,7 +3,10 @@
   负责: 工作表切换 + 表格渲染(合并单元格) + 分页 + 格式切换
 -->
 <template>
-  <div class="file-container excel-container">
+  <div
+    class="file-container excel-container"
+    :aria-busy="sheetLoading"
+  >
     <!-- 工具栏 -->
     <div class="file-toolbar">
       <div class="flex justify-between items-center">
@@ -58,11 +61,30 @@
           总列数: {{ currentColumns.length }} | 当前页:
           {{ currentExcelPage }}/{{ totalExcelPages }}
         </NText>
+        <div
+          v-if="totalColumnPages > 1"
+          class="excel-column-pagination"
+          role="group"
+          aria-label="工作表列分页"
+        >
+          <NText depth="3">
+            列 {{ getColumnLetter(columnStart) }}–{{
+              getColumnLetter(columnEnd - 1)
+            }}
+          </NText>
+          <NPagination
+            v-model:page="currentColumnPage"
+            :page-count="totalColumnPages"
+            :page-slot="5"
+            size="small"
+          />
+        </div>
       </div>
 
       <!-- 表格 -->
       <div class="excel-table-container">
         <div
+          ref="tableWrapper"
           class="excel-table-wrapper"
           :class="{ 'simple-mode': !showExcelFormat }"
         >
@@ -74,14 +96,14 @@
               <tr>
                 <th class="row-number">行号</th>
                 <th
-                  v-for="(col, index) in currentColumns"
+                  v-for="(col, index) in visibleColumns"
                   :key="col.key"
                   class="excel-header"
                   :style="{ minWidth: col.width + 'px' }"
                 >
                   <div class="header-content">
                     <span class="column-letter">{{
-                      getColumnLetter(index)
+                      getColumnLetter(columnStart + index)
                     }}</span>
                     <span class="column-title">{{ col.title }}</span>
                   </div>
@@ -97,31 +119,38 @@
                 <td class="row-number">
                   {{ (currentExcelPage - 1) * pageSize + rowIndex + 1 }}
                 </td>
-                <td
-                  v-for="col in currentColumns"
-                  :key="col.key"
-                  v-show="!row[col.key]?.hidden"
-                  class="excel-cell"
-                  :class="[
-                    getCellClass(row[col.key]?.value),
-                    row[col.key]?.merged ? 'merged-cell' : '',
-                    !showExcelFormat ? 'compact-cell' : '',
-                  ]"
-                  :rowspan="row[col.key]?.rowspan || 1"
-                  :colspan="row[col.key]?.colspan || 1"
-                  :title="
-                    row[col.key]?.displayValue ??
-                    formatCellValue(row[col.key]?.value)
-                  "
+                <template
+                  v-for="(cell, columnIndex) in row"
+                  :key="visibleColumns[columnIndex].key"
                 >
-                  {{
-                    row[col.key]?.displayValue ??
-                    formatCellValue(row[col.key]?.value)
-                  }}
-                </td>
+                  <td
+                    v-if="!cell?.hidden"
+                    class="excel-cell"
+                    :class="[
+                      getCellClass(cell?.value),
+                      cell?.merged ? 'merged-cell' : '',
+                      !showExcelFormat ? 'compact-cell' : '',
+                    ]"
+                    :rowspan="cell?.rowspan || 1"
+                    :colspan="cell?.colspan || 1"
+                    :title="cell?.displayValue ?? formatCellValue(cell?.value)"
+                  >
+                    {{ cell?.displayValue ?? formatCellValue(cell?.value) }}
+                  </td>
+                </template>
               </tr>
             </tbody>
           </table>
+
+          <div
+            v-else-if="sheetLoading"
+            class="excel-empty"
+            role="status"
+          >
+            <NSpin size="small"
+              ><template #description>正在加载工作表…</template></NSpin
+            >
+          </div>
 
           <div
             v-else
@@ -142,7 +171,7 @@
 
         <!-- 分页 -->
         <div
-          v-if="totalExcelPages > 1"
+          v-if="showRowPagination"
           class="excel-pagination"
         >
           <NPagination
@@ -160,13 +189,14 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch } from 'vue'
+  import { ref, shallowRef, computed, watch, toRaw, onScopeDispose } from 'vue'
   import {
     NButton,
     NTabs,
     NTabPane,
     NText,
     NEmpty,
+    NSpin,
     NPagination,
   } from 'naive-ui'
   import {
@@ -175,52 +205,102 @@
     getCellClass,
     PAGE_SIZE_OPTIONS,
   } from '../../data'
-  import type { ExcelSheet, ExcelRow, ExcelColumn } from '../../types'
+  import { getExcelMergeAnchors } from '../../excelMergeAnchors'
+  import type { ExcelRow, ExcelColumn } from '../../types'
+  import type {
+    ExcelMergeAnchor,
+    ExcelProjection,
+    InteractiveExcelSheet,
+  } from '../../excelWorkerProtocol'
 
   const props = defineProps<{
-    sheets: ExcelSheet[]
+    sheets: InteractiveExcelSheet[]
   }>()
 
   defineEmits<{
     reload: []
   }>()
 
+  // 包含表头和行号，一次渲染的开销与整张表的解析预算独立。
+  const MAX_RENDERED_CELLS = 3000
+  const DEFAULT_PAGE_SIZE = 50
+
   /* ==================== 内部状态 ==================== */
-  const activeSheet = ref('')
+  const activeSheet = ref(props.sheets[0]?.name ?? '')
   const sheetError = ref('')
+  const sheetLoading = ref(false)
   const showExcelFormat = ref(false)
   const currentExcelPage = ref(1)
-  const pageSize = ref(50)
+  const currentColumnPage = ref(1)
+  const pageSize = ref(DEFAULT_PAGE_SIZE)
+  const tableWrapper = ref<HTMLElement>()
 
   /* ==================== 当前工作表数据 ==================== */
-  const currentData = ref<ExcelRow[]>([])
-  const currentColumns = ref<ExcelColumn[]>([])
+  const currentData = shallowRef<ExcelRow[]>([])
+  const currentColumns = shallowRef<ExcelColumn[]>([])
+  const mergeAnchors = shallowRef<ExcelMergeAnchor[]>([])
+  let pendingLoad: AbortController | undefined
+  let lastLoaded:
+    | {
+        sheet: InteractiveExcelSheet
+        result: ExcelProjection
+      }
+    | undefined
 
   /* ==================== 计算属性 ==================== */
   const totalExcelPages = computed(() =>
     Math.ceil(currentData.value.length / pageSize.value)
   )
+  const showRowPagination = computed(
+    () =>
+      totalExcelPages.value > 1 ||
+      (pageSize.value !== DEFAULT_PAGE_SIZE &&
+        currentData.value.length > PAGE_SIZE_OPTIONS[0])
+  )
 
-  const mergeAnchors = computed(() =>
-    currentData.value.flatMap((row, rowIndex) =>
-      Object.entries(row).flatMap(([key, cell]) =>
-        !cell.hidden && (cell.rowspan ?? 1) > 1 ? [{ rowIndex, key, cell }] : []
-      )
+  const columnsPerPage = computed(() => {
+    const rows = Math.min(pageSize.value, currentData.value.length)
+    return Math.max(1, Math.floor(MAX_RENDERED_CELLS / (rows + 1)) - 1)
+  })
+  const totalColumnPages = computed(() =>
+    Math.ceil(currentColumns.value.length / columnsPerPage.value)
+  )
+  const columnStart = computed(
+    () => (currentColumnPage.value - 1) * columnsPerPage.value
+  )
+  const columnEnd = computed(() =>
+    Math.min(
+      columnStart.value + columnsPerPage.value,
+      currentColumns.value.length
     )
   )
+  const visibleColumns = computed(() =>
+    currentColumns.value.slice(columnStart.value, columnEnd.value)
+  )
   const paginatedData = computed(() => {
-    const start = (currentExcelPage.value - 1) * pageSize.value
-    const end = Math.min(start + pageSize.value, currentData.value.length)
-    // Own row objects: page-local span corrections must never alter workbook data.
-    const rows = currentData.value.slice(start, end).map(row => ({ ...row }))
-    for (const { rowIndex, key, cell } of mergeAnchors.value) {
-      const mergeEnd = rowIndex + (cell.rowspan ?? 1)
-      if (rowIndex >= end || mergeEnd <= start) continue
-      const anchor = Math.max(rowIndex, start)
-      rows[anchor - start][key] = {
+    const startRow = (currentExcelPage.value - 1) * pageSize.value
+    const endRow = Math.min(startRow + pageSize.value, currentData.value.length)
+    const startColumn = columnStart.value
+    const endColumn = columnEnd.value
+    const rows = currentData.value
+      .slice(startRow, endRow)
+      .map(row => visibleColumns.value.map(({ key }) => row[key]))
+
+    // 合并单元格跨页时，在当前页左上交点保留内容，只裁剪跨度。
+    for (const { rowIndex, columnIndex } of mergeAnchors.value) {
+      if (rowIndex >= endRow || columnIndex >= endColumn) continue
+      const { key } = currentColumns.value[columnIndex]
+      const cell = currentData.value[rowIndex][key]
+      const mergeEndRow = rowIndex + (cell.rowspan ?? 1)
+      const mergeEndColumn = columnIndex + (cell.colspan ?? 1)
+      if (mergeEndRow <= startRow || mergeEndColumn <= startColumn) continue
+      const row = Math.max(rowIndex, startRow)
+      const column = Math.max(columnIndex, startColumn)
+      rows[row - startRow][column - startColumn] = {
         ...cell,
         hidden: false,
-        rowspan: Math.min(mergeEnd, end) - anchor,
+        rowspan: Math.min(mergeEndRow, endRow) - row,
+        colspan: Math.min(mergeEndColumn, endColumn) - column,
       }
     }
     return rows
@@ -228,41 +308,94 @@
 
   /* ==================== 方法 ==================== */
   const handlePageSizeChange = (newPageSize: number) => {
+    const firstVisibleColumn = columnStart.value
     pageSize.value = newPageSize
     currentExcelPage.value = 1
+    currentColumnPage.value =
+      Math.floor(firstVisibleColumn / columnsPerPage.value) + 1
   }
 
-  const syncSheetData = (sheetName: string) => {
+  function displayProjection(
+    sheet: InteractiveExcelSheet,
+    result: ExcelProjection
+  ) {
+    // 只缓存最近一张按需投影，浏览多张大表不会累积完整数据。
+    if (sheet !== result) lastLoaded = { sheet, result }
+    currentData.value = toRaw(result.data)
+    currentColumns.value = toRaw(result.columns)
+    mergeAnchors.value =
+      result.mergeAnchors ?? getExcelMergeAnchors(result, sheet.merges)
+  }
+
+  function reportSheetError(error: unknown) {
+    sheetError.value = error instanceof Error ? error.message : '工作表解析失败'
+  }
+
+  async function displayBackgroundSheet(
+    sheet: InteractiveExcelSheet,
+    load: NonNullable<InteractiveExcelSheet['loadInBackground']>
+  ) {
+    const request = (pendingLoad = new AbortController())
+    sheetLoading.value = true
+    try {
+      const result = await load(request.signal)
+      if (!request.signal.aborted) displayProjection(sheet, result)
+    } catch (error) {
+      if (!request.signal.aborted) reportSheetError(error)
+    } finally {
+      if (pendingLoad === request) {
+        pendingLoad = undefined
+        sheetLoading.value = false
+      }
+    }
+  }
+
+  function syncSheetData(sheetName: string) {
+    pendingLoad?.abort()
+    pendingLoad = undefined
+    sheetLoading.value = false
     sheetError.value = ''
     currentData.value = []
     currentColumns.value = []
+    mergeAnchors.value = []
     currentExcelPage.value = 1
+    currentColumnPage.value = 1
     const sheet = props.sheets.find(s => s.name === sheetName)
     if (!sheet) return
     try {
-      const result = sheet.data.length > 0 ? sheet : (sheet.load?.() ?? sheet)
-      currentData.value = result.data
-      currentColumns.value = result.columns
+      const { loadInBackground, load, data } = sheet
+      if (lastLoaded?.sheet === sheet)
+        displayProjection(sheet, lastLoaded.result)
+      else if (data.length === 0 && loadInBackground)
+        void displayBackgroundSheet(sheet, loadInBackground)
+      else displayProjection(sheet, data.length > 0 || !load ? sheet : load())
     } catch (error) {
-      sheetError.value =
-        error instanceof Error ? error.message : '工作表解析失败'
+      reportSheetError(error)
     }
   }
 
   /* ==================== 监听器 ==================== */
-  watch(activeSheet, newSheet => {
-    syncSheetData(newSheet)
-  })
-
-  /* sheets 变化时初始化 */
   watch(
     () => props.sheets,
-    newSheets => {
-      activeSheet.value = newSheets[0]?.name ?? ''
-      syncSheetData(activeSheet.value)
+    sheets => {
+      lastLoaded = undefined
+      activeSheet.value = sheets[0]?.name ?? ''
     },
+    { flush: 'sync' }
+  )
+  watch(
+    [() => props.sheets, activeSheet],
+    ([, sheetName]) => syncSheetData(sheetName),
     { immediate: true }
   )
+  watch(
+    [() => props.sheets, activeSheet, columnStart],
+    () => {
+      if (tableWrapper.value) tableWrapper.value.scrollLeft = 0
+    },
+    { flush: 'post' }
+  )
+  onScopeDispose(() => pendingLoad?.abort())
 </script>
 
 <style lang="scss" scoped>

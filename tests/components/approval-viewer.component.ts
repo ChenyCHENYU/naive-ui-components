@@ -220,6 +220,37 @@ test('a direct instance remains usable when history lookup fails and history can
   wrapper.unmount()
 })
 
+test.each(['', ' ', first.id])(
+  'shows a retryable list error instead of selecting an invalid or duplicate instance ID (%j)',
+  async id => {
+    const source = {
+      listInstances: vi
+        .fn<ApprovalViewerSource['listInstances']>()
+        .mockResolvedValueOnce([first, { ...second, id }])
+        .mockResolvedValueOnce([first, second]),
+      getInstance: vi
+        .fn<ApprovalViewerSource['getInstance']>()
+        .mockResolvedValue(second),
+    }
+    const wrapper = mountViewer(source)
+    try {
+      await flushPromises()
+      expect(wrapper.get('[role="alert"]').text()).toContain('历次审批加载失败')
+      expect(source.getInstance).not.toHaveBeenCalled()
+
+      await wrapper.get('[role="alert"] button').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+      expect(wrapper.get('select').element.value).toBe(second.id)
+      expect(source.getInstance.mock.calls.map(([key]) => key)).toEqual([
+        second.id,
+      ])
+    } finally {
+      wrapper.unmount()
+    }
+  }
+)
+
 test('blocks a detail carrying the wrong instance ID and supports explicit detail retry', async () => {
   const source = {
     listInstances: vi

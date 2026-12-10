@@ -389,16 +389,14 @@ test('search density aligns every field and button, preserves draft and explicit
   expect(wrapper.findComponent(NForm).props('size')).toBe('small')
   expect(wrapper.findComponent(NInput).props('size')).toBe('small')
   expect(wrapper.findComponent(NSelect).props('size')).toBe('large')
+  const dateField = wrapper.findAll('.form-search-item-box')[2]
+  expect(dateField.isVisible()).toBe(false)
+  expect(wrapper.findComponent(NDatePicker).exists()).toBe(false)
+  await wrapper.get('[aria-label="展开搜索条件"]').trigger('click')
   await vi.waitFor(() =>
     expect(wrapper.findComponent(NDatePicker).exists()).toBe(true)
   )
-  const datePicker = wrapper.findComponent(NDatePicker)
-  const datePickerInstance = datePicker.vm.$.uid
-  const dateField = wrapper.findAll('.form-search-item-box')[2]
-  expect(dateField.isVisible()).toBe(false)
-  expect(datePicker.props('size')).toBe('small')
-  await wrapper.get('[aria-label="展开搜索条件"]').trigger('click')
-  expect(wrapper.findComponent(NDatePicker).vm.$.uid).toBe(datePickerInstance)
+  const datePickerInstance = wrapper.getComponent(NDatePicker).vm.$.uid
   expect(dateField.isVisible()).toBe(true)
   expect(wrapper.findComponent(NDatePicker).props('size')).toBe('small')
   expect(
@@ -411,7 +409,7 @@ test('search density aligns every field and button, preserves draft and explicit
     config: { density: 'comfortable', foldThreshold: 2 },
   })
   expect(wrapper.vm.formParams.name).toBe('unsynced draft')
-  expect(wrapper.findComponent(NDatePicker).exists()).toBe(true)
+  expect(wrapper.getComponent(NDatePicker).vm.$.uid).toBe(datePickerInstance)
   expect(wrapper.findComponent(NDatePicker).props('size')).toBe('large')
   expect(wrapper.attributes('style')).toContain('--c-search-padding: 28px')
   await wrapper.setProps({ size: 'small' })

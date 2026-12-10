@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { h } from 'vue'
+import { NDataTable } from 'naive-ui'
 import Sortable, { type SortableEvent } from 'sortablejs'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type { DataRecord } from '../../src/components/C_Table/types'
@@ -259,5 +260,73 @@ describe('table drag uses stable business row identity', () => {
     expect(markedRows(next.element)).toHaveLength(2)
     wrapper.unmount()
     expect(Sortable.get(next.element)).toBeFalsy()
+  })
+
+  test('local column sorting cancels an ongoing drag and clearing sort restores drag', async () => {
+    const source = [{ id: 3 }, { id: 1 }, { id: 2 }]
+    const wrapper = mount(C_Table<DataRecord>, {
+      props: {
+        data: source,
+        columns: [{ key: 'id', title: 'ID', sorter: 'default' }],
+        config: base,
+      },
+    })
+    const drag = await activeDrag(wrapper)
+    const rows = markedRows(drag.element)
+    const event = { item: rows[0], from: drag.element } as SortableEvent
+    drag.options.onStart?.(event)
+    drag.element.append(rows[0])
+
+    const table = wrapper.getComponent(NDataTable).vm
+    table.sort('id', 'ascend')
+    await flushPromises()
+    drag.options.onEnd?.(event)
+    expect(wrapper.get('.table-row-drag-hint[role="status"]').text()).toBe(
+      '清除列排序后可拖动调整行顺序'
+    )
+    expect(markedRows(drag.element)).toHaveLength(0)
+    expect(Sortable.get(drag.element)).toBeFalsy()
+    expect(wrapper.emitted('update:data')).toBeUndefined()
+    expect(wrapper.emitted('row-move')).toBeUndefined()
+    expect(
+      wrapper.findAll('tbody tr').map(row => row.get('td:last-child').text())
+    ).toEqual(['1', '2', '3'])
+
+    table.sort('id', false)
+    const next = await activeDrag(wrapper)
+    const restored = markedRows(next.element)
+    expect(wrapper.get('.table-row-drag-hint').text()).toBe('')
+    move(next, restored[0], restored[2], true)
+    expect(wrapper.emitted('update:data')?.at(-1)?.[0]).toEqual([
+      source[1],
+      source[2],
+      source[0],
+    ])
+    wrapper.unmount()
+  })
+
+  test('server-owned sorting still allows reordering the loaded remote page', async () => {
+    const source = [{ id: 3 }, { id: 2 }]
+    const wrapper = mount(C_Table<DataRecord>, {
+      props: {
+        data: source,
+        columns: [
+          { key: 'id', title: 'ID', sorter: true, sortOrder: 'descend' },
+        ],
+        config: {
+          ...base,
+          pagination: { remote: true, total: 8, pageSize: 2 },
+        },
+      },
+    })
+    const drag = await activeDrag(wrapper)
+    const [first, second] = markedRows(drag.element)
+    move(drag, first, second, true)
+    expect(wrapper.get('.table-row-drag-hint').text()).toBe('')
+    expect(wrapper.emitted('update:data')?.at(-1)?.[0]).toEqual([
+      source[1],
+      source[0],
+    ])
+    wrapper.unmount()
   })
 })

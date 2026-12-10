@@ -37,7 +37,7 @@
 
 已勾选的行默认在首个单元格内显示 `2px` 主色标识，不增加列宽或行高。选择列的 Checkbox 与单选 Radio 均适用；展开子表的勾选不会误标父行。可在表格 `style` 中设置 `--c-table-selected-marker-width: 0px` 关闭，或调整为其他宽度。此标识只反映已有勾选状态，不创建当前行、不把业务 `aria-selected` 转换为多选；业务当前项仍由页面自己的行属性控制。样式使用项目既有现代浏览器支持的 `:has()`。
 
-未声明 `config.selection` 时，显式 `{ type: 'selection' }` 列自动启用选择；全局或局部显式 `false / { enabled: false }` 仍优先，并让选择控件呈禁用态。启用后的禁选规则继续组合列 `disabled` 与 `selection.rowCheckable`，不会改写原列定义。
+未声明 `config.selection` 时，显式 `{ type: 'selection' }` 列自动启用选择。全局或局部显式 `false / { enabled: false }` 优先关闭选择，选择控件同时置灰。界面、实例方法及跨页批量操作共同遵守列 `disabled` 和 `selection.rowCheckable`。单页表格在数据或规则替换时校验保留项，确认期间临时禁用控件可保留草稿。跨页选择会移除已不可选的记录，并保留仍可选的远程跨页记录。
 
 ## 编辑模式使用一个配置项
 
@@ -112,7 +112,7 @@ const columns: TableColumn<Order>[] = [
 
 ## 行拖拽的组合范围
 
-`config.rowDrag: true` 按稳定 `rowKey` 重排当前页的顶层行。编辑表格可用 `rowDrag: { handleSelector: '.row-drag-handle' }` 将触发范围限定在手柄列。使用 `v-model:data` 接收新顺序，`row-move` 提供变更前后的位置。树表的子行、详情展开内容及合计行不参与拖拽，父行移动时带着子树。手动排序场景建议关闭活动排序，否则显示仍按原排序规则排列。
+`config.rowDrag: true` 按稳定 `rowKey` 重排当前页的顶层行。编辑表格可用 `rowDrag: { handleSelector: '.row-drag-handle' }` 将触发范围限定在手柄列。使用 `v-model:data` 接收新顺序，`row-move` 提供变更前后的位置。树表的子行、详情展开内容及合计行不参与拖拽，父行移动时带着子树。本地列排序生效时，表格暂停拖拽并提示清除排序，清除后自动恢复。仅筛选时仍可拖拽，筛掉的行保持原位置。
 
 纵向 `config.virtualScroll` 或横向 `virtualScrollX` 开启时，行拖拽自动停用，避免局部窗口错误重排完整数据；退出虚拟模式后恢复。拖拽期间数据被替换或身份变化，会丢弃该次排序。行键必须唯一、稳定，数字与字符串按各自类型区分。空数据后加载、错误视图恢复等表体重新出现的场景会自动连接拖拽实例。
 

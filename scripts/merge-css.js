@@ -206,6 +206,19 @@ for (const componentName of ['C_Form', 'C_Table']) {
   const staleFullEntry = path.join(distDir, `${componentName}.full.css`)
   if (fs.existsSync(staleFullEntry)) fs.unlinkSync(staleFullEntry)
 }
+// 弹窗基础入口直接复用表单基础样式，避免再内联一份表单规则。
+fs.writeFileSync(
+  path.join(distDir, 'C_FormModal.base.css'),
+  createComponentStyleEntry(
+    'C_FormModal',
+    visited =>
+      resolveComponentStyles('C_FormModal', fullStyleDependencies, visited),
+    {
+      imports: ['C_Form.base.css', 'C_ActionBar.css'],
+      external: ['C_Form', 'C_ActionBar'],
+    }
+  )
+)
 
 // 4. 合并全量：全局变量/样式在前，SFC scoped 在后
 const parts = []

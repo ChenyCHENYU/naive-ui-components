@@ -71,9 +71,13 @@ test('搜索只继承全局密度，局部密度、显式尺寸和字段样式�
       .findAllComponents(NButton)
       .every(button => button.props('size') === 'small')
   ).toBe(true)
-  const extra = wrapper.findAllComponents(NInput)[2].vm.$.uid
+  const extraField = wrapper.findAll(
+    '.form-search-layout > .form-search-item-box'
+  )[2]
+  expect(extraField.findComponent(NInput).exists()).toBe(false)
   await wrapper.get('input[placeholder="搜索草稿"]').setValue('未提交草稿')
   await wrapper.get('[aria-label="展开搜索条件"]').trigger('click')
+  const extra = extraField.getComponent(NInput).vm.$.uid
   await wrapper.setProps({
     config: { density: 'comfortable', foldThreshold: 2 },
   })

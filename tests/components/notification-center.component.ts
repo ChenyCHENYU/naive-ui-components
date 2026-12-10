@@ -281,6 +281,165 @@ describe('通知共享控制器与真实交互', () => {
 })
 
 describe('通知推送与连接恢复', () => {
+  test('轮询保留写操作错误，重复重试只提交一次，重试失败后可再次操作', async () => {
+    vi.useFakeTimers()
+    const retryFailure = deferred<void>()
+    const retrySuccess = deferred<void>()
+    let deleted = false
+    const fetchNotifications = vi
+      .fn(async () => ({
+        list: deleted ? [] : [message('a')],
+        total: deleted ? 0 : 1,
+        unreadCount: deleted ? 0 : 1,
+      }))
+      .mockRejectedValueOnce(new Error('临时断开'))
+    const deleteNotification = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('删除失败'))
+      .mockReturnValueOnce(retryFailure.promise)
+      .mockImplementationOnce(async () => {
+        await retrySuccess.promise
+        deleted = true
+      })
+    const onError = vi.fn()
+    const core = createCore({
+      fetchNotifications,
+      deleteNotification,
+      pollingInterval: 100,
+      onError,
+    })
+    core.initialize()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(core.error.value).toBe('临时断开')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(core.error.value).toBeNull()
+
+    await expect(core.deleteMessages(['a'])).rejects.toThrow('删除失败')
+    fetchNotifications.mockRejectedValueOnce(new Error('轮询失败'))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(onError).toHaveBeenLastCalledWith(new Error('轮询失败'), 'fetch')
+    expect(core.error.value).toBe('删除失败')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(core.error.value).toBe('删除失败')
+
+    const retry = core.retry!
+    const firstRetry = retry()
+    expect(retry()).toBe(firstRetry)
+    const failed = expect(firstRetry).rejects.toThrow('服务仍不可用')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(deleteNotification).toHaveBeenCalledTimes(2)
+    retryFailure.reject(new Error('服务仍不可用'))
+    await failed
+    expect(core.error.value).toBe('服务仍不可用')
+
+    const nextRetry = retry()
+    expect(retry()).toBe(nextRetry)
+    retrySuccess.resolve()
+    await nextRetry
+    expect(core.error.value).toBeNull()
+    expect(core.messages.value).toEqual([])
+    await retry()
+    expect(deleteNotification).toHaveBeenCalledTimes(3)
+    expect(core.messages.value).toEqual([])
+  })
+
+  test('轮询失败不覆盖加载下一页的错误或改变重试页码', async () => {
+    vi.useFakeTimers()
+    const fetchNotifications = vi.fn(
+      async ({ page = 1 }: { page?: number }) => ({
+        list: [message(String(page))],
+        total: 2,
+        unreadCount: 2,
+      })
+    )
+    const core = createCore({ fetchNotifications, pollingInterval: 100 })
+    core.initialize()
+    await vi.advanceTimersByTimeAsync(0)
+
+    fetchNotifications.mockRejectedValueOnce(new Error('第二页读取失败'))
+    await expect(core.loadMore()).rejects.toThrow('第二页读取失败')
+    fetchNotifications.mockRejectedValueOnce(new Error('后台刷新失败'))
+    await vi.advanceTimersByTimeAsync(200)
+    expect(core.error.value).toBe('第二页读取失败')
+
+    await core.retry!()
+    expect(fetchNotifications).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2 })
+    )
+    expect(core.messages.value.map(row => row.id)).toEqual(['1', '2'])
+  })
+
+  test('切换分类后，刚入队的旧分类重试不会再请求旧页码', async () => {
+    const fetchNotifications = vi.fn(async () => ({
+      list: [message('a')],
+      total: 2,
+      unreadCount: 2,
+    }))
+    const core = createCore({ fetchNotifications })
+    await core.fetchMessages(true)
+    fetchNotifications.mockRejectedValueOnce(new Error('第二页读取失败'))
+    await expect(core.loadMore()).rejects.toThrow('第二页读取失败')
+
+    const retrying = core.retry!()
+    core.switchCategory('business')
+    await retrying
+    expect(fetchNotifications).toHaveBeenCalledTimes(3)
+    expect(fetchNotifications).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, category: 'business' })
+    )
+    expect(core.page.value).toBe(1)
+  })
+
+  test('后台轮询刷新统计及重叠消息，保留详情、历史列表和下一页', async () => {
+    vi.useFakeTimers()
+    let refresh = false
+    const fetchNotifications = vi.fn(
+      async ({ page = 1 }: { page?: number }) => ({
+        list: Array.from({ length: 2 }, (_, i) => {
+          const result = message(`${page}-${i}`)
+          if (refresh && page === 1) {
+            if (i === 0) return message('new')
+            return { ...result, title: '更新标题' }
+          }
+          return { ...result, status: 'read' as const }
+        }),
+        total: refresh ? 7 : 6,
+        unreadCount: refresh ? 1 : 0,
+      })
+    )
+    const core = createCore({
+      fetchNotifications,
+      pollingInterval: 100,
+      pageSize: 2,
+    })
+    core.initialize()
+    await vi.advanceTimersByTimeAsync(0)
+    await core.loadMore()
+    core.selectMessage(core.messages.value[3])
+    expect(core.page.value).toBe(2)
+
+    refresh = true
+    await vi.advanceTimersByTimeAsync(100)
+    expect(core.page.value).toBe(2)
+    expect(core.messages.value.map(item => item.id)).toEqual([
+      '1-0',
+      '1-1',
+      '2-0',
+      '2-1',
+    ])
+    expect(core.messages.value[1].title).toBe('更新标题')
+    expect(core.selectedMessage.value?.id).toBe('2-1')
+    expect(core.unreadCount.value).toBe(1)
+    await core.loadMore()
+    expect(
+      fetchNotifications.mock.calls.map(([params]) => params.page)
+    ).toEqual([1, 2, 1, 3])
+
+    await core.fetchMessages(true)
+    expect(core.page.value).toBe(1)
+    expect(core.messages.value.map(item => item.id)).toEqual(['new', '1-1'])
+  })
+
   test('权威 count_update、畸形事件过滤和删除回滚保留新推送', async () => {
     fakeSockets()
     const deletion = deferred<void>()

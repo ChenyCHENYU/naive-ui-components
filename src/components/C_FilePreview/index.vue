@@ -300,7 +300,7 @@
   import WordViewer from './components/WordViewer/index.vue'
   import ExcelViewer from './components/ExcelViewer/index.vue'
   import type { FilePreviewProps } from './types'
-  import { useFilePreview } from './composables/useFilePreview'
+  import { useInteractiveFilePreview } from './composables/useFilePreview'
   import { useFullscreen } from './composables/useFullscreen'
 
   defineOptions({ name: 'C_FilePreview' })
@@ -348,7 +348,10 @@
     loadPreview,
     downloadFile,
     clearPreview,
-  } = useFilePreview({ file, url, fileName: propFileName, previewLimits }, emit)
+  } = useInteractiveFilePreview(
+    { file, url, fileName: propFileName, previewLimits },
+    emit
+  )
 
   const visible = computed({
     get: () => props.show ?? showModal.value,

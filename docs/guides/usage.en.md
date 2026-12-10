@@ -114,6 +114,8 @@ import '@robot-admin/naive-ui-components/C_Table/base.css'
 // Full mode is also available as C_Form/full.css and C_Table/full.css.
 ```
 
+For a `C_FormModal` with base fields, import `C_FormModal/base.css` explicitly. Use the standard `C_FormModal/style.css` for dialogs with the built-in rich-text editor.
+
 ## Cron and formula workspaces
 
 Use a model and one flat config. Existing individual props remain supported; templates, validation, previews and initial-state reset are owned by the components.
@@ -757,6 +759,10 @@ Upload `concurrency` applies across normal and chunk upload requests. Cancellati
 Pausing and resuming a file or retrying its transfer reuses the file prepared by `beforeUpload` and the chunk size of its first transfer. When `uploadedChunksQuery` returns existing chunk indices, the server must ensure they use the same chunk size, including across separate upload instances.
 
 Excel previews preserve raw values, cell types and workbook display formatting. Sheets expand on demand. Defaults are 32 MiB per file and 100000 cells per sheet. `previewLimits: { maxBytes, maxCells }` accepts finite safe positive integers. Remote Excel previews stop reading the response once the byte limit is exceeded. Over-budget previews ask users to download the original file. Memory used to decompress a workbook depends on its contents.
+
+Browsers that support module Workers use the bundled Worker to parse Excel. The Worker keeps the workbook and sends each sheet's data when opened. If the Worker cannot start, the preview uses the regular parser. Closing the preview or changing files stops the current Worker.
+
+Wide sheets add column pagination when needed and retain the values of merged cells across pages. If a sheet exceeds the preview limit, the other sheets in the workbook are still available.
 
 WaterFall fills a visible sentinel for at most five consecutive pages, then exposes a manual continuation. Custom `footer` slots receive `paused` and `loadMore`. Continue updating `loading` and `noMore` in the host. Draggable instances sort independently by default; cross-list transfers require an explicitly shared `group`.
 

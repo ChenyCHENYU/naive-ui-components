@@ -83,11 +83,31 @@ function ensureValidOptions(options: readonly FormOption[]): void {
   })
 }
 
+function getOptionDependencyFields(item: FormOption): readonly string[] {
+  const fields = item.dependsOn
+  return Array.isArray(fields) ? fields : fields ? [fields] : []
+}
+
+function getAsyncOptionSource(item: FormOption) {
+  // 来源控件拥有查询状态，迁移字段时优先 source，避免旧 asyncOptions 重复请求。
+  if (item.source || !item.asyncOptions) return undefined
+  return {
+    load: item.asyncOptions,
+    dependencies: [...getOptionDependencyFields(item)],
+  }
+}
+
 type FormEmit = {
   (event: 'update:modelValue', model: FormModel): void
   (event: 'validate-success', model: FormModel): void
   (event: 'validate-error', errors: unknown): void
   (event: 'submit', payload: SubmitEventPayload): void
+}
+
+interface FieldValidationRules {
+  rules: NonNullable<FormOption['rules']>
+  required: boolean
+  crossFieldValidator: FormOption['crossFieldValidator']
 }
 
 /** C_Form state, validation, async options and model synchronization engine. */
@@ -118,12 +138,11 @@ export function useFormState(
       if (item.valueWhen) derived.push(item)
       if (item.rulesWhen || item.crossFieldValidator) rules.push(item)
       if (item.asyncOptions && item.dependsOn) {
-        const dependencies = Array.isArray(item.dependsOn)
-          ? item.dependsOn
-          : [item.dependsOn]
         dependent.push({
           item,
-          paths: dependencies.map(field => parseDataPath(field).join('.')),
+          paths: getOptionDependencyFields(item).map(field =>
+            parseDataPath(field).join('.')
+          ),
         })
       }
     }
@@ -136,12 +155,16 @@ export function useFormState(
   const asyncErrorMap = ref<Record<string, unknown>>({})
   const isSubmitting = ref(false)
   const ruleErrors = new Map<string, unknown>()
+  const validationRules = new Map<string, FieldValidationRules>()
   let disposed = false
   let submitController: AbortController | undefined
 
   const requestVersions = new Map<string, number>()
   const requestControllers = new Map<string, AbortController>()
-  const asyncOptionLoaders = new Map<string, FormOption['asyncOptions']>()
+  const asyncOptionSources = new Map<
+    string,
+    NonNullable<ReturnType<typeof getAsyncOptionSource>>
+  >()
   const asyncOptionDependencies = new Map<string, unknown[]>()
   const scheduledOptionLoads = new Map<
     string,
@@ -227,12 +250,16 @@ export function useFormState(
 
   function syncRulesForField(item: FormOption): void {
     try {
-      const rules: FormItemRule[] = resolveFormRules(
-        item.rulesWhen ? item.rulesWhen(formModel) : item.rules
-      )
+      const configuredRules = item.rulesWhen
+        ? item.rulesWhen(formModel)
+        : item.rules
+      const rules: FormItemRule[] = resolveFormRules(configuredRules)
       ruleErrors.delete(item.prop)
 
-      if (item.required && !rules.some(rule => rule.required)) {
+      const required = Boolean(
+        item.required && !rules.some(rule => rule.required)
+      )
+      if (required) {
         const label = item.label || item.prop
         rules.unshift(
           createRequiredFormRule(label, t('form.required', { label }))
@@ -251,15 +278,22 @@ export function useFormState(
       }
 
       if (rules.length === 0) {
+        validationRules.delete(item.prop)
         delete formRules[item.prop]
         return
       }
 
+      validationRules.set(item.prop, {
+        rules: configuredRules ?? [],
+        required,
+        crossFieldValidator: item.crossFieldValidator,
+      })
       formRules[item.prop] = rules.map(rule => ({
         ...rule,
         key: item.prop,
       }))
     } catch (error) {
+      validationRules.delete(item.prop)
       delete formRules[item.prop]
       ruleErrors.set(item.prop, error)
       reportError(error, 'callback', item.prop)
@@ -276,7 +310,8 @@ export function useFormState(
       formItemRefs.delete(prop)
       delete formRules[prop]
       ruleErrors.delete(prop)
-      asyncOptionLoaders.delete(prop)
+      validationRules.delete(prop)
+      asyncOptionSources.delete(prop)
       asyncOptionDependencies.delete(prop)
       invalidateAsyncOptions(prop)
       if (!config.value.preserveRemovedFields) deleteDataPath(formModel, prop)
@@ -345,24 +380,32 @@ export function useFormState(
   }
 
   function reconcileAsyncOptions(item: FormOption): void {
-    // 来源控件拥有查询状态，迁移字段时优先 source，避免旧 asyncOptions 重复请求。
-    const loader = item.source ? undefined : item.asyncOptions
-    if (asyncOptionLoaders.get(item.prop) === loader) return
-    if (loader) asyncOptionLoaders.set(item.prop, loader)
-    else asyncOptionLoaders.delete(item.prop)
-    asyncOptionDependencies.delete(item.prop)
-    invalidateAsyncOptions(item.prop)
-    if (loader && !requestVersions.has(item.prop))
-      scheduleAsyncOptions(item, 'initialize')
+    const { prop } = item
+    const previous = asyncOptionSources.get(prop)
+    const next = getAsyncOptionSource(item)
+    if (isFormValueEqual(previous, next)) return
+    if (next) asyncOptionSources.set(prop, next)
+    else asyncOptionSources.delete(prop)
+
+    // 依赖字段名单变化即作废旧候选，即使加载函数和模型值保持原样。
+    const dependencyChanged = Boolean(next && previous?.load === next.load)
+    if (dependencyChanged)
+      asyncOptionDependencies.set(prop, getAsyncOptionDependencies(item))
+    else asyncOptionDependencies.delete(prop)
+    invalidateAsyncOptions(prop, dependencyChanged)
+    if (next && !requestVersions.has(prop))
+      scheduleAsyncOptions(
+        item,
+        dependencyChanged ? 'dependency' : 'initialize'
+      )
   }
 
   function getAsyncOptionDependencies(item: FormOption): unknown[] {
-    const fields = Array.isArray(item.dependsOn)
-      ? item.dependsOn
-      : item.dependsOn
-        ? [item.dependsOn]
-        : []
-    return cloneFormValue(fields.map(field => getDataPath(formModel, field)))
+    return cloneFormValue(
+      getOptionDependencyFields(item).map(field =>
+        getDataPath(formModel, field)
+      )
+    )
   }
 
   /** Coalesce model changes before loading, using the final model snapshot. */
@@ -415,7 +458,7 @@ export function useFormState(
     return (
       !disposed &&
       Boolean(item.asyncOptions) &&
-      asyncOptionLoaders.get(item.prop) === item.asyncOptions
+      asyncOptionSources.get(item.prop)?.load === item.asyncOptions
     )
   }
 
@@ -564,22 +607,57 @@ export function useFormState(
     else formItemRefs.delete(field)
   }
 
-  async function validate(): Promise<void> {
+  function getVisibleValidationRules() {
+    const current = new Map<string, FieldValidationRules | 'invalid'>()
+    for (const { prop } of visibleOptions.value) {
+      if (ruleErrors.has(prop)) current.set(prop, 'invalid')
+      else {
+        const rules = validationRules.get(prop)
+        if (rules) current.set(prop, rules)
+      }
+    }
+    return current
+  }
+
+  function prepareValidation() {
     if (validationReady?.value === false)
       throw new Error('[C_Form] 布局尚未加载完成')
-    if (!formRef.value) throw new Error('[C_Form] 表单引用不存在')
+    const form = formRef.value
+    if (!form) throw new Error('[C_Form] 表单引用不存在')
+    const model = getModel()
+    // 记录规则来源和可见字段，控件文案及候选变化不会使校验失效。
+    const rules = cloneFormValue(getVisibleValidationRules())
+    const current = () =>
+      !disposed &&
+      validationReady?.value !== false &&
+      formRef.value === form &&
+      isFormValueEqual(formModel, model) &&
+      isFormValueEqual(getVisibleValidationRules(), rules)
+    return { form, model, current }
+  }
+
+  type ValidationSnapshot = ReturnType<typeof prepareValidation>
+
+  async function validateSnapshot(snapshot: ValidationSnapshot): Promise<void> {
     try {
       const invalidRule = visibleOptions.value.find(item =>
         ruleErrors.has(item.prop)
       )
       if (invalidRule) throw ruleErrors.get(invalidRule.prop)
-      await formRef.value.validate()
-      if (disposed) throw new Error('[C_Form] 表单已卸载')
-      emit('validate-success', getModel())
+      await snapshot.form.validate()
     } catch (errors) {
-      if (!disposed) emit('validate-error', errors)
+      if (snapshot.current()) emit('validate-error', errors)
       throw errors
     }
+    if (!snapshot.current())
+      throw new Error(
+        disposed ? '[C_Form] 表单已卸载' : '[C_Form] 校验期间表单已变化'
+      )
+    emit('validate-success', cloneFormValue(snapshot.model))
+  }
+
+  async function validate(): Promise<void> {
+    await validateSnapshot(prepareValidation())
   }
 
   async function validateField(field: string | string[]): Promise<void> {
@@ -713,33 +791,26 @@ export function useFormState(
 
   function canSubmitValidatedSnapshot(
     controller: AbortController,
-    snapshot: FormModel,
-    form: FormInst | null
-  ): form is FormInst {
+    snapshot: ValidationSnapshot
+  ): boolean {
     return (
-      !disposed &&
       !controller.signal.aborted &&
-      validationReady?.value !== false &&
       !config.value.disabled &&
       !config.value.readonly &&
-      form !== null &&
-      formRef.value === form &&
-      isFormValueEqual(formModel, snapshot)
+      snapshot.current()
     )
   }
 
   async function submit(): Promise<boolean> {
     if (isSubmissionBlocked()) return false
-    const snapshot = getModel()
-    const validatedForm = formRef.value
     const controller = new AbortController()
     submitController = controller
     isSubmitting.value = true
     try {
-      await validate()
-      if (!canSubmitValidatedSnapshot(controller, snapshot, validatedForm))
-        return false
-      const payload = { model: snapshot, form: validatedForm }
+      const snapshot = prepareValidation()
+      await validateSnapshot(snapshot)
+      if (!canSubmitValidatedSnapshot(controller, snapshot)) return false
+      const payload = { model: snapshot.model, form: snapshot.form }
       try {
         await config.value.onSubmit?.(payload, { signal: controller.signal })
       } catch (error) {
@@ -819,9 +890,11 @@ export function useFormState(
     submitController?.abort()
     requestControllers.forEach(controller => controller.abort())
     requestControllers.clear()
+    asyncOptionSources.clear()
     asyncOptionDependencies.clear()
     scheduledOptionLoads.clear()
     formItemRefs.clear()
+    validationRules.clear()
   })
 
   return {

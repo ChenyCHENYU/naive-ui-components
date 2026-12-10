@@ -42,18 +42,8 @@
     <div
       class="split-gutter"
       :style="gutterStyle"
-      role="separator"
-      :aria-orientation="direction === 'horizontal' ? 'vertical' : 'horizontal'"
-      :aria-valuenow="panelSize"
-      :aria-valuemin="isFirstCollapsed ? 0 : bounds.min"
-      :aria-valuemax="isSecondCollapsed ? 100 : bounds.max"
-      :aria-disabled="disabled || undefined"
-      :aria-controls="firstPanelId"
-      :aria-label="ariaLabel ?? t('split.resize')"
-      :tabindex="disabled ? -1 : 0"
-      @pointerdown="handlePointerDown"
+      @pointerdown="handlePointerDown($event, separatorRef)"
       @dblclick="handleDoubleClick"
-      @keydown="handleKeyDown"
     >
       <div
         ref="controlsRef"
@@ -63,6 +53,34 @@
             showCollapseButton && collapsible,
         }"
       >
+        <div
+          ref="separatorRef"
+          class="split-gutter__visual"
+          role="separator"
+          :aria-orientation="
+            direction === 'horizontal' ? 'vertical' : 'horizontal'
+          "
+          :aria-valuenow="panelSize"
+          :aria-valuemin="isFirstCollapsed ? 0 : bounds.min"
+          :aria-valuemax="isSecondCollapsed ? 100 : bounds.max"
+          :aria-disabled="disabled || undefined"
+          :aria-controls="firstPanelId"
+          :aria-label="ariaLabel ?? t('split.resize')"
+          :tabindex="disabled ? -1 : 0"
+          @keydown="handleKeyDown"
+        >
+          <div
+            class="split-gutter__dots"
+            aria-hidden="true"
+          >
+            <span
+              v-for="i in 3"
+              :key="i"
+              class="split-gutter__dot"
+            />
+          </div>
+        </div>
+
         <button
           v-if="showCollapseButton && collapsible"
           class="split-gutter__collapse-btn split-gutter__collapse-btn--first"
@@ -89,19 +107,6 @@
             <path d="m9.5 4.5-3.5 3.5 3.5 3.5" />
           </svg>
         </button>
-
-        <div
-          class="split-gutter__visual"
-          aria-hidden="true"
-        >
-          <div class="split-gutter__dots">
-            <span
-              v-for="i in 3"
-              :key="i"
-              class="split-gutter__dot"
-            />
-          </div>
-        </div>
 
         <button
           v-if="showCollapseButton && collapsible"
@@ -199,6 +204,7 @@
 
   const containerRef = ref<HTMLElement | null>(null)
   const controlsRef = ref<HTMLElement | null>(null)
+  const separatorRef = ref<HTMLElement | null>(null)
   const firstPanelRef = ref<HTMLElement | null>(null)
   const secondPanelRef = ref<HTMLElement | null>(null)
   const { animatePanes, interruptMotion, revealControls, stopMotion } =

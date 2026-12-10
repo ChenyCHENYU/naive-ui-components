@@ -661,8 +661,8 @@ test('folded search validation reveals the field and shows its rule message', as
     },
   })
   const container = wrapper.findAll('.form-search-item-box')[1]
-  const field = container.get('input')
   const feedback = container.get('.n-form-item-feedback-wrapper')
+  expect(container.find('input').exists()).toBe(false)
   expect(feedback.attributes('style')).toContain('min-height: 0')
   expect(feedback.text()).toBe('')
   expect(wrapper.findAll('.n-form-item-feedback-wrapper')).toHaveLength(1)
@@ -673,7 +673,7 @@ test('folded search validation reveals the field and shows its rule message', as
   expect(feedback.text()).toBe('请输入需要检索的完整编号')
   expect(onSearch).not.toHaveBeenCalled()
   expect(wrapper.emitted('search')).toBeUndefined()
-  await field.setValue('valid')
+  await container.get('input').setValue('valid')
   wrapper.vm.changeFoldState()
   await flushPromises()
   expect(container.attributes('style')).toContain('display: none')

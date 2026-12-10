@@ -214,6 +214,11 @@
       border-color 0.16s ease,
       color 0.16s ease;
 
+    // 保持手柄在键盘顺序中最先聚焦，同时保留箭头的位置。
+    &--first {
+      order: -1;
+    }
+
     &:hover,
     &:focus-visible {
       color: var(--split-accent);
@@ -308,7 +313,7 @@
     // 箭头淡出期间仍可命中，跨过空隙时无需用透明区域遮挡相邻面板。
     transition-delay: 0s;
   }
-  &:focus-visible .split-gutter__visual {
+  .split-gutter__visual:focus-visible {
     outline: 2px solid var(--split-accent);
     outline-offset: 3px;
   }

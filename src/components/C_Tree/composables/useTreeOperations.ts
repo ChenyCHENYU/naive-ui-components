@@ -607,18 +607,23 @@ export function useTreeOperations<T extends object = TreeNodeData>(
   }
   async function locate(key: TreeKey) {
     search.cancelLocate()
-    const pending = treeData.value.map(node => ({ node, path: [node] }))
+    const pending = treeData.value.map(node => ({ node, parentIndex: -1 }))
     const seen = new WeakSet<T>()
     for (let i = 0; i < pending.length; i++) {
       const entry = pending[i]
       if (seen.has(entry.node)) continue
       seen.add(entry.node)
-      if (Reflect.get(entry.node, keyField.value) === key)
-        return search.retainAndReveal(entry.path)
+      if (Reflect.get(entry.node, keyField.value) === key) {
+        // 只为命中的节点回溯路径，深树遍历期间不重复复制祖先。
+        const path: T[] = []
+        for (let index = i; index >= 0; index = pending[index].parentIndex)
+          path.push(pending[index].node)
+        return search.retainAndReveal(path.reverse())
+      }
       const children = getChildren(entry.node)
       if (Array.isArray(children))
         for (const node of children)
-          pending.push({ node: node as T, path: [...entry.path, node as T] })
+          pending.push({ node: node as T, parentIndex: i })
     }
     return search.locate(key)
   }

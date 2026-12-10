@@ -45,6 +45,7 @@ pkg.exports = {
   './C_*/style.css': './dist/C_*.css',
   './C_Form/base.css': './dist/C_Form.base.css',
   './C_Form/full.css': './dist/C_Form.css',
+  './C_FormModal/base.css': './dist/C_FormModal.base.css',
   './C_Table/base.css': './dist/C_Table.base.css',
   './C_Table/full.css': './dist/C_Table.css',
 }

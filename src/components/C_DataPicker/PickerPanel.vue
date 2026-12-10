@@ -421,8 +421,9 @@
     return typeof value === 'string' || typeof value === 'number' ? [value] : []
   })
   defineExpose({
-    navigate: (direction: 1 | -1) => {
-      if (!keyboard.navigate(direction)) panelContent.value?.focus()
+    navigate: (direction: 1 | -1, origin: HTMLElement) => {
+      if (keyboard.navigate(direction, origin) === false)
+        panelContent.value?.focus()
     },
     focus: () => {
       const first = panelContent.value?.querySelector<HTMLInputElement>(

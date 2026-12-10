@@ -37,7 +37,7 @@
 
 ## 依赖与实际验证
 
-维护者工具及全部 CI 已固定到能真实应用条件依赖覆盖的 Bun 1.4.2，冻结安装及实际解析结果通过验证；消费者最低版本不变。现代工具链的 glob/minimatch 已按新公告修复；legacy glob 7 与 minimatch 3 保持成套接口。维护者公告与聚合数据库的范围差异、实际不可达代码路径、源码指纹和行为证据见 [SECURITY](../SECURITY.md)。原始审计命中保留并单独分类，不宣称零告警。
+维护者工具及全部 CI 已固定到能真实应用条件依赖覆盖的 Bun 1.4.2，冻结安装及实际解析结果通过验证；消费者最低版本不变。现代工具链的 glob/minimatch 已按新公告修复；legacy glob 7 与 minimatch 3 保持成套接口。维护者公告与聚合数据库的范围差异、实际不可达代码路径、源码指纹和行为证据见 [SECURITY](../SECURITY.md)。原始审计命中保留并单独分类，不宣称零告警。 2026-12-08 已从锁文件移除旧版 glob 和 minimatch，现行审计策略以 SECURITY 为准。
 
 - `bun run verify`：488 项逻辑测试、495 项组件测试，TypeScript/Vue/消费者类型、lint、旧 API 扫描、导出、vendor、构建、ESM/CJS、Node16/NodeNext 和可选 peer 契约全部通过。
 - 原有发布体积和消费者 gzip 预算全部通过，没有放宽限额；完整可用包约 5.13 MiB（含单列预算的 SheetJS）。

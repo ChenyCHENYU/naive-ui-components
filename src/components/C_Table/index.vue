@@ -158,6 +158,13 @@
       </slot>
     </div>
 
+    <p
+      v-if="rowDragRequested"
+      class="table-row-drag-hint"
+      role="status"
+      >{{ rowDragBlockedBySort ? t('table.clearSortToDrag') : '' }}</p
+    >
+
     <!-- 表格主体 -->
     <NDataTable
       v-if="!resolved.error?.show"
@@ -333,6 +340,7 @@
     NButton,
   } from 'naive-ui'
   import type {
+    BuiltInTableColumn,
     TableColumn,
     TableEmits,
     TableInstance,
@@ -500,6 +508,19 @@
         : config.selection
     return resolveConfig({ ...config, selection })
   })
+  const selectionColumns = computed(() =>
+    flattenTableColumns(effectiveColumns.value, true).filter(
+      (column): column is BuiltInTableColumn => column.type === 'selection'
+    )
+  )
+  const isRowSelectable = computed(() => {
+    const { enableSelection, rowCheckable } = resolved.value
+    const columnRules = selectionColumns.value.map(column => column.disabled)
+    return (row: DataRecord) =>
+      enableSelection &&
+      (rowCheckable?.(row) ?? true) &&
+      !columnRules.some(disabled => disabled?.(row))
+  })
   const nativeThemeOverrides = computed<DataTableProps['themeOverrides']>(
     () => {
       const overrides = (attrs.themeOverrides ??
@@ -546,6 +567,7 @@
   )
   const managerConfig = computed(() => ({
     ...resolved.value,
+    rowCheckable: isRowSelectable.value,
     defaultExpandedKeys: [
       ...new Set([
         ...(resolved.value.defaultExpandedKeys ?? []),
@@ -743,12 +765,16 @@
   })
   /* ================= 行拖拽（可选） ================= */
 
-  const rowDragEnabled = computed(
+  const rowDragRequested = computed(
     () =>
       resolved.value.rowDrag !== undefined &&
       resolved.value.rowDrag.enabled !== false &&
       !resolved.value.virtualScroll &&
       props.virtualScrollX !== true
+  )
+  const rowDragBlockedBySort = viewport.hasLocalSort
+  const rowDragEnabled = computed(
+    () => rowDragRequested.value && !rowDragBlockedBySort.value
   )
   const draggableRows = computed(() => {
     const rows = displayedRows.value
@@ -795,6 +821,7 @@
       rowDragEnabled.value ? resolved.value.rowDrag : undefined
     ),
     onReorder: newPageData => {
+      if (!rowDragEnabled.value) return
       const sourceIndexes = new Map(
         normalizedData.value.map((row, index) => [resolvedRowKey(row), index])
       )
@@ -813,6 +840,7 @@
       bridgedEmit('update:data', newData)
     },
     onSort: (row, from, to) => {
+      if (!rowDragEnabled.value) return
       const fromIndex = draggedSourceIndexes?.[from] ?? from
       const toIndex = draggedSourceIndexes?.[to] ?? to
       draggedSourceIndexes = undefined
@@ -825,13 +853,11 @@
   const singleSelection = computed(
     () =>
       resolved.value.maxSelection === 1 ||
-      effectiveColumns.value.some(
-        column => column.type === 'selection' && column.multiple === false
-      )
+      selectionColumns.value.some(column => column.multiple === false)
   )
   const crossPageConfig = computed(() => {
     const config = resolved.value.crossPageSelection
-    if (!config) return
+    if (!resolved.value.enableSelection || !config) return
     const limit = singleSelection.value
       ? 1
       : normalizeSelectionLimit(resolved.value.maxSelection)
@@ -846,12 +872,12 @@
     remote: viewport.remote,
     childrenKey: () =>
       resolved.value.treeEnabled ? resolved.value.treeChildrenKey : undefined,
-    rowCheckable: row => resolved.value.rowCheckable?.(row) ?? true,
+    rowCheckable: row => isRowSelectable.value(row),
     onSelectionChange: (keys, rows) =>
       emit('selection-change', keys, rows, new Map()),
   })
   const isCrossPageSelectionEnabled = computed(
-    () => resolved.value.crossPageSelection?.enabled === true
+    () => crossPageConfig.value?.enabled === true
   )
 
   /** 批量选中数量（用于批量操作栏） */
@@ -1518,6 +1544,15 @@
   )
 
   watch(
+    rowDragEnabled,
+    enabled => {
+      // 先还原拖拽中的 DOM，再让 Vue 应用排序后的行顺序。
+      if (!enabled) rowDragState.destroyRowDrag()
+    },
+    { flush: 'sync' }
+  )
+
+  watch(
     [
       rowDragEnabled,
       () => resolved.value.rowDrag?.handleSelector,
@@ -1527,7 +1562,7 @@
     ],
     () => {
       // 行增删由 Sortable 读取当前 DOM；保留同一个实例，避免恢复旧的表单勾选快照。
-      if (tableWrapperRef.value)
+      if (rowDragEnabled.value && tableWrapperRef.value)
         void rowDragState.initRowDrag(tableWrapperRef.value)
     },
     { flush: 'post' }

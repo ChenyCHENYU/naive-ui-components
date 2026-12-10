@@ -93,6 +93,9 @@ describe('C_SplitPane real container and public contracts', () => {
       expect(document.activeElement).toBe(separator)
       dispatchPointer(document, 'pointermove', 302)
       dispatchPointer(document, 'pointerup', 302)
+      dispatchPointer(wrapper.get('.split-gutter').element, 'pointerdown', 300)
+      dispatchPointer(document, 'pointerup', 300)
+      expect(focus).toHaveBeenCalledTimes(2)
       expect(wrapper.emitted('drag-start')).toBeUndefined()
       expect(wrapper.emitted('drag-end')).toBeUndefined()
       expect(wrapper.emitted('update:size')).toBeUndefined()
@@ -211,6 +214,12 @@ describe('C_SplitPane real container and public contracts', () => {
       props: { defaultSize: 50, minSize: 20, maxSize: 80 },
     })
     const separator = wrapper.get('[role=separator]')
+    const buttons = wrapper.findAll('.split-gutter__collapse-btn')
+    expect(buttons).toHaveLength(2)
+    for (const button of buttons) {
+      expect(button.element.parentElement).toBe(separator.element.parentElement)
+      expect(separator.element.contains(button.element)).toBe(false)
+    }
     await separator.trigger('keydown', { key: 'ArrowDown' })
     expect(wrapper.emitted('resize')).toBeUndefined()
     await wrapper.setProps({ direction: 'vertical', step: 3 })

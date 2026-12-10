@@ -1,5 +1,18 @@
 # @robot-admin/naive-ui-components
 
+## 0.43.8
+
+### Patch Changes
+
+- `C_Form` 统一使用 `@robot-admin/form-validate@3.5.0`，直接提供同源的严格文本和数值必填预设。普通必填继续接受 `0` 和 `false`。
+- `C_Form` 动态切换依赖字段时取消旧请求并刷新候选。校验期间规则或模型变化时，旧结果无法触发提交。
+- `C_FormSearch` 延迟挂载折叠区控件，保留表单值并完善搜索历史的键盘操作。
+- `C_Table` 统一跨页和展开表格的选中状态，稳定行拖拽及本地排序。分栏处理尺寸变化和拖动释放的边界。
+- `C_FilePreview` 在支持的浏览器中用 Worker 解析 Excel。宽表按行列分页，跨页合并保留原值，单张表超限时仍可查看其他页签。
+- `C_NotificationCenter` 在轮询期间保留写操作错误，同一次重试共享请求。自定义确认在调用方卸载时按取消处理。
+- `C_DataPicker` 的远程候选和虚拟行尊重当前键盘焦点；`C_Tree` 减少深树定位时的路径分配；`C_ApprovalViewer` 校验实例标识以避免选择混淆。
+- 更新富文本编辑器、HTML 清洗器及开发工具依赖，发布前审计实际安装的依赖版本。
+
 ## 0.43.7
 
 ### Patch Changes

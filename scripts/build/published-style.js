@@ -8,7 +8,10 @@ export const SHARED_TOKENS_FILE = 'shared-tokens.css'
 export const SHARED_COMPONENT_STYLES = Object.freeze({
   C_Form: { imports: ['C_Editor.css'], external: ['C_Editor'] },
   C_Table: { imports: ['C_Form.css'], external: ['C_Form'] },
-  C_FormModal: { imports: ['C_Form.css'], external: ['C_Form'] },
+  C_FormModal: {
+    imports: ['C_Form.css', 'C_ActionBar.css'],
+    external: ['C_Form', 'C_ActionBar'],
+  },
   C_DataPicker: { imports: ['C_Table.base.css'], external: ['C_Table'] },
   C_UserPicker: { imports: ['C_DataPicker.css'], external: ['C_DataPicker'] },
   C_WorkFlow: { imports: ['C_UserPicker.css'], external: ['C_UserPicker'] },
@@ -30,8 +33,11 @@ export const SHARED_COMPONENT_STYLES = Object.freeze({
 })
 
 /** 原生相对 @import 由浏览器或消费侧构建器解析，不物理复制同一依赖样式。 */
-export function createComponentStyleEntry(name, resolveStyles) {
-  const shared = SHARED_COMPONENT_STYLES[name]
+export function createComponentStyleEntry(
+  name,
+  resolveStyles,
+  shared = SHARED_COMPONENT_STYLES[name]
+) {
   const imports = shared?.imports ?? [SHARED_TOKENS_FILE]
   return [
     ...imports.map(entry => `@import "./${entry}";`),

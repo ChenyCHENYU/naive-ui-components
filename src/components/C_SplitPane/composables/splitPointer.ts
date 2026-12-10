@@ -34,9 +34,9 @@ function captureBodyStyles(document: Document, direction: SplitDirection) {
 /** 按下只聚焦，跨过阈值后开始拖动，每帧最多应用一次尺寸。 */
 export function startSplitPointer(
   event: PointerEvent,
+  target: HTMLElement,
   options: SplitPointerOptions
 ) {
-  const target = event.currentTarget as HTMLElement
   const document = target.ownerDocument
   const ownerWindow = document.defaultView
   if (!ownerWindow) return

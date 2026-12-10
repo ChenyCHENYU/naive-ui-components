@@ -200,8 +200,17 @@ export function useSplitResize(options: UseSplitResizeOptions) {
     requestSize(finiteSize(toValue(options.defaultSize), 50))
   const setSize = (size: number) => requestSize(size)
 
-  const handlePointerDown = (event: PointerEvent) => {
-    if (disabled.value || stopGesture || event.button !== 0 || !event.isPrimary)
+  const handlePointerDown = (
+    event: PointerEvent,
+    target: HTMLElement | null
+  ) => {
+    if (
+      !target ||
+      disabled.value ||
+      stopGesture ||
+      event.button !== 0 ||
+      !event.isPrimary
+    )
       return
     measure()
     if (!availableLength.value) return
@@ -210,7 +219,7 @@ export function useSplitResize(options: UseSplitResizeOptions) {
     const startSize = panelSize.value
     let dragOrigin = startSize
     let previousRequestedSize: number | undefined
-    stopGesture = startSplitPointer(event, {
+    stopGesture = startSplitPointer(event, target, {
       direction: direction.value,
       onStart: () => {
         currentPressDragged = true
@@ -256,7 +265,6 @@ export function useSplitResize(options: UseSplitResizeOptions) {
       togglePrimary()
   }
   const handleKeyDown = (event: KeyboardEvent) => {
-    // A button inside the separator owns its Enter/Space keys.
     if (disabled.value || event.target !== event.currentTarget) return
     if (event.key === 'Enter') {
       if (collapsible.value) {

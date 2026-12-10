@@ -149,7 +149,7 @@
   const tableRef = shallowRef<TableInstance<T> | null>(null)
   const panelRef = shallowRef<{
     focus: () => void
-    navigate: (direction: 1 | -1) => void
+    navigate: (direction: 1 | -1, origin: HTMLElement) => void
   } | null>(null)
   const triggerRoot = shallowRef<HTMLElement | null>(null)
   const panelId = useId()
@@ -279,16 +279,21 @@
     open()
   }
   function onQuickKey(event: KeyboardEvent) {
-    if (event.isComposing) return
+    if (blocked.value || event.defaultPrevented || event.isComposing) return
     if (event.key === 'Escape') {
+      if (!opened.value) return
       event.preventDefault()
       event.stopPropagation()
       dismiss()
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const origin = event.target
       event.preventDefault()
       open()
       const direction = event.key === 'ArrowDown' ? 1 : -1
-      void nextTick(() => panelRef.value?.navigate(direction))
+      void nextTick(() => {
+        if (origin instanceof HTMLElement)
+          panelRef.value?.navigate(direction, origin)
+      })
     } else if (event.key === 'Enter') {
       event.preventDefault()
       event.stopPropagation()

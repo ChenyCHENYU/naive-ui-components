@@ -18,6 +18,7 @@ import type {
   ExcelSheet,
   FilePreviewLimits,
 } from '../types'
+import { loadInteractiveExcel } from '../excelWorkerClient'
 import { resolvePreviewUrl } from '../fileUrl'
 
 export interface UseFilePreviewOptions {
@@ -27,6 +28,17 @@ export interface UseFilePreviewOptions {
   fileName: Ref<string>
 }
 
+interface PreviewEmit {
+  (e: 'preview', file: File | string): void
+  (e: 'download', file: File | string): void
+}
+
+type ExcelPreviewLoader = (
+  file: File,
+  limits: FilePreviewLimits | undefined,
+  signal: AbortSignal
+) => Promise<{ sheets: ExcelSheet[]; close?: () => void }>
+
 /**
  * 文件预览核心 composable — 管理文件状态、加载、类型检测、下载
  * @param options - 文件源配置（file / url / fileName）
@@ -34,10 +46,23 @@ export interface UseFilePreviewOptions {
  */
 export function useFilePreview(
   options: UseFilePreviewOptions,
-  emit: {
-    (e: 'preview', file: File | string): void
-    (e: 'download', file: File | string): void
-  }
+  emit: PreviewEmit
+) {
+  return createFilePreview(options, emit, loadExcel)
+}
+
+/** 使用浏览器后台解析器的内置文件预览入口。 */
+export function useInteractiveFilePreview(
+  options: UseFilePreviewOptions,
+  emit: PreviewEmit
+) {
+  return createFilePreview(options, emit, loadInteractiveExcel)
+}
+
+function createFilePreview(
+  options: UseFilePreviewOptions,
+  emit: PreviewEmit,
+  loadWorkbook: ExcelPreviewLoader
 ) {
   const { file, url, fileName, previewLimits } = options
 
@@ -55,6 +80,7 @@ export function useFilePreview(
   const wordHeadings = ref<DocHeading[]>([])
 
   const excelSheets = ref<ExcelSheet[]>([])
+  let closeWorkbook: (() => void) | undefined
   let loadVersion = 0
   let fetchController: AbortController | null = null
   let disposed = false
@@ -92,6 +118,8 @@ export function useFilePreview(
     pdfTotalPages.value = 0
     wordContent.value = ''
     wordHeadings.value = []
+    closeWorkbook?.()
+    closeWorkbook = undefined
     excelSheets.value = []
   }
 
@@ -143,6 +171,7 @@ export function useFilePreview(
     currentFile: File,
     type: FilePreviewType,
     version: number,
+    signal: AbortSignal,
     limits?: FilePreviewLimits
   ): Promise<void> => {
     switch (type) {
@@ -164,8 +193,12 @@ export function useFilePreview(
         break
       }
       case 'excel': {
-        const result = await loadExcel(currentFile, limits)
-        if (version !== loadVersion) return
+        const result = await loadWorkbook(currentFile, limits, signal)
+        if (version !== loadVersion) {
+          result.close?.()
+          return
+        }
+        closeWorkbook = result.close
         excelSheets.value = result.sheets
         break
       }
@@ -199,7 +232,13 @@ export function useFilePreview(
       )
       if (version !== loadVersion) return false
       fileSize.value = currentFile.size
-      await loadByType(currentFile, currentType, version, limits)
+      await loadByType(
+        currentFile,
+        currentType,
+        version,
+        controller.signal,
+        limits
+      )
       return isCurrentLoad(version, controller)
     } catch (err) {
       if (!isCurrentLoad(version, controller)) return false

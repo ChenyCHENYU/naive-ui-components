@@ -130,3 +130,54 @@ test('300+300 rows and 240 live editors retain bounded rendering and responsive 
     unmount,
   })
 })
+
+test('80 search fields defer collapsed inputs and preserve values on the next expansion', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/performance.html')
+  await page.getByRole('button', { name: '挂载折叠搜索' }).click()
+  const mount = await readMetric(page, 'folded-search')
+  expect(mount.durationMs).toBeLessThan(2000)
+
+  const host = page.getByTestId('benchmark-search')
+  const inputs = host.locator('input')
+  const value = host.getByTestId('last-search-condition')
+  const last = host.getByPlaceholder('搜索条件 80', { exact: true })
+  const expand = host.getByRole('button', { name: '展开搜索条件' })
+  const collapse = host.getByRole('button', { name: '收起搜索条件' })
+  await expect(inputs).toHaveCount(6)
+  await expect(last).toHaveCount(0)
+  await expect(value).toHaveText('初始条件')
+  const initialInputs = await inputs.count()
+
+  const start = await page.evaluate(() => performance.now())
+  await expand.click()
+  await expect(last).toBeVisible()
+  const expansionMs = await page.evaluate(
+    started => performance.now() - started,
+    start
+  )
+  expect(expansionMs).toBeLessThan(1500)
+  await expect(inputs).toHaveCount(80)
+  await expect(last).toHaveValue('初始条件')
+  const expandedInputs = await inputs.count()
+  await last.fill('保留的搜索条件')
+  await expect(value).toHaveText('保留的搜索条件')
+
+  await collapse.click()
+  await expect(last).toBeHidden()
+  await expand.click()
+  await expect(last).toHaveValue('保留的搜索条件')
+  await page.getByRole('button', { name: '卸载场景' }).click()
+  const unmount = await readMetric(page, 'unmount')
+  expect(unmount.domNodes).toBe(0)
+  await record(testInfo, {
+    scenario: 'folded-search',
+    fields: 80,
+    initialInputs,
+    expandedInputs,
+    mount,
+    expansionMs,
+    unmount,
+  })
+})

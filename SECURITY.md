@@ -23,7 +23,7 @@ Please use GitHub's private security-advisory flow for the repository. Include t
 
 The release pipeline audits direct and transitive dependencies and verifies dependency boundaries, public exports, ESM/CJS consumption, SSR behavior, declaration portability, and package-size budgets. Optional peers are feature-scoped: `vue-router` is used by route-aware navigation components, and `sortablejs` is used by C_Table dragging.
 
-Run `bun install --frozen-lockfile` and `bun run verify` before publishing. Review changes to `bun.lock`, remote tarball URLs, package exports, and `sideEffects` as release-sensitive files.
+Run `bun install --frozen-lockfile`, `bun run check:audit`, and `bun run verify` before publishing. The publish lifecycle also runs the audit and verification. Review changes to `bun.lock`, remote tarball URLs, package exports, and `sideEffects` as release-sensitive files.
 
 ### Bundled SheetJS runtime
 
@@ -35,15 +35,13 @@ Consumers no longer install a separate SheetJS dependency for this library. Cons
 
 The final audit detected newly updated advisories for Happy DOM and fast-uri. The development environment now pins `happy-dom 21.0.4`, the patched version for [GHSA-834v-8h66-3h79](https://github.com/advisories/GHSA-834v-8h66-3h79), and overrides `fast-uri` to the compatible `3.1.9` patch for [scheme decoding](https://github.com/advisories/GHSA-w74x-v6f9-j3xg), [relative paths](https://github.com/advisories/GHSA-xhq7-xmqj-769h), [host canonicalization](https://github.com/advisories/GHSA-wjr9-j795-jxcr), and [suffix references](https://github.com/advisories/GHSA-333x-w4r6-6crp). These updates do not expand the advisory exception below. Audit output is time-sensitive; rerun the gate against the actual lockfile.
 
-### 2026-10-31 glob/minimatch review
+### 2026-12-08 dependency update
 
-The development graph now uses `glob 14.0.2` for the prior `13.0.6` path and `minimatch 11.0.1` for the prior `10.2.6` path, addressing the published [glob cancellation issue](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) and [minimatch preprocessing amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249). Overrides are version-specific because replacing the minimatch used by legacy glob 7 with 11 breaks its RegExp metadata contract. The callback and promise glob APIs, matching behavior and the actual formatter consumer are regression-tested.
+The release requires DOMPurify 3.5.1 or newer and wangEditor 6.7.2, which resolves a repaired i18next release. The lockfile also resolves cross-spawn 7.1.1, glob 14.0.7, minimatch 11.0.11, and ws 8.23.1.
 
-Repository maintenance and all CI jobs are pinned to Bun 1.4.2. Testing the former 1.3.14 baseline showed it rejects the current v3 lockfile; regenerating a v1 lock with that version recorded conditional override declarations without updating the affected resolutions. A successful frozen install alone was therefore insufficient. The current pinned tool passes frozen installation and the gate checks the actual resolved versions. Consumer engine requirements are unchanged.
+The VTable, Gantt and editor dependencies stay on the verified Visactor 1.26.7 set. The newer VTable 1.26.9 requires a separate DOMPurify 3.4.17, so it should only be adopted with a fixed transitive dependency.
 
-The advisory database currently labels every minimatch version below 11.0.1, but the [maintainer's original advisory](https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249) identifies 10.2.6 and its `firstPhasePreProcess`/`optimizationLevel >= 2` path. Installed legacy `glob 7.2.3 → minimatch 3.1.5` does not contain that preprocessing mechanism. `scripts/legacy-minimatch-review.js` pins the exact legacy version and source SHA-256, rejects any unreviewed minimatch resolution, and checks the upstream amplification pattern through 1,024 repetitions: one alternative, linearly increasing path parts. Modern versions are independently checked. This is a conclusion about this specific advisory and path, not a general security guarantee for old versions.
-
-`check:audit:raw` remains unchanged and may still report that legacy version. The gate reports it separately as `notAffected` after verifying the evidence, never as zero raw findings or as a local patch. Changed advisory identity, scope, severity, source, resolution or behavior fails the gate. The review does not apply to another advisory or an application's different dependency tree.
+Glob 14 replaces the old glob 7 and 13 paths. Two small maintenance patches adapt Commitizen's synchronous config lookup and Rimraf's callback to the current glob API. Tests exercise both tools with actual files and check that js-beautify loads the same glob version. Repository maintenance and CI retain Bun 1.4.2 and the existing Node baseline. The audit runs from both CI and the package's prepublication verification.
 
 ### Development toolchain: verified braces mitigation
 
@@ -52,7 +50,7 @@ As of 2026-10-23, the upstream [braces depth advisory GHSA-vfj7-8cjw-p6xm](https
 `patchedDependencies` applies `patches/braces@3.0.3.patch` to version `3.0.3`. The patch bounds nested braces/parentheses and direct AST traversal to depth 100 in parse, compile, expand, and stringify. It does not claim to solve every possible glob or regular-expression complexity issue. Its reviewed SHA-256 is `6c59dad67310b2f93ed0fead159b0207845d70a6d30a5ae49384c2930df48303`.
 
 - `bun run check:audit:raw` preserves the original audit JSON and exit status. The 2026-10-23 audit reported this high-severity advisory; later advisory-service results may differ.
-- `bun run check:audit` executes the raw audit and classifies this exact advisory as locally mitigated only after checking the patch declaration, bytes, installed version, resolution used by micromatch, depth rejection (including independently constructed ASTs), and ordinary glob behavior. The separate legacy minimatch review above has its own evidence checks and classification. Network errors, malformed responses, unknown advisories, missing patches, or failed behavior checks fail the gate.
+- `bun run check:audit` executes the raw audit and classifies this exact advisory as locally mitigated only after checking the patch declaration, bytes, installed version, resolution used by micromatch, depth rejection (including independently constructed ASTs), and ordinary glob behavior. Network errors, malformed responses, unknown advisories, missing patches, or failed behavior checks fail the gate.
 - When the service reports this exact advisory, a successful gate reports **locally mitigated** and retains the raw finding count. A clean service response reports zero raw findings separately; patch behavior is still verified. Replace the local patch with an upstream fixed release and remove this exception after verifying the replacement; do not broaden the exception to other advisories.
 
 The checked repository production lock currently has no audit findings. This result does not carry over automatically to an application's dependency graph.
@@ -68,18 +66,19 @@ Package-root overrides and development patches do not propagate into application
 
 These observations distinguish installation findings from the inspected browser path; they are not a guarantee that no application can reach the affected code. The latest compatible Visactor releases still contain these fixed old versions, so upgrading the SDK does not yet remove the findings.
 
-For Bun/npm applications, add these explicit application-level overrides, reinstall, commit the updated lockfile, and audit it:
+`@visactor/vtable@1.26.9`, also installed by its Gantt package, pins DOMPurify 3.4.17 independently of this library’s direct dependency. Add an application-level override when that VTable version is installed, then commit and audit the updated lockfile. The Bun/npm overrides for consumers that also install this VTable version are:
 
 ```json
 {
   "overrides": {
     "lodash": "4.18.1",
     "minimist": "1.2.8",
-    "markdown-it": "14.3.3"
+    "markdown-it": "14.3.3",
+    "dompurify": "3.5.1"
   }
 }
 ```
 
 The Markdown override also protects existing consumer lockfiles: `md-editor-v3@6.5.6` declares `markdown-it ^14.0.0`, which permits older vulnerable 14.x resolutions to remain installed. The latest 6.x editor has no security lower bound for Markdown; this library retains its compatible editor API. Equivalent pnpm/Yarn applications should use their package manager's application-level override/resolution mechanism.
 
-A separate fresh production install with those three overrides passed `bun audit --production --json` with `{}`. This verifies that configuration at the stated date; rerun the audit as advisories and application dependencies change. DOMPurify is declared with the direct safe lower bound `^3.4.17`.
+Fresh consumer graphs with the pinned Visactor dependencies and the applicable overrides passed `bun audit --production --json` on 2026-12-08. Rerun the audit as advisories and application dependencies change.

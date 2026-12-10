@@ -1,8 +1,17 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { h, KeepAlive, nextTick, ref } from 'vue'
+import {
+  computed,
+  effectScope,
+  h,
+  KeepAlive,
+  nextTick,
+  reactive,
+  ref,
+} from 'vue'
 import { NInput, NTree } from 'naive-ui'
 import C_Tree from '../../src/components/C_Tree/index.vue'
+import { useTreeSearch } from '../../src/components/C_Tree/composables/useTreeSearch'
 import type {
   TreeExpose,
   TreeSearchSource,
@@ -109,6 +118,76 @@ describe('remote Tree paths and native state ownership', () => {
     await query(wrapper, '')
     expect(api(wrapper).selectedKeys).toEqual([1])
     expect(api(wrapper).getSelectedNode()?.name).toBe('Only remote')
+  })
+
+  test('conflicting external locate preserves the current match and unrelated lazy branch', async () => {
+    const root: Node = { id: 0, name: 'Root' }
+    const branch: Node = { id: 8, name: 'Lazy branch', isLeaf: false }
+    const shared: Node = { id: 1, name: 'Shared branch' }
+    const hit: Node = { id: 2, name: 'Search result' }
+    const loaded: Node = { id: 9, name: 'Loaded child' }
+    const wrapper = create(
+      {
+        debounce: 0,
+        request: async () => [[root, shared, hit]],
+        load: async () => [loaded],
+        resolve: async () => [
+          { id: 10, name: 'Conflicting root' },
+          shared,
+          { id: 11, name: 'Conflicting target' },
+        ],
+      },
+      [root, branch]
+    )
+    await query(wrapper, 'result')
+    await nativeLoad(wrapper)(branch)
+    await settle()
+    const native = wrapper.getComponent(NTree)
+    const currentTree = native.props('data')!
+    expect(currentTree[1].children).toEqual([loaded])
+
+    expect(await api(wrapper).locate(11)).toBe(false)
+    await settle()
+    expect(api(wrapper).searchMatchCount).toBe(1)
+    expect(native.props('data')).toBe(currentTree)
+    expect(wrapper.emitted('search-error')).toHaveLength(1)
+    expect(await api(wrapper).nextMatch()).toBe(true)
+    expect(api(wrapper).selectedKeys).toEqual([2])
+  })
+
+  test('accepted matches reuse the validated projection and track later data changes', async () => {
+    const scope = effectScope()
+    const data: Node[] = reactive([{ id: 0, name: 'Root' }])
+    const getChildren = vi.fn((node: Node) => node.children)
+    const search = scope.run(() =>
+      useTreeSearch({
+        props: {
+          data,
+          searchSource: {
+            request: async () => [[data[0], { id: 1, name: 'Hit' }]],
+          },
+        },
+        fields: () => ({ key: 'id', children: 'children', getChildren }),
+        pattern: computed(() => 'hit'),
+        reveal: async () => true,
+        preview: async () => {},
+        onError: vi.fn(),
+        onLoadError: vi.fn(),
+      })
+    )!
+    try {
+      await search.run()
+      await nextTick()
+      expect(search.projection.value.data[0].children).toEqual([
+        { id: 1, name: 'Hit' },
+      ])
+      expect(getChildren).toHaveBeenCalledTimes(1)
+      data[0].name = 'Updated root'
+      expect(search.projection.value.data[0].name).toBe('Updated root')
+      expect(getChildren).toHaveBeenCalledTimes(2)
+    } finally {
+      scope.stop()
+    }
   })
 
   test('a pending native source load cannot toggle closed an ancestor opened by search preview', async () => {

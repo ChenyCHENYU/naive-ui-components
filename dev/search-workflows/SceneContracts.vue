@@ -279,7 +279,7 @@
         装车资料
         <input
           type="file"
-          accept=".docx"
+          accept=".docx,.xlsx"
           @change="loadEvidence"
         />
       </label>

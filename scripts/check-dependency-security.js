@@ -5,10 +5,6 @@ import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  legacyMinimatchReview,
-  verifyLegacyMinimatch,
-} from './legacy-minimatch-review.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const bracesMitigation = Object.freeze({
@@ -154,7 +150,7 @@ export const verifyBracesMitigation = (directory = root) => {
   return checks + 1
 }
 
-export const evaluateAuditResult = (result, verifyMitigation, verifyLegacy) => {
+export const evaluateAuditResult = (result, verifyMitigation) => {
   if (result.error || result.signal || ![0, 1].includes(result.status)) {
     throw new Error('Dependency audit did not complete successfully')
   }
@@ -189,7 +185,6 @@ export const evaluateAuditResult = (result, verifyMitigation, verifyLegacy) => {
     }
   }
   const locallyMitigated = []
-  const notAffected = []
   for (const [name, alerts] of entries) {
     assert.ok(
       Array.isArray(alerts) && alerts.length === 1,
@@ -204,15 +199,6 @@ export const evaluateAuditResult = (result, verifyMitigation, verifyLegacy) => {
       alert.vulnerable_versions === '<=3.0.3'
     ) {
       locallyMitigated.push(bracesMitigation.advisory)
-    } else if (
-      name === 'minimatch' &&
-      alert?.id === 1244012 &&
-      alert.url === legacyMinimatchReview.url &&
-      alert.severity === 'moderate' &&
-      alert.vulnerable_versions === '<11.0.1' &&
-      typeof verifyLegacy === 'function'
-    ) {
-      notAffected.push(legacyMinimatchReview.advisory)
     } else
       assert.fail('Unreviewed dependency advisory: identity or scope changed')
   }
@@ -224,25 +210,18 @@ export const evaluateAuditResult = (result, verifyMitigation, verifyLegacy) => {
   return {
     rawFindings: entries.length,
     locallyMitigated,
-    ...(notAffected.length ? { notAffected } : {}),
-    behaviorChecks:
-      verifyMitigation() + (notAffected.length ? verifyLegacy() : 0),
+    behaviorChecks: verifyMitigation(),
   }
 }
 
 export const checkDependencySecurity = (directory = root) => {
-  const legacyChecks = verifyLegacyMinimatch(directory)
   const audit = spawnSync('bun', ['audit', '--json'], {
     cwd: directory,
     encoding: 'utf8',
     timeout: 60_000,
     maxBuffer: 8 * 1024 * 1024,
   })
-  return evaluateAuditResult(
-    audit,
-    () => verifyBracesMitigation(directory),
-    () => legacyChecks
-  )
+  return evaluateAuditResult(audit, () => verifyBracesMitigation(directory))
 }
 
 if (
@@ -254,7 +233,7 @@ if (
     console.log(JSON.stringify(result, null, 2))
     if (result.rawFindings) {
       console.log(
-        'Raw findings are retained above: locallyMitigated means a verified patch; notAffected means an exact reviewed legacy path lacks the affected code. This is not a zero-finding raw audit.'
+        'Raw findings above include only the verified local braces mitigation.'
       )
     }
   } catch (error) {
