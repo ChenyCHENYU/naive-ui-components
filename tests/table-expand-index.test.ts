@@ -3,6 +3,31 @@ import { effectScope, nextTick, ref } from 'vue'
 import { useTableExpand } from '../src/components/C_Table/composables/useTableExpand'
 
 describe('table expansion row index', () => {
+  test('reconciles expanded detail with an in-place replacement and a subsequent removal', async () => {
+    const scope = effectScope()
+    const data = ref([{ id: 1, batch: 'old' }])
+    const expand = scope.run(() =>
+      useTableExpand({
+        data,
+        rowKey: row => row.id,
+        onLoadData: row => [row.batch],
+      })
+    )!
+    try {
+      await expand.expandRow(1)
+      data.value.splice(0, 1, { id: 1, batch: 'new' })
+      await nextTick()
+      await Promise.resolve()
+      expect(expand.expandDataMap.value.get(1)).toEqual(['new'])
+      data.value.pop()
+      await nextTick()
+      expect(expand.expandedKeys.value).toEqual([])
+      expect(expand.expandDataMap.value.size).toBe(0)
+    } finally {
+      scope.stop()
+    }
+  })
+
   test('resolves 10,000 expansion keys with linear row-key work and no repeated rescans', async () => {
     const scope = effectScope()
     let reads = 0

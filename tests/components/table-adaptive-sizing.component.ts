@@ -515,6 +515,81 @@ test('native gap translates crossing body/header/summary spans without mutating 
   expect(columns[0]).toMatchObject({ titleColSpan: 3, colSpan })
 })
 
+test('merged leaf headings consume sibling header slots without dropping body cells', async () => {
+  const columns: TableColumn[] = [
+    { key: 'a', title: 'A + B', titleColSpan: 2 },
+    { key: 'hidden', title: 'Hidden', visible: false },
+    { key: 'b', title: 'B' },
+    { key: 'c', title: 'C', titleColSpan: 8 },
+    {
+      type: 'group',
+      title: 'Group',
+      children: [
+        { key: 'd', title: 'D + E', titleColSpan: 8 },
+        { key: 'e', title: 'E' },
+      ],
+    },
+    { key: 'f', title: 'F', titleColSpan: 0 },
+  ]
+  const wrapper = mount(C_Table<DataRecord>, {
+    props: { columns, rowNumber: false, config, data: [{ id: 1 }] },
+  })
+  await flushPromises()
+  const headerRows = wrapper
+    .findAll('thead tr')
+    .map(row =>
+      row
+        .findAll('th')
+        .map(th => [th.text(), (th.element as HTMLTableCellElement).colSpan])
+    )
+  expect(headerRows).toEqual([
+    [
+      ['A + B', 2],
+      ['C', 1],
+      ['Group', 2],
+      ['F', 1],
+    ],
+    [['D + E', 2]],
+  ])
+  expect(wrapper.findAll('colgroup col')).toHaveLength(6)
+  expect(wrapper.findAll('tbody tr:first-child td')).toHaveLength(6)
+  wrapper.unmount()
+})
+
+test('a merged right-fixed heading uses the covered edge while body cells keep their own offsets', async () => {
+  controlViewport()
+  const wrapper = mount(C_Table<DataRecord>, {
+    props: {
+      columns: [
+        { key: 'name', title: '名称', width: 120 },
+        {
+          key: 'a',
+          title: '计划 / 实绩',
+          width: 120,
+          fixed: 'right',
+          titleColSpan: 2,
+        },
+        { key: 'b', title: '实绩', width: 130, fixed: 'right' },
+        { key: 'c', title: '操作', width: 110, fixed: 'right' },
+      ],
+      data,
+      rowNumber: false,
+      config,
+    },
+  })
+  await flushPromises()
+  const heading = wrapper.get('th[data-col-key="a"]')
+    .element as HTMLTableCellElement
+  const bodyCell = wrapper.get('td[data-col-key="a"]')
+    .element as HTMLTableCellElement
+  expect(heading.colSpan).toBe(2)
+  expect(heading.style.right).toBe('110px')
+  expect(bodyCell.style.right).toBe('240px')
+  expect(wrapper.find('th[data-col-key="b"]').exists()).toBe(false)
+  expect(wrapper.find('td[data-col-key="b"]').exists()).toBe(true)
+  wrapper.unmount()
+})
+
 test('grouped native headers and summary rows preserve their logical merged-cell extents across the gap', async () => {
   controlViewport()
   const colSpan = vi.fn(() => 2)
@@ -562,6 +637,8 @@ test('grouped native headers and summary rows preserve their logical merged-cell
     .find(header => header.text() === '详情')!
   expect(innerHeader.attributes('colspan')).toBe('3')
   expect(wrapper.get('th[data-col-key="spec"]').attributes('colspan')).toBe('3')
+  expect(wrapper.find('th[data-col-key="fixed"]').exists()).toBe(false)
+  expect(wrapper.find('th.c-table-layout-gap').exists()).toBe(false)
   expect(
     wrapper
       .get('tbody tr:not(.c-table-surface__summary) [data-col-key="spec"]')

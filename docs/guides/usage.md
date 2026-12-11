@@ -289,7 +289,7 @@ Cron 支持秒到星期的六个数字字段、范围、间隔、列表及日/�
 import {
   defineFormOptions,
   PRESET_RULES,
-  NAIVE_COMBOS,
+  ELEMENT_COMBOS,
   SPEC_RULES,
 } from '@robot-admin/element-plus-components/C_Form'
 
@@ -305,7 +305,7 @@ const fields = defineFormOptions([
     type: 'input',
     prop: 'email',
     label: '邮箱',
-    rules: NAIVE_COMBOS.email('邮箱'),
+    rules: ELEMENT_COMBOS.email('邮箱'),
   },
   {
     type: 'input',
@@ -381,6 +381,8 @@ const { editor, open } = useFormModalEditor(saveRecord)
 如果同一个弹窗保持打开并切换记录，传 `:session-key="recordId"`，通过组件实例的 `requestDiscard(() => activate(nextId))` 执行切换。`activate` 同步更新记录键和新草稿，弹窗会用新草稿重新建立初始快照。编辑器直接设置 `visible` 或保存成功自行关闭时沿用编辑器控制。
 
 远程表格推荐交给 `useTableQuery` 管理请求取消、竞态、分页和 loading；只需把 `bindings` 绑定给组件。`rowKey` 必须稳定且唯一，默认会检测缺失和重复键。
+
+恢复列表位置时可传 `initialPage`。异步总数返回后，分页器会校正越界页码。需要合并多次筛选操作时，`setQuery(条件, false)` 或 `resetQuery(false)` 会取消旧请求，等调用 `reload()` 再加载。被取消的查询返回 `false`。
 
 ```vue
 <script setup lang="ts">
@@ -536,7 +538,7 @@ const config = defineTableConfig({
 
 页面工具栏可用 `config.size: 'small'`，按钮高 `24px`，字号 `12px`，紧凑组内默认间距 `8px`。显式 `config.gap` 和单个按钮的 `themeOverrides` 优先。
 
-固定高度场景使用 `flex-height + wrapper-class`，根容器负责工具栏、表格与分页的高度分配。根容器自身或父容器必须有确定高度；组件不猜测页面可用高度。`wrapper-class` 支持 Vue 字符串、数组和对象 class 绑定，应用 scoped 样式可直接命中根容器，无需引用内部 CSS 类。普通 `class` / `style` 与其他原生表格属性保持原行为，继续传给内部 `NDataTable`。
+固定高度场景使用 `flex-height + wrapper-class`，根容器负责工具栏、表格与分页的高度分配。根容器自身或父容器必须有确定高度；组件不猜测页面可用高度。`wrapper-class` 支持 Vue 字符串、数组和对象 class 绑定，应用 scoped 样式可直接命中根容器，无需引用内部 CSS 类。普通 `class` / `style` 与其他原生表格属性保持原行为，继续传给组件内的表格容器。
 
 ```vue
 <template>
@@ -600,7 +602,7 @@ function preview() {
 
 ### 表格编辑校验
 
-`required` 和 `editProps.rules` 在弹窗、行编辑、单元格编辑中使用同一口径。类型规则沿用 Naive 的 `FormItemRule`，例如 `{ type: 'email', message: '请输入正确邮箱' }`；数字与开关编辑器可推断基础类型，也可显式指定 `type`。异步规则推荐返回 Promise，`asyncValidator` 也支持 callback。警告级规则不阻止保存。
+`required` 和 `editProps.rules` 在弹窗、行编辑、单元格编辑中使用同一口径。类型规则使用 Element Plus 的 `FormItemRule`，例如 `{ type: 'email', message: '请输入正确邮箱' }`；数字与开关编辑器可推断基础类型，也可显式指定 `type`。异步规则推荐返回 Promise，`asyncValidator` 也支持 callback。警告级规则不阻止保存。
 
 选择、展开、序号和操作列自动排除于编辑字段，业务侧无需为它们额外声明 `editable: false`。`editable: false` 的业务列仍只读；字段键为数字时转换成表单字段字符串。校验规则属于 `rules`，编辑控件属性属于 `attrs`，组件内部统一完成转换。旧兼容入口按弃用说明继续保留。
 
@@ -612,11 +614,11 @@ function preview() {
 
 表单 `onSubmit`、表格 `onSave` 和操作按钮 `onClick` 可直接传入业务函数，例如 `onClick: form.submit` 或 `onSave: saveRow`，即使函数返回 `Promise<Row>` 或 `Promise<boolean>` 也无需包装。组件等待异步完成以维护 loading、并发和错误状态；这些回调的返回值不参与业务判断。返回值有语义的切换守卫继续保留自己的布尔契约。
 
-新页面统一通过 `config.pagination` 配置分页；远程表格直接使用上例 `useTableQuery().bindings`，分页、总数、loading 与请求只维护一份状态。兼容路径 `:pagination="..."` 由 Naive 原生分页负责；只要显式传入该 prop（包括 `false`），它就优先于 `config.pagination`，组件不会再显示第二个分页器。原生远程模式同时传 `remote` 并自行管理请求及原生更新事件。
+新页面统一通过 `config.pagination` 配置分页；远程表格直接使用上例 `useTableQuery().bindings`，分页、总数、loading 与请求只维护一份状态。兼容路径 `:pagination="..."` 接收页码、每页条数及更新回调，由 Element Plus 分页器展示；只要显式传入该 prop（包括 `false`），它就优先于 `config.pagination`，组件不会再显示第二个分页器。原生远程模式同时传 `remote` 并自行管理请求及原生更新事件。
 
 本地数据先筛选、排序，再分页；远程模式显示服务器返回的这一页，不再次切片。`crossPageSelection: true` 保留已访问远程页中选中的行对象；`selectAll()` 只追加当前加载页，不能代表选中尚未获取的全部服务器记录。批量操作用 `getSelectedRows()`／`@selection-change` 的行对象；需要服务器“全部命中”操作时由业务提供查询条件或服务端任务。
 
-`selection.maxSelection` 同时适用于普通和跨页选择。也配置 `crossPageSelection.maxSelection` 时，跨页选择取两个上限中较小的值。单选列在另一页选择新行时会替换先前选中的行。
+跨页勾选用 `crossPageSelection: true` 开启，需要独立上限时写 `crossPageSelection: { enabled: true, maxSelection: 5 }`。单独设置上限会保留原有的单页勾选行为。`selection.maxSelection` 同时适用于普通和跨页选择，两个上限取较小值。单选列在另一页选择新行时会替换先前选中的行。
 
 `TableInstance<Row>` 的 `selectRow()`、`getSelectedRows()` 和 `clearSelection()` 会自动使用当前选择模式。需要响应式数量时读取 `table.value?.crossPageSelection.selectedCount.value`；嵌套对象的 Ref 不会被 Vue 顶层解包。`getManager()` 保留为高级兼容入口，常用操作不必依赖内部管理器。
 
@@ -691,7 +693,7 @@ const filters: SearchFormItem[] = [
 </template>
 ```
 
-搜索按钮、原生表单提交（含输入框 Enter）和实例 `searchFn()` 走同一校验与防重路径；仅当前挂载的搜索控件参与 Naive 表单校验。异步校验期间条件改变、外部 loading 开启或组件卸载，会取消本次派发，成功校验的快照才进入请求。默认要求至少一个非分页条件；需要空条件查询时设置 `requireValue: false`。
+搜索按钮、原生表单提交（含输入框 Enter）和实例 `searchFn()` 走同一校验与防重路径；仅当前挂载的搜索控件参与 Element Plus 表单校验。异步校验期间条件改变、外部 loading 开启或组件卸载，会取消本次派发，成功校验的快照才进入请求。默认要求至少一个非分页条件；需要空条件查询时设置 `requireValue: false`。
 
 `reset(params)` 事件在同步更新 v-model 后通知重置快照。默认恢复字段初值并保留 `pageNum/pageSize`。上例启用 `searchOnReset`，重置后通过同一个 `onSearch` 刷新并回到第一页。自定义字段使用 `SearchFormItem<Query>` 的 `render` 时，`value` 和 `updateValue` 会随 `prop` 推导。任意命名的字段插槽仍需按实际值缩窄类型。
 

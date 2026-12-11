@@ -234,7 +234,7 @@ const { model, formRef, bindings } = useCForm({
 import {
   defineFormOptions,
   PRESET_RULES,
-  NAIVE_COMBOS,
+  ELEMENT_COMBOS,
   SPEC_RULES,
 } from '@robot-admin/element-plus-components/C_Form'
 
@@ -250,7 +250,7 @@ const fields = defineFormOptions([
     type: 'input',
     prop: 'email',
     label: 'Email',
-    rules: NAIVE_COMBOS.email('Email'),
+    rules: ELEMENT_COMBOS.email('Email'),
   },
   {
     type: 'input',
@@ -316,6 +316,8 @@ Pass `:before-close="({ signal }) => confirmDiscard(signal)"` to protect unsaved
 
 To switch records while the modal stays open, pass `:session-key="recordId"` and call the component instance's `requestDiscard(() => activate(nextId))`. Have `activate` update the record key and draft synchronously so the modal can establish the new baseline. The headless editor retains control over direct visibility updates and closing after a successful save.
 
+Use `initialPage` to restore a list. The pager corrects out-of-range pages once the server returns the total. To batch filter changes, call `setQuery(filters, false)` or `resetQuery(false)`, then `reload()` when ready. Changing the query this way cancels the pending request, which resolves to `false`.
+
 For remote tables, `useTableQuery` owns cancellation, latest-request-wins behavior, pagination, and loading. Destructure its `bindings` and use `<C_Table v-bind="bindings" />`:
 
 ```ts
@@ -344,7 +346,7 @@ For dynamic reports, bind `<C_Table :columns="report.columns" :data="report.rows
 
 The table displays continuous row numbers and a pager with 10 rows per page by default. Use `:row-number="false"` for the automatic index and `:pagination="false"` to disable pagination. An explicit `{ type: 'index' }` keeps its configured position and title. Column headers and cells, including numbers, are centered by default and can be overridden with `titleAlign` and `align`.
 
-Use `:config="{ pagination: { variant: 'numbered' } }"` for a bounded set of page numbers. The total stays on the left in both styles. Clicking an ellipsis moves to the nearest hidden page. The page-size picker remains available on a single page, and the numbered pager disappears after an empty result is confirmed. Changing style keeps the current page and size. A separate `:pagination` object continues to configure Naive UI's native pager.
+Use `:config="{ pagination: { variant: 'numbered' } }"` for a bounded set of page numbers. The total stays on the left in both styles. Click an ellipsis to jump a group of pages in either direction. The page-size picker remains available on a single page, and the numbered pager disappears after an empty result is confirmed. Changing style keeps the current page and size. Use a separate `:pagination` object for direct control over the pager.
 
 Both pagination styles preserve the current page and size when toggled.
 
@@ -412,7 +414,7 @@ const config = defineTableConfig({
 
 Use `config.size: 'small'` for page toolbars with `24px` buttons, `12px` text, and an `8px` compact group gap. Explicit `config.gap` and per-button `themeOverrides` take precedence.
 
-For fixed-height tables, use `flex-height` with `wrapper-class`. The root wrapper allocates height between toolbars, the table and pagination. Give the wrapper or its parent a definite height; the component does not guess the page height. `wrapper-class` accepts Vue string, array and object class bindings, so scoped consumer styles can target the root directly. Existing `class`, `style` and native table attributes continue to reach the internal `NDataTable`.
+For fixed-height tables, use `flex-height` with `wrapper-class`. The root wrapper allocates height between toolbars, the table and pagination. Give the wrapper or its parent a definite height; the component does not guess the page height. `wrapper-class` accepts Vue string, array and object class bindings, so scoped consumer styles can target the root directly. Existing `class`, `style` and native table attributes reach the internal table surface.
 
 ```vue
 <template>
@@ -488,13 +490,15 @@ Read `TimeExpose.startTime/endTime/singleTime` directly as numbers or null, and 
 
 Form submission, table save, and action callbacks accept business return values such as `Promise<Row>` or `Promise<boolean>` directly. For example, use `onClick: form.submit` or `onSave: saveRow`. The component waits for asynchronous completion and retains its loading, concurrency, and error handling; callback results are ignored. Boolean guards keep their separate result contract.
 
-Use `config.pagination` for new pages. For remote tables, bind the `useTableQuery().bindings` shown above so pagination, totals, loading, and requests have one owner. The compatibility `:pagination="..."` prop delegates pagination to Naive UI. Explicitly passing that prop, including `false`, takes precedence over `config.pagination`; the component does not render a second pager. With native remote pagination, also pass `remote` and manage requests and native update events yourself.
+Use `config.pagination` for new pages. For remote tables, bind the `useTableQuery().bindings` shown above so pagination, totals, loading, and requests have one owner. The compatibility `:pagination="..."` prop accepts page settings and update callbacks for the Element Plus pager. Explicitly passing that prop, including `false`, takes precedence over `config.pagination`; the component does not render a second pager. With native remote pagination, also pass `remote` and manage requests and native update events yourself.
 
 Local data is filtered and sorted before pagination. Remote mode displays the server's page without slicing it again. `crossPageSelection: true` retains selected row objects from visited remote pages; `selectAll()` only adds the currently loaded page and cannot represent unseen server records. Use `getSelectedRows()` or the row objects from `@selection-change` for batch work. Server-wide operations need an explicit query or a server-side task supplied by the application.
 
-`selection.maxSelection` applies to both regular and cross-page selection. If `crossPageSelection.maxSelection` is also set, cross-page selection uses the lower limit. Choosing a new row in a single-selection column replaces the previous row across pages.
+Use `crossPageSelection: true` to enable cross-page selection, or `crossPageSelection: { enabled: true, maxSelection: 5 }` to enable it with a limit. Supplying only a limit preserves single-page selection. `selection.maxSelection` applies to both modes. When both limits are set, the lower one applies. Choosing a new row in a single-selection column replaces the previous row across pages.
 
 Use `config.export.scope: 'page'` for a fixed current-page export. Set `config.export.scopes` to let users choose from `page`, `selected`, and `matching`. `selected` requires enabled selection and loaded records. In remote mode, `matching` requires `requestData` for rows or `onExportMatching` for a file or background job. An explicit `page` or `selected` command uses local records. A parameterless `exportData()` retains its existing `requestData` and `scope` precedence.
+
+Set `allowExport: false` on a column or group to exclude it from CSV, XLSX, and the column list passed to `onExportMatching`. `columnKeys` can select hidden fields while respecting export exclusions and table order. Use strings for numeric keys, for example `columnKeys: ['0']`.
 
 ```ts
 const config = defineTableConfig({
@@ -748,7 +752,7 @@ Parent buttons open a themed directory panel with page counts and current-page f
 
 ## Configuration and behavior contracts (0.21)
 
-Use `@robot-admin/element-plus-components/config` to import shared injection keys, protocol types, palettes and the theme factory. This entry shares injection identities with the root entry without registering components or importing the router or message/dialog feedback adapter. The theme factory uses Naive UI's public theme API; native CJS imports load Naive UI. Provide a reactive configuration or locale getter for language changes. Built-in `zh-CN`/`en-US` text covers Tree, Transfer, SplitPane, Chat, NotificationCenter, Theme, Language, Skeleton, Timeline, Upload, AvatarGroup, City, GlobalSearch, Guide and Login alongside Form/Table/Search/Breadcrumb. DataPicker's local locale also reaches its category tree. Explicit labels, file names and server error messages remain application-owned.
+Use `@robot-admin/element-plus-components/config` to import shared injection keys, protocol types, palettes and the theme factory. This entry shares injection identities with the root entry without registering components or importing the router or message/dialog feedback adapter. The theme factory provides Element Plus theme variables. Provide a reactive configuration or locale getter for language changes. Built-in `zh-CN`/`en-US` text covers Tree, Transfer, SplitPane, Chat, NotificationCenter, Theme, Language, Skeleton, Timeline, Upload, AvatarGroup, City, GlobalSearch, Guide and Login alongside Form/Table/Search/Breadcrumb. DataPicker's local locale also reaches its category tree. Explicit labels, file names and server error messages remain application-owned.
 
 Form action slots receive the current model, including a normal business field named `value`. Collapsed search fields remain mounted and validated; errors expand the form. `show: false` excludes a field. Table expansion discards stale completions after dataset changes, and nested selection honors eligibility, parent limits and consistent events. Native Menu options preserve string/number keys; route-mode callbacks remain string paths. Chat drafts belong to the contact and retain at most 50 nonempty inactive drafts. ER and Workflow emit user-completed canvas edits without echoing parent updates. Human verification gates password login; SMS uses its own validation.
 

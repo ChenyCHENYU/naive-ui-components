@@ -125,7 +125,13 @@ describe('explicit table export scopes', () => {
     )
     const pending = api.exportData('matching')
     await api.exportData('matching')
-    await wrapper.setProps({ columns: [{ key: 'group', title: 'New Group' }] })
+    await wrapper.setProps({
+      columns: [
+        { key: 'group', title: 'New Group' },
+        { key: 'name', title: 'Internal', allowExport: false },
+        { key: 0, title: 'Metric' },
+      ],
+    })
     expect(host).toHaveBeenCalledExactlyOnceWith({
       columns: [
         { key: 'name', title: 'Name' },
@@ -142,6 +148,7 @@ describe('explicit table export scopes', () => {
     await api.exportData('matching')
     expect(host.mock.lastCall?.[0].columns).toEqual([
       { key: 'group', title: 'New Group' },
+      { key: '0', title: 'Metric' },
     ])
   })
 })

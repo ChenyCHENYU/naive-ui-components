@@ -155,7 +155,8 @@ export function collectTreeBranchKeys<T extends object>(
 /** 组列没有业务值；所有状态和数据操作复用同一叶列遍历。 */
 export function flattenTableColumns<C extends object>(
   columns: readonly C[],
-  visibleOnly = false
+  visibleOnly = false,
+  include?: (column: C) => boolean
 ): C[] {
   const result: C[] = []
   const visited = new WeakSet<object>()
@@ -164,7 +165,11 @@ export function flattenTableColumns<C extends object>(
       if (visited.has(column)) continue
       visited.add(column)
       const record = column as Record<string, unknown>
-      if (visibleOnly && record.visible === false) continue
+      if (
+        (visibleOnly && record.visible === false) ||
+        (include && !include(column))
+      )
+        continue
       if (Array.isArray(record.children)) visit(record.children as C[])
       else result.push(column)
     }

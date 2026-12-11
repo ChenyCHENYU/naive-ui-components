@@ -11,6 +11,38 @@ const declarationTarget = (filename, specifier) => {
   return `${target}.d.ts`
 }
 
+/** File presence alone cannot distinguish a public entry from a similarly named private chunk. */
+export function assertPublicDeclarationExports(distDir, entries) {
+  const files = Object.entries(entries).flatMap(([name, expected]) =>
+    ['d.ts', 'd.cts'].map(extension => ({
+      filename: path.join(distDir, `${name}.${extension}`),
+      expected,
+    }))
+  )
+  const program = ts.createProgram(
+    files.map(file => file.filename),
+    {
+      module: ts.ModuleKind.NodeNext,
+      noLib: true,
+      types: [],
+      skipLibCheck: true,
+    }
+  )
+  const checker = program.getTypeChecker()
+  for (const { filename, expected } of files) {
+    const source = program.getSourceFile(filename)
+    const symbol = source && checker.getSymbolAtLocation(source)
+    const names = new Set(
+      symbol && checker.getExportsOfModule(symbol).map(item => item.name)
+    )
+    const missing = expected.filter(name => !names.has(name))
+    if (missing.length)
+      throw new Error(
+        `${path.basename(filename)} missing public exports: ${missing.join(', ')}`
+      )
+  }
+}
+
 /** Follow both declaration formats; public barrels may forward to shared chunks. */
 export function assertDeclarationBoundary(distDir, entryNames) {
   const visited = new Set()

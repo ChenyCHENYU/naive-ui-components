@@ -30,6 +30,7 @@
     C_Table,
     defineTableColumns,
     defineTableConfig,
+    useTableQuery,
     type TableProps,
     type TableInstance,
   } from '@robot-admin/element-plus-components/C_Table'
@@ -44,6 +45,25 @@
     title: string
   }
   const employees: Employee[] = [{ id: 1, name: 'Chen', age: 20 }]
+  const remote = useTableQuery({
+    initialQuery: { keyword: '' },
+    request: async ({ query }) => ({
+      data: employees.filter(row => row.name.includes(query.keyword)),
+      total: employees.length,
+    }),
+  })
+  const remoteProps: TableProps<Employee> = remote.tableProps.value
+  const remoteRow: Employee = remote.bindings.value.data[0]
+  const remotePage: {
+    enabled: true
+    remote: true
+    page: number
+    pageSize: number
+    total: number
+  } = remote.bindings.value.config.pagination
+  const changeRemotePage: (page: number, pageSize: number) => Promise<boolean> =
+    remote.bindings.value.onPaginationChange
+  void [remoteProps, remoteRow, remotePage, changeRemotePage]
   const columns = defineTableColumns<Employee>([
     { key: 'name', title: 'Name', render: row => row.name.toUpperCase() },
   ])

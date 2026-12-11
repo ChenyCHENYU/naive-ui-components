@@ -1,5 +1,14 @@
 # @robot-admin/element-plus-components
 
+## 0.43.9
+
+### Patch Changes
+
+- `C_Table` 在远程总数尚未返回时保留请求页码，取消查询会及时结束等待。跨页勾选和展开明细跟随主记录更新。
+- CSV、XLSX 及服务端导出列清单遵守列和分组的 `allowExport: false`，并支持数字字段键。
+- 修复公共 `/data` 类型声明与内部分包重名的问题，校验 ESM 和 CommonJS 入口的实际导出。
+- 表格按可见区域渲染定宽表体。百分比列和合并表头拖宽保留浏览器实际列宽，切换虚拟滚动时保留当前位置。
+
 ## 0.43.8 · Element Plus 首发
 
 - 提供 78 个 Vue 3 业务组件，支持根入口、独立组件子路径、ESM、CommonJS 和按需样式。

@@ -7,6 +7,7 @@ import { useCalendarEvents } from '../../src/components/C_FullCalendar/composabl
 import { useFilePreview } from '../../src/components/C_FilePreview/composables/useFilePreview'
 import type { CalendarEvent } from '../../src/components/C_FullCalendar/types'
 import type { EventApi } from '@fullcalendar/core'
+import './filePreviewIcons'
 
 const parsing = vi.hoisted(() => ({ word: vi.fn(), pdf: vi.fn() }))
 vi.mock('../../src/components/C_FilePreview/data', async original => ({
@@ -172,6 +173,9 @@ test('controlled preview follows a row action and stops loading when the host cl
   await flushPromises()
   expect(parsing.word).toHaveBeenCalledTimes(1)
   const close = wrapper.get('button[aria-label="关闭预览"]')
+  expect(
+    close.get('[aria-label="ic:outline-close"]').attributes('aria-busy')
+  ).toBeUndefined()
   await close.trigger('click')
   expect(wrapper.emitted('update:show')).toEqual([[false]])
   expect(close.isVisible()).toBe(true)

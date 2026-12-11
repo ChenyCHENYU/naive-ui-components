@@ -5,7 +5,7 @@
 ```vue
 <script setup lang="ts">
   import { ref } from 'vue'
-  import type { ComponentDensity } from '@robot-admin/naive-ui-components/C_Table'
+  import type { ComponentDensity } from '@robot-admin/element-plus-components/C_Table'
   const density = ref<ComponentDensity>('compact')
 </script>
 
@@ -33,7 +33,7 @@
 `display.size`、`pagination.size`、`toolbar.actionBar`、列 `editProps.size` 仍可分别覆盖；原生表格 attrs 保持既有覆盖顺序。
 不传 `density` 保留旧表格尺寸和紧凑工具按钮。密度仅影响当前实例，不修改全局主题和相邻表格。
 
-显式 `compact` 且表格最终尺寸为 `small` 时，普通单元格内距为 `2px 8px`、表头内距为 `4px 8px`，通过 Naive 公开 `themeOverrides` 的 `tdPaddingSmall / thPaddingSmall` 设置。密度几何优先于父 Provider 的这两项内距；表格局部 `theme-overrides` 显式值最后合并，仍可覆盖密度。Provider 的颜色等其他主题项继续继承，嵌套表格和相邻原生表格互不改写。显式 `display.size: 'large'` 或原生 `size="large"` 不应用 compact 内距。操作列复用当前密度的单元格内距，未声明密度时保留 `8px 12px`。
+显式 `compact` 且表格最终尺寸为 `small` 时，普通单元格内距为 `2px 8px`、表头内距为 `4px 8px`，可通过表格的 `theme-overrides.tdPaddingSmall` 和 `theme-overrides.thPaddingSmall` 分别覆盖单元格与表头内距。显式 `display.size: 'large'` 或原生 `size="large"` 不应用 compact 内距。操作列复用当前密度的单元格内距，未声明密度时保留 `8px 12px`。
 
 已勾选的行默认在首个单元格内显示 `2px` 主色标识，不增加列宽或行高。选择列的 Checkbox 与单选 Radio 均适用；展开子表的勾选不会误标父行。可在表格 `style` 中设置 `--c-table-selected-marker-width: 0px` 关闭，或调整为其他宽度。此标识只反映已有勾选状态，不创建当前行、不把业务 `aria-selected` 转换为多选；业务当前项仍由页面自己的行属性控制。样式使用项目既有现代浏览器支持的 `:has()`。
 
@@ -84,11 +84,11 @@ const config = {
 />
 ```
 
-不传 `variant` 默认使用 `classic`，左侧显示总条数，右侧保留页码、分页操作与当前记录范围。选择 `numbered` 时，右侧显示首尾页码与当前页附近的页码。点击省略号前往相邻的隐藏页，只有一页时仍可选择每页条数，确认结果为空后隐藏分页条。仍可用 `showSizePicker` 和 `showQuickJumper` 关闭对应控件。
+不传 `variant` 默认使用 `classic`，左侧显示总条数，右侧保留页码、分页操作与当前记录范围。选择 `numbered` 时，右侧显示首尾页码与当前页附近的页码。点击省略号可向前或向后跳过一组页码，只有一页时仍可选择每页条数，确认结果为空后隐藏分页条。仍可用 `showSizePicker` 和 `showQuickJumper` 关闭对应控件。
 
-两种样式共用分页状态，切换样式保留页码与每页条数；从分页条更改每页条数时回到第一页。远程分页继续使用 `remote`、`total` 和 `@pagination-change`。传入独立的 `:pagination` 对象时，使用 Naive UI 原生分页配置。
+两种样式共用分页状态，切换样式保留页码与每页条数；从分页条更改每页条数时回到第一页。远程分页继续使用 `remote`、`total` 和 `@pagination-change`。传入独立的 `:pagination` 对象时，可通过 `page`、`pageSize` 和更新事件自行管理分页。
 
-数字分页已在 Naive UI 2.45.3 验证；缺少 `showQuickJumpDropdown` 的旧版（如 2.35.0）会使用经典分页。
+分页按钮由 Element Plus 的 `ElPagination` 渲染。要恢复经典样式，设置 `variant: 'classic'`。
 
 ## 展开、序号和自动业务列
 
@@ -106,9 +106,13 @@ const columns: TableColumn<Order>[] = [
 
 不需要给每张表写辅助列 CSS。显式列 `width / minWidth / maxWidth / fixed / className / cellProps` 保持生效；`config.display.columnWidth`（包括全局配置中的显式 `180`）仍表示统一列宽，完整表头下限始终优先。显式宽度、已保存的手动宽度及 `autoWidth: false` 列不参与余量分配，固定业务列仍可参与自动测宽。
 
-所有业务列都显式定宽时，保留这些宽度，不挑选某一列吸收余量。数值列宽决定业务列及横向滚动范围；有固定右区时，画布同时覆盖可用视口。需要 Naive UI 原生布局及 `scrollX` 最小宽度语义时，显式传 `table-layout="fixed"` / `table-layout="auto"`；可见的百分比等非数值宽度同样沿用原生布局。横向虚拟化默认使用包内计算出的数值列宽。
+所有业务列都显式定宽时，保留这些宽度，不挑选某一列吸收余量。数值列宽决定业务列及横向滚动范围；有固定右区时，画布同时覆盖可用视口。需要指定 HTML 表格的布局算法时，显式传 `table-layout="fixed"` / `table-layout="auto"`；可见的百分比等非数值宽度同样沿用原生布局。横向虚拟化默认使用包内计算出的数值列宽。
 
 独立的列 `renderExpand` 直接转交原生表格；配置 `config.expand.onLoadData / renderContent` 后由组件的加载、失败重试和内容渲染器接管展开区。不要同时配置两套展开内容并依赖原生渲染器优先。自动横向滚动宽度按最终可见列计算，包含辅助列、动态选择列和操作列，不再额外追加固定留白。
+
+`titleColSpan: 2` 会合并当前表头和右侧的一个同组叶列表头。表体继续显示两列数据；要同时合并表体，使用列的 `colSpan`。表头跨度以组内连续叶列为界。
+
+启用 `virtualScrollX` 后，固定布局且列宽已确定的宽表只挂载可见范围、缓冲区和固定列的正文单元格。表头保留完整列轨道。正文使用 `rowSpan`、`colSpan` 或宽度由浏览器决定时，组件保留完整的正文列结构，以维持合并和对齐。
 
 ## 行拖拽的组合范围
 
@@ -145,7 +149,7 @@ const columns = [
 ]
 ```
 
-状态列复用 Naive UI 标签和主题。支持 `success/warning/danger/info/neutral`，也支持 Naive 的 `error/default/primary` 和 CSS 颜色。未知代码保持中性；`0/false` 是有效值，空值保留空态。显式 render 优先；formatter/字典文字会用于默认颜色判断和测宽。状态配置只改变展示，不会改写数据、排序、筛选或导出。
+状态列使用 Element Plus 标签。支持 `success/warning/danger/info/neutral`，也接受兼容值 `error/default/primary` 和 CSS 颜色。未知代码保持中性；`0/false` 是有效值，空值保留空态。显式 render 优先；formatter/字典文字会用于默认颜色判断和测宽。状态配置只改变展示，不会改写数据、排序、筛选或导出。
 
 文字转换适合用 `formatter`，渲染和测宽共用一个标签。可编辑列的测宽计入编辑图标所占空间。测宽不额外挂载或执行 `render`，图标、进度条和复杂自定义内容可显式指定 `width`。视口变化复用已有基准分配空间，数据和列配置变化时重新进行有界测量。拖动只改变目标列，150ms 偏好提交后仍保留其他列的实际宽度。容器宽度变化或重置列设置后，自动列重新参与分配。操作列默认固定在右侧，缩列余量由内部画布承接。自动列保存宽度后仍提供省略提示，主动多行可设置 `ellipsis: false`。
 
@@ -162,7 +166,7 @@ const config = { persistKey: 'shipping', density: 'compact' } as const
 应用启动时提供 `persistPrefix` getter。范围来自应用已有的响应式状态，可包含租户、公司和用户标识。此例中的 `session` 是应用持有的身份状态，未就绪时返回 `undefined`。
 
 ```ts
-import { TABLE_GLOBAL_CONFIG_KEY } from '@robot-admin/naive-ui-components/config'
+import { TABLE_GLOBAL_CONFIG_KEY } from '@robot-admin/element-plus-components/config'
 
 app.provide(TABLE_GLOBAL_CONFIG_KEY, {
   defaults: { density: 'compact' },
@@ -184,6 +188,8 @@ app.provide(TABLE_GLOBAL_CONFIG_KEY, {
 
 ## 异步导出的快照与卸载
 
+将列或分组设置为 `allowExport: false`，即可从 CSV、XLSX 和 `onExportMatching` 的列清单中排除该字段或整组字段。`columnKeys` 可以点选隐藏列，仍遵循导出限制和表格列顺序。数字字段键按字符串填写，例如 `columnKeys: ['0']`。
+
 `config.export.scopes` 按声明顺序启用导出范围菜单。
 
 | 范围       | 数据来源                                                                                  |
@@ -193,7 +199,7 @@ app.provide(TABLE_GLOBAL_CONFIG_KEY, {
 | `matching` | 本地表格中全部匹配的行。远程表格通过 `requestData` 或 `onExportMatching` 提供全部匹配结果 |
 
 ```ts
-import { defineTableConfig } from '@robot-admin/naive-ui-components/C_Table'
+import { defineTableConfig } from '@robot-admin/element-plus-components/C_Table'
 
 const tableConfig = defineTableConfig({
   selection: true,

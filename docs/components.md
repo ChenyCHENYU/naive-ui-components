@@ -2,7 +2,7 @@
 
 # 组件目录
 
-78 个公开组件均提供 `@robot-admin/naive-ui-components/C_组件名` 子路径和对应的 `/style.css`。优先按场景选组件，运行依赖和可选 peer 见[文末](#依赖与样式)。
+78 个公开组件均提供 `@robot-admin/element-plus-components/C_组件名` 子路径和对应的 `/style.css`。优先按场景选组件，运行依赖和可选 peer 见[文末](#依赖与样式)。
 
 ## 按场景接入
 
@@ -125,5 +125,5 @@
 
 ## 依赖与样式
 
-- `vue` 和 `naive-ui` 是必需的 peer。`vue-router` 用于 `C_Breadcrumb`、`C_TagsView` 和全量插件入口。启用 `C_Table` 行列拖拽时安装 `sortablejs`。
+- `vue` 和 `element-plus` 是必需的 peer。`vue-router` 用于 `C_Breadcrumb`、`C_TagsView` 和全量插件入口。启用 `C_Table` 行列拖拽时安装 `sortablejs`。
 - 组件运行依赖随包解析。用于 Excel 预览和导出的 SheetJS 随发布产物分发，Word 文档解析按需加载 `mammoth`。表单与表格基础样式分别由 `/C_Form/base.css` 和 `/C_Table/base.css` 提供。完整的样式选择见[导入方式](./guides/usage.md#导入方式)。

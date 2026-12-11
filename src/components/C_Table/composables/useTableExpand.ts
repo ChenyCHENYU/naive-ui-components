@@ -47,9 +47,7 @@ const useExpandState = <T extends object, C>(
     ? ref<DataTableRowKey[]>([...(options.defaultCheckedKeys || [])])
     : ref<DataTableRowKey[]>([])
 
-  const childSelections = options.enableChildSelection
-    ? ref(new Map<DataTableRowKey, DataTableRowKey[]>())
-    : ref(new Map<DataTableRowKey, DataTableRowKey[]>())
+  const childSelections = ref(new Map<DataTableRowKey, DataTableRowKey[]>())
 
   return {
     expandedKeys,
@@ -93,6 +91,7 @@ const useDataUtils = <T extends object, C>(
 
   return {
     data,
+    rowIndex,
     getRowKey,
     getChildRowKey,
     findRow,
@@ -139,6 +138,8 @@ const useExpandLogic = <T extends object, C>(
   const loadData = async (row: T): Promise<C[]> => {
     if (!options.onLoadData || disposed) return []
     const key = utils.getRowKey(row)
+    if (loadedSources.has(key) && loadedSources.get(key) !== row)
+      invalidateExpand(key)
     if (state.expandDataMap.value.has(key))
       return state.expandDataMap.value.get(key)!
     if (state.errorMap.value.has(key)) return []
@@ -189,21 +190,13 @@ const useExpandLogic = <T extends object, C>(
     await loadData(row)
   }
 
-  watch(utils.data, nextRows => {
-    // 数据源更新使等待中的展开事务失效，包括未启用远程加载的模式。
+  const reconcileRows = (current: Map<DataTableRowKey, T>) => {
     transitionVersion += 1
-    if (
-      loadedSources.size === 0 &&
-      state.expandedKeys.value.length === 0 &&
-      desiredExpandedKeys.size === 0
-    )
-      return
-    const current = new Map(nextRows.map(row => [utils.getRowKey(row), row]))
     for (const [key, source] of loadedSources) {
       const next = current.get(key)
       if (next === source) continue
       invalidateExpand(key)
-      if (next && state.expandedKeys.value.includes(key)) void loadData(next)
+      if (next && desiredExpandedKeys.has(key)) void loadData(next)
       if (!next) desiredExpandedKeys.delete(key)
     }
     desiredExpandedKeys = new Set(
@@ -212,7 +205,16 @@ const useExpandLogic = <T extends object, C>(
     state.expandedKeys.value = state.expandedKeys.value.filter(key =>
       current.has(key)
     )
-  })
+  }
+  // 只在存在展开或缓存明细时订阅主表索引，原地换行与整表替换使用相同的行身份。
+  watch(
+    () =>
+      Boolean(state.expandedKeys.value.length || state.loadingMap.value.size),
+    (active, _previous, onCleanup) => {
+      if (active) onCleanup(watch(utils.rowIndex, reconcileRows))
+    },
+    { immediate: true, flush: 'sync' }
+  )
   if (getCurrentScope())
     onScopeDispose(() => {
       disposed = true

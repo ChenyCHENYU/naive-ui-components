@@ -4,7 +4,7 @@
  */
 
 import { flattenTableColumns } from '../helpers'
-import type { DataRecord, TableColumn, ColumnWithKey } from '../types'
+import type { DataRecord, NormalTableColumn, TableColumn } from '../types'
 import type {
   TableExportScope,
   TableMatchingExportContext,
@@ -46,24 +46,27 @@ export interface ExportConfig {
 export function getExportColumns(
   columns: TableColumn[],
   columnKeys?: string[]
-): ColumnWithKey[] {
-  return (
-    flattenTableColumns(columns, !columnKeys?.length) as ColumnWithKey[]
-  ).filter(col => {
-    if (typeof col.key !== 'string' || col.key.startsWith('_')) return false
-    if (col.type === 'selection' || col.type === 'expand') return false
-    if (columnKeys?.length) return columnKeys.includes(col.key as string)
-    return col.visible !== false
+): NormalTableColumn[] {
+  const selected = columnKeys?.length ? new Set(columnKeys) : undefined
+  const leaves = flattenTableColumns(
+    columns,
+    !selected,
+    col => col.allowExport !== false
+  )
+  return leaves.filter((col): col is NormalTableColumn => {
+    if (col.type || col.key == null) return false
+    const key = String(col.key)
+    return !key.startsWith('_') && (!selected || selected.has(key))
   })
 }
 
 /** 获取单元格导出值 */
 function getCellValue(
   row: DataRecord,
-  col: ColumnWithKey,
+  col: NormalTableColumn,
   formatterConfig?: FormatterConfig
 ): string {
-  const raw = row[col.key as string]
+  const raw = row[col.key]
 
   // 优先用 formatter
   if (col.formatter) {

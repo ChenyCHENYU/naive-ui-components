@@ -4,7 +4,7 @@
  * Copyright (c) 2025 by CHENY, All Rights Reserved.
  */
 
-import { computed, ref, unref, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, ref, toValue, watch, type ComputedRef, type Ref } from 'vue'
 import type { PaginationProps } from '../tableSurfaceTypes'
 import type { DataRecord, PaginationConfig } from '../types'
 
@@ -34,15 +34,8 @@ export interface UsePaginationReturn<T extends object = DataRecord> {
   getTotalPages: () => number
 }
 
-const DEFAULT_PAGINATION_CONFIG = {
-  page: 1,
-  pageSize: 10,
-  showSizePicker: true,
-  showQuickJumper: true,
-  pageSizes: [10, 20, 50, 100],
-  simple: false,
-  size: 'medium' as const,
-}
+const DEFAULT_PAGE_SIZE = 10
+const DEFAULT_PAGE_SIZES = [10, 20, 50, 100]
 
 function normalizePositiveInteger(value: number | undefined, fallback: number) {
   if (!Number.isFinite(value) || (value ?? 0) <= 0) return fallback
@@ -61,17 +54,14 @@ function getPagerPresentation(
   hasMultiplePages: boolean
 ) {
   const appearance = {
-    showSizePicker:
-      pagination.showSizePicker ?? DEFAULT_PAGINATION_CONFIG.showSizePicker,
-    showQuickJumper:
-      pagination.showQuickJumper ?? DEFAULT_PAGINATION_CONFIG.showQuickJumper,
-    pageSizes: pagination.pageSizes ?? DEFAULT_PAGINATION_CONFIG.pageSizes,
-    simple: pagination.simple ?? DEFAULT_PAGINATION_CONFIG.simple,
-    size: pagination.size ?? DEFAULT_PAGINATION_CONFIG.size,
+    showSizePicker: pagination.showSizePicker ?? true,
+    showQuickJumper: pagination.showQuickJumper ?? true,
+    pageSizes: pagination.pageSizes ?? DEFAULT_PAGE_SIZES,
+    simple: pagination.simple ?? false,
+    size: pagination.size ?? ('medium' as const),
     suffix: renderPageRange,
   }
   if (!numbered) return appearance
-
   return {
     ...appearance,
     showQuickJumper: appearance.showQuickJumper && hasMultiplePages,
@@ -87,11 +77,11 @@ export function usePagination<T extends object = DataRecord>(
   options: UsePaginationOptions<T>
 ): UsePaginationReturn<T> {
   const { data, config, emit } = options
-  const currentPage = ref(DEFAULT_PAGINATION_CONFIG.page)
-  const currentPageSize = ref(DEFAULT_PAGINATION_CONFIG.pageSize)
+  const currentPage = ref(1)
+  const currentPageSize = ref(DEFAULT_PAGE_SIZE)
 
   const dataSource = computed(() => {
-    const source = typeof data === 'function' ? data() : unref(data)
+    const source = toValue(data)
     return Array.isArray(source) ? source : []
   })
 
@@ -111,32 +101,25 @@ export function usePagination<T extends object = DataRecord>(
     return Math.max(1, Math.ceil(itemCount.value / currentPageSize.value))
   }
 
-  const setPage = (page: number, notify: boolean) => {
+  const handlePageChange = (page: number) => {
     const nextPage = Math.min(
       normalizePositiveInteger(page, 1),
       getTotalPages()
     )
     if (currentPage.value === nextPage) return
     currentPage.value = nextPage
-    if (notify) {
-      emit?.('pagination-change', nextPage, currentPageSize.value)
-    }
+    emit?.('pagination-change', nextPage, currentPageSize.value)
   }
 
-  const handlePageChange = (page: number) => setPage(page, true)
-
   const handlePageSizeChange = (pageSize: number) => {
-    const nextPageSize = normalizePositiveInteger(
-      pageSize,
-      DEFAULT_PAGINATION_CONFIG.pageSize
-    )
+    const nextPageSize = normalizePositiveInteger(pageSize, DEFAULT_PAGE_SIZE)
     if (currentPageSize.value === nextPageSize) return
     currentPageSize.value = nextPageSize
     currentPage.value = 1
     emit?.('pagination-change', 1, nextPageSize)
   }
 
-  const resetToFirstPage = () => setPage(1, true)
+  const resetToFirstPage = () => handlePageChange(1)
 
   const paginatedData = computed(() => {
     const pagination = config.value
@@ -159,7 +142,8 @@ export function usePagination<T extends object = DataRecord>(
       return null
 
     return {
-      page: currentPage.value,
+      // 远程页可以先于总数恢复，分页条只展示当前总数能够表示的范围。
+      page: Math.min(currentPage.value, getTotalPages()),
       pageSize: currentPageSize.value,
       itemCount: total,
       ...getPagerPresentation(
@@ -178,23 +162,36 @@ export function usePagination<T extends object = DataRecord>(
     ([page, pageSize]) => {
       currentPageSize.value = normalizePositiveInteger(
         pageSize,
-        DEFAULT_PAGINATION_CONFIG.pageSize
+        DEFAULT_PAGE_SIZE
       )
-      currentPage.value = Math.min(
-        normalizePositiveInteger(page, DEFAULT_PAGINATION_CONFIG.page),
-        getTotalPages()
-      )
+      const requested = normalizePositiveInteger(page, 1)
+      const pagination = config.value
+      // 恢复远程页时，总数可能还没返回。当前页的数据条数不能用来推断总页数。
+      currentPage.value =
+        pagination?.enabled &&
+        pagination.remote &&
+        (pagination.total == null || itemCount.value === 0)
+          ? requested
+          : Math.min(requested, getTotalPages())
     },
     { immediate: true }
   )
 
-  watch([itemCount, currentPageSize], () => {
-    const clampedPage = Math.min(currentPage.value, getTotalPages())
-    if (clampedPage !== currentPage.value) {
-      currentPage.value = clampedPage
-      emit?.('pagination-change', clampedPage, currentPageSize.value)
+  watch(
+    [
+      () => (config.value?.remote ? config.value.total : itemCount.value),
+      currentPageSize,
+    ],
+    ([count], [previousCount]) => {
+      // 仅在收到总数后纠正页码。已知总数缩减至零时仍回到第一页。
+      if (
+        config.value?.remote &&
+        (count == null || (count === 0 && previousCount === 0))
+      )
+        return
+      handlePageChange(currentPage.value)
     }
-  })
+  )
 
   return {
     currentPage,

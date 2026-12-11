@@ -2,7 +2,7 @@
 
 # Component catalog
 
-All 78 public components have a package subpath, such as `@robot-admin/naive-ui-components/C_Table`, and a matching `/style.css` entry. Some focused guides are in Chinese. See [dependencies and styles](#dependencies-and-styles) for installation details.
+All 78 public components have a package subpath, such as `@robot-admin/element-plus-components/C_Table`, and a matching `/style.css` entry. Some focused guides are in Chinese. See [dependencies and styles](#dependencies-and-styles) for installation details.
 
 ## Choose by task
 
@@ -125,5 +125,5 @@ All 78 public components have a package subpath, such as `@robot-admin/naive-ui-
 
 ## Dependencies and styles
 
-- `vue` and `naive-ui` are required peers. `C_Breadcrumb`, `C_TagsView`, and the full plugin entry use `vue-router`. Install `sortablejs` to enable row or column dragging in `C_Table`.
+- `vue` and `element-plus` are required peers. `C_Breadcrumb`, `C_TagsView`, and the full plugin entry use `vue-router`. Install `sortablejs` to enable row or column dragging in `C_Table`.
 - Runtime dependencies are resolved with the package. The published builds include SheetJS for Excel preview and export. Word preview loads `mammoth` on demand. Base styles are available at `/C_Form/base.css` and `/C_Table/base.css`. See [import strategies](./guides/usage.en.md#import-strategies) for style selection.

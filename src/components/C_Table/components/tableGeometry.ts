@@ -23,6 +23,25 @@ export function columnWidth(value: number | string | undefined) {
   return typeof value === 'number' ? `${value}px` : value
 }
 
+/** A heading may span adjacent leaves within its group; the body retains every leaf. */
+function addLeafHeading(
+  row: ColumnCell[],
+  cell: ColumnCell,
+  siblings: DataTableColumn[],
+  index: number
+) {
+  let next = index + 1
+  const span =
+    'titleColSpan' in cell.column ? cell.column.titleColSpan : undefined
+  if (span !== undefined && span > 1 && Number.isFinite(span)) {
+    const limit = Math.min(siblings.length, index + Math.trunc(span))
+    while (next < limit && !('children' in siblings[next]!)) next++
+  }
+  const end = cell.start + next - index
+  row.push(end === cell.end ? cell : { ...cell, end })
+  return next
+}
+
 /** Normalize grouped leaf positions and fixed-column offsets once per layout. */
 export function tableGeometry(
   columns: DataTableColumn[],
@@ -36,6 +55,7 @@ export function tableGeometry(
     fixed?: ColumnCell['fixed']
   ) {
     const row = headers[depth] ?? (headers[depth] = [])
+    let coveredUntil = 0
     group.forEach((column, index) => {
       const cell: ColumnCell = {
         column,
@@ -46,17 +66,22 @@ export function tableGeometry(
         width: numericWidth(column.width ?? column.minWidth),
       }
       if (resizing?.key === cell.key) cell.width = resizing.width
-      row.push(cell)
       if ('children' in column && column.children.length) {
+        row.push(cell)
         visit(column.children, depth + 1, cell.fixed)
         cell.end = leaves.length
-      } else leaves.push(cell)
+        return
+      }
+      leaves.push(cell)
+      if (index >= coveredUntil)
+        coveredUntil = addLeafHeading(row, cell, group, index)
     })
   }
   visit(columns, 0)
   for (const [index, row] of headers.entries()) {
     for (const cell of row) {
-      cell.rowSpan = leaves[cell.start] === cell ? headers.length - index : 1
+      cell.rowSpan =
+        leaves[cell.start]?.column === cell.column ? headers.length - index : 1
     }
   }
 

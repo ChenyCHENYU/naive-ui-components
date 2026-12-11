@@ -8,6 +8,7 @@ import {
   shallowRef,
   type HTMLAttributes,
   type PropType,
+  type VNode,
   type VNodeChild,
 } from 'vue'
 import {
@@ -35,6 +36,7 @@ import type {
 } from '../tableSurfaceTypes'
 import {
   columnWidth,
+  rowAtOffset,
   tableGeometry,
   type TableColumnCell,
 } from './tableGeometry'
@@ -66,6 +68,62 @@ function nextSortOrder(
 
 function tableEvent<Args extends unknown[]>(): (...args: Args) => true {
   return () => true
+}
+
+// WebKit does not expose a layout box for <col>. Measure a native track within
+// its own row group (isolated from body rowspans), only at merged-header drag start.
+function measureColumnTrack(table: HTMLTableElement, index: number) {
+  const group = table.ownerDocument.createElement('tbody')
+  const row = group.insertRow()
+  for (let left = index; left > 0; left -= 1000)
+    row.insertCell().colSpan = Math.min(1000, left)
+  const track = row.insertCell()
+  table.appendChild(group)
+  try {
+    return track.getBoundingClientRect().width
+  } finally {
+    group.remove()
+  }
+}
+
+function resizeStartWidth(event: PointerEvent, cell: TableColumnCell) {
+  const heading = (event.currentTarget as HTMLElement).parentElement
+  if (cell.end - cell.start === 1)
+    return heading?.getBoundingClientRect().width || cell.width
+  const table = heading?.closest('table')
+  if (!table) return cell.width
+  const track = table.querySelector('colgroup')?.children[cell.start]
+  return (
+    track?.getBoundingClientRect().width ||
+    measureColumnTrack(table, cell.start) ||
+    cell.width
+  )
+}
+
+function markOccupiedColumns(
+  until: Map<number, number>,
+  start: number,
+  end: number,
+  nextRow: number
+) {
+  for (let column = start; column < end; column++) until.set(column, nextRow)
+}
+
+function cellSpan(
+  column: DataTableColumn & Pick<DataTableBaseColumn, 'colSpan' | 'rowSpan'>,
+  span: 'rowSpan' | 'colSpan',
+  entry: RowEntry,
+  index: number
+) {
+  return column[span]?.(entry.row, index) ?? 1
+}
+
+function columnTitle<
+  C extends { title?: string | ((column: C) => VNodeChild) },
+>(column: C) {
+  return typeof column.title === 'function'
+    ? column.title(column)
+    : column.title
 }
 
 const labels = {
@@ -268,8 +326,9 @@ export default defineComponent({
 
     function onScroll(event: Event) {
       const el = event.currentTarget as HTMLElement
-      if (props.virtualScroll) setScrollTop(el.scrollTop)
-      if (props.virtualScrollX) scrollLeft.value = el.scrollLeft
+      // Disabled windows do not subscribe to the offsets; re-enabling uses the current position.
+      setScrollTop(el.scrollTop)
+      scrollLeft.value = el.scrollLeft
     }
 
     function updateOrder(value: SortState) {
@@ -342,6 +401,19 @@ export default defineComponent({
       callback?.(value)
       emit('update:page-size', value)
     }
+    function scrollTopForRow(el: HTMLElement, index: number) {
+      if (windowing.value) return offsetForRow(index)
+      const row = el.querySelector<HTMLElement>(
+        `tr[data-row-position="${index}"]`
+      )
+      if (!row) return offsetForRow(index)
+      return (
+        el.scrollTop +
+        row.getBoundingClientRect().top -
+        el.getBoundingClientRect().top -
+        (header.value?.offsetHeight ?? 0)
+      )
+    }
     function scrollTo(options: TableScrollOptions) {
       const el = body.value
       if (!el) return
@@ -350,18 +422,7 @@ export default defineComponent({
           ? options.index
           : entries.value.findIndex(row => row.key === options.key)
       let { top } = options
-      if (index !== undefined && index >= 0) {
-        const row = el.querySelector<HTMLElement>(
-          `tr[data-row-position="${index}"]`
-        )
-        const scrollGap =
-          (row?.getBoundingClientRect().top ?? 0) -
-          el.getBoundingClientRect().top
-        top =
-          row && !windowing.value
-            ? el.scrollTop + scrollGap - (header.value?.offsetHeight ?? 0)
-            : offsetForRow(index)
-      }
+      if (index !== undefined && index >= 0) top = scrollTopForRow(el, index)
       if (options.position)
         top = options.position === 'top' ? 0 : el.scrollHeight
       el.scrollTo({ top, left: options.left, behavior: options.behavior })
@@ -415,17 +476,13 @@ export default defineComponent({
       column: DataTableBaseColumn,
       cell: TableColumnCell
     ) {
-      if (event.button !== 0) return
+      if (event.button !== 0 || releaseResize) return
       event.preventDefault()
       event.stopPropagation()
-      releaseResize?.()
+      const { pointerId } = event
       const origin = event.clientX
-      const width =
-        (
-          event.currentTarget as HTMLElement
-        ).parentElement?.getBoundingClientRect().width ??
-        cell.width ??
-        0
+      const width = resizeStartWidth(event, cell) ?? 0
+      if (!width) return
       const min = Number.parseFloat(String(column.minWidth ?? 24))
       const max = Number.parseFloat(String(column.maxWidth ?? Infinity))
       function update(event: PointerEvent) {
@@ -434,25 +491,35 @@ export default defineComponent({
         resizing.value = { key: cell.key, width: limited }
         return { next, limited }
       }
+      function move(event: PointerEvent) {
+        if (event.pointerId === pointerId) update(event)
+      }
+      function cancel(event: PointerEvent) {
+        if (event.pointerId === pointerId) cleanup()
+      }
       function cleanup() {
-        window.removeEventListener('pointermove', update)
+        window.removeEventListener('pointermove', move)
         window.removeEventListener('pointerup', finish)
-        window.removeEventListener('pointercancel', cleanup)
+        window.removeEventListener('pointercancel', cancel)
         window.removeEventListener('blur', cleanup)
         resizing.value = undefined
         releaseResize = undefined
       }
       function finish(event: PointerEvent) {
+        if (event.pointerId !== pointerId) return
         const { next, limited } = update(event)
-        props.onUnstableColumnResize?.(next, limited, column, key =>
-          key === cell.key ? limited : geometry.value.widthByKey.get(key)
-        )
-        cleanup()
+        try {
+          props.onUnstableColumnResize?.(next, limited, column, key =>
+            key === cell.key ? limited : geometry.value.widthByKey.get(key)
+          )
+        } finally {
+          cleanup()
+        }
       }
       releaseResize = cleanup
-      window.addEventListener('pointermove', update)
+      window.addEventListener('pointermove', move)
       window.addEventListener('pointerup', finish)
-      window.addEventListener('pointercancel', cleanup)
+      window.addEventListener('pointercancel', cancel)
       window.addEventListener('blur', cleanup)
     }
 
@@ -569,54 +636,55 @@ export default defineComponent({
       )
     }
 
-    function renderHeader(cell: TableColumnCell) {
+    function selectAllCheckbox() {
+      const rows = selectableRows.value
+      const selectionCount = rows.reduce(
+        (count, row) => count + Number(checked.value.has(row.key)),
+        0
+      )
+      return h(ElCheckbox, {
+        modelValue: rows.length > 0 && selectionCount === rows.length,
+        indeterminate: selectionCount > 0 && selectionCount < rows.length,
+        disabled: rows.length === 0,
+        ariaLabel: labels.selectAll,
+        'onUpdate:modelValue': value => selectPage(Boolean(value)),
+      })
+    }
+
+    function sortButton(
+      column: DataTableBaseColumn,
+      title: VNodeChild,
+      state: SortOrder
+    ) {
+      return h(
+        'button',
+        {
+          type: 'button',
+          class: ['c-table-surface__sort', { 'is-active': state }],
+          onClick: () => sort(column.key, nextSortOrder(column, state)),
+        },
+        [
+          title,
+          column.renderSorter?.({ order: state }) ??
+            column.renderSorterIcon?.({ order: state }) ??
+            h(
+              'span',
+              { 'aria-hidden': true },
+              state === 'ascend' ? '↑' : state === 'descend' ? '↓' : '↕'
+            ),
+        ]
+      )
+    }
+
+    function renderHeader(cell: TableColumnCell, order: SortOrder | undefined) {
       const { column } = cell
-      if (column.type === 'selection') {
-        if (column.multiple === false) return ''
-        const rows = selectableRows.value
-        const selectionCount = rows.reduce(
-          (count, row) => count + Number(checked.value.has(row.key)),
-          0
-        )
-        return h(ElCheckbox, {
-          modelValue: rows.length > 0 && selectionCount === rows.length,
-          indeterminate: selectionCount > 0 && selectionCount < rows.length,
-          disabled: rows.length === 0,
-          ariaLabel: labels.selectAll,
-          'onUpdate:modelValue': value => selectPage(Boolean(value)),
-        })
-      }
-      const title =
-        typeof column.title === 'function'
-          ? 'children' in column
-            ? column.title(column)
-            : column.type === 'expand'
-              ? column.title(column)
-              : column.title(column)
-          : column.title
-      if (column.type || 'children' in column) return title
-      const state = currentOrder(column)
+      if (column.type === 'selection')
+        return column.multiple === false ? '' : selectAllCheckbox()
+      if (column.type === 'expand') return columnTitle(column)
+      if ('children' in column) return columnTitle(column)
+      const title = columnTitle(column)
       return [
-        column.sorter
-          ? h(
-              'button',
-              {
-                type: 'button',
-                class: ['c-table-surface__sort', { 'is-active': state }],
-                onClick: () => sort(column.key, nextSortOrder(column, state)),
-              },
-              [
-                title,
-                column.renderSorter?.({ order: state }) ??
-                  column.renderSorterIcon?.({ order: state }) ??
-                  h(
-                    'span',
-                    { 'aria-hidden': true },
-                    state === 'ascend' ? '↑' : state === 'descend' ? '↓' : '↕'
-                  ),
-              ]
-            )
-          : title,
+        order === undefined ? title : sortButton(column, title, order),
         column.filterOptions?.length || column.renderFilterMenu
           ? renderFilter(column)
           : null,
@@ -656,39 +724,41 @@ export default defineComponent({
       )
     }
 
-    function bodyCell(cell: TableColumnCell, entry: RowEntry, index: number) {
-      const { column } = cell
-      if (column.type === 'selection') {
-        const current = checked.value.has(entry.key)
-        const common = {
-          disabled: column.disabled?.(entry.row),
-          ariaLabel: labels.select,
-          onClick: (event: MouseEvent) => event.stopPropagation(),
-        }
-        return column.multiple === false
-          ? h(ElRadio, {
-              ...common,
-              modelValue: current,
-              value: true,
-              'onUpdate:modelValue': () => toggleSelection(entry, true, false),
-            })
-          : h(ElCheckbox, {
-              ...common,
-              modelValue: current,
-              'onUpdate:modelValue': value =>
-                toggleSelection(entry, Boolean(value), true),
-            })
+    function selectionControl(
+      column: Extract<DataTableColumn, { type: 'selection' }>,
+      entry: RowEntry
+    ) {
+      const current = checked.value.has(entry.key)
+      const common = {
+        disabled: column.disabled?.(entry.row),
+        ariaLabel: labels.select,
+        onClick: (event: MouseEvent) => event.stopPropagation(),
       }
-      if (column.type === 'expand')
-        return column.expandable?.(entry.row) === false
-          ? null
-          : expandButton(entry)
-      if ('children' in column) return null
+      return column.multiple === false
+        ? h(ElRadio, {
+            ...common,
+            modelValue: current,
+            value: true,
+            'onUpdate:modelValue': () => toggleSelection(entry, true, false),
+          })
+        : h(ElCheckbox, {
+            ...common,
+            modelValue: current,
+            'onUpdate:modelValue': value =>
+              toggleSelection(entry, Boolean(value), true),
+          })
+    }
+
+    function renderDataValue(
+      column: DataTableBaseColumn,
+      entry: RowEntry,
+      index: number
+    ) {
       const value = column.render
         ? column.render(entry.row, index)
         : renderRawValue(column, entry.row)
 
-      const contents = column.ellipsis
+      return column.ellipsis
         ? h(
             'span',
             {
@@ -703,6 +773,17 @@ export default defineComponent({
             [value]
           )
         : value
+    }
+
+    function bodyCell(cell: TableColumnCell, entry: RowEntry, index: number) {
+      const { column } = cell
+      if (column.type === 'selection') return selectionControl(column, entry)
+      if (column.type === 'expand')
+        return column.expandable?.(entry.row) === false
+          ? null
+          : expandButton(entry)
+      if ('children' in column) return null
+      const contents = renderDataValue(column, entry, index)
       if (!props.childrenKey || cell.key !== treeColumn.value) return contents
       return [
         h(
@@ -734,8 +815,12 @@ export default defineComponent({
           const colspan = summary?.colSpan ?? 1
           const rowspan = summary?.rowSpan ?? 1
           if (colspan < 1 || rowspan < 1) return []
-          for (let next = position; next < position + colspan; next++)
-            occupied.set(next, index + rowspan)
+          markOccupiedColumns(
+            occupied,
+            position,
+            position + colspan,
+            index + rowspan
+          )
           return h(
             'td',
             {
@@ -756,24 +841,208 @@ export default defineComponent({
       )
     }
 
-    function isColumnVisible(cell: TableColumnCell) {
-      if (
-        !props.virtualScrollX ||
-        !viewportWidth.value ||
-        !cell.width ||
-        cell.fixed
-      )
-        return true
-      const { offsets } = geometry.value
+    // Browser-resolved tracks (percentages or auto layout) cannot be located by numeric offsets.
+    const hasExactTracks = computed(() => {
+      const { leaves, offsets } = geometry.value
       return (
-        offsets[cell.end]! > scrollLeft.value - 120 &&
-        offsets[cell.start]! < scrollLeft.value + viewportWidth.value + 120
+        props.tableLayout === 'fixed' &&
+        canvasWidth.value === offsets[offsets.length - 1] &&
+        leaves.every(
+          ({ column, width }) => column.width != null && (width ?? 0) > 0
+        )
+      )
+    })
+
+    // Keep the same range object as long as a scroll does not cross a column.
+    const columnWindow = computed<{ start: number; end: number } | undefined>(
+      previous => {
+        if (
+          !props.virtualScrollX ||
+          !viewportWidth.value ||
+          !hasExactTracks.value
+        )
+          return
+        const { offsets } = geometry.value
+        const start = rowAtOffset(offsets, scrollLeft.value - 120)
+        const right = scrollLeft.value + viewportWidth.value + 120
+        const last = rowAtOffset(offsets, right)
+        const end =
+          last < offsets.length - 1 && offsets[last]! < right ? last + 1 : last
+        return previous?.start === start && previous.end === end
+          ? previous
+          : { start, end }
+      }
+    )
+    function isColumnVisible(cell: TableColumnCell) {
+      const range = columnWindow.value
+      return (
+        !range ||
+        !cell.width ||
+        cell.fixed ||
+        (cell.end > range.start && cell.start < range.end)
+      )
+    }
+
+    const hasBodySpans = computed(() =>
+      geometry.value.leaves.some(
+        ({ column }) =>
+          ('colSpan' in column && column.colSpan) ||
+          ('rowSpan' in column && column.rowSpan)
+      )
+    )
+    const bodyTracks = computed(() => {
+      const { leaves } = geometry.value
+      const range = columnWindow.value
+      if (
+        !range ||
+        (range.start === 0 && range.end === leaves.length) ||
+        hasBodySpans.value
+      )
+        return leaves
+      // Full colgroup and header retain native sizing. A spacer covers each run
+      // of omitted cells, respecting the HTML limit of 1000 columns per span.
+      const tracks: (TableColumnCell | number)[] = []
+      for (const cell of leaves) {
+        if (isColumnVisible(cell)) tracks.push(cell)
+        else {
+          const gap = tracks[tracks.length - 1]
+          if (typeof gap === 'number' && gap < 1000)
+            tracks[tracks.length - 1] = gap + 1
+          else tracks.push(1)
+        }
+      }
+      return tracks
+    })
+
+    function renderTableCell(
+      cell: TableColumnCell,
+      entry: RowEntry,
+      index: number,
+      colspan: number,
+      rowspan: number,
+      ariaIndex: number | undefined
+    ) {
+      const { column } = cell
+      return h(
+        'td',
+        mergeProps(
+          {
+            key: cell.key,
+            colspan,
+            rowspan,
+            'data-col-key': 'key' in column ? column.key : undefined,
+            'aria-colindex': ariaIndex,
+            class: [
+              'c-table-surface__cell',
+              column.className,
+              slotCellClass(column),
+            ],
+            style: { ...geometry.value.sticky(cell), textAlign: column.align },
+          },
+          { ...column.cellProps?.(entry.row, index) }
+        ),
+        [
+          colspan > 1 || rowspan > 1 || isColumnVisible(cell)
+            ? bodyCell(cell, entry, index)
+            : null,
+        ]
+      )
+    }
+
+    function renderRowCells(
+      entry: RowEntry,
+      index: number,
+      spanUntil: Map<number, number>
+    ) {
+      const tracks = bodyTracks.value
+      const virtualColumns = tracks !== geometry.value.leaves
+      const cells: VNode[] = []
+      let coveredThrough = 0
+      for (const cell of tracks) {
+        if (typeof cell === 'number') {
+          cells.push(
+            h('td', {
+              colspan: cell,
+              'aria-hidden': 'true',
+              class: 'c-table-surface__cell',
+            })
+          )
+          continue
+        }
+        const position = cell.start
+        if (position < coveredThrough || (spanUntil.get(position) ?? 0) > index)
+          continue
+        const colspan = cellSpan(cell.column, 'colSpan', entry, index)
+        const rowspan = cellSpan(cell.column, 'rowSpan', entry, index)
+        if (colspan <= 0 || rowspan <= 0) continue
+        coveredThrough = position + colspan
+        if (rowspan > 1)
+          markOccupiedColumns(
+            spanUntil,
+            position,
+            coveredThrough,
+            index + rowspan
+          )
+        cells.push(
+          renderTableCell(
+            cell,
+            entry,
+            index,
+            colspan,
+            rowspan,
+            virtualColumns ? position + 1 : undefined
+          )
+        )
+      }
+      return cells
+    }
+
+    function renderDataRow(entry: RowEntry, index: number, cells: VNode[]) {
+      return h(
+        'tr',
+        mergeProps(
+          {
+            key: entry.key,
+            'data-row-position': index,
+            'aria-rowindex':
+              index +
+              (props.showHeader ? geometry.value.headers.length : 0) +
+              1,
+            onClick:
+              props.expandOnClick && (entry.branch || expandColumn.value)
+                ? (event: MouseEvent) => {
+                    if (
+                      !(event.target as Element | null)?.closest(
+                        'button, input, a, label'
+                      )
+                    )
+                      expand(entry.key)
+                  }
+                : undefined,
+            class: [
+              'c-table-surface__row',
+              {
+                'is-selected': checked.value.has(entry.key),
+                'is-striped': props.striped && index % 2 === 1,
+              },
+              typeof props.rowClassName === 'function'
+                ? props.rowClassName(entry.row, index)
+                : props.rowClassName,
+            ],
+            style:
+              windowing.value || props.heightForRow
+                ? { height: `${heightForEntry(entry, index)}px` }
+                : undefined,
+          },
+          { ...props.rowProps?.(entry.row, index) }
+        ),
+        cells
       )
     }
 
     function renderRows() {
       const { start, end } = visibleRows.value
-      const { leaves, sticky } = geometry.value
+      const { leaves } = geometry.value
       const rows = []
       const spanUntil = new Map<number, number>()
       const virtualSpace = (height: number, key: string) =>
@@ -792,88 +1061,8 @@ export default defineComponent({
       rows.push(virtualSpace(offsetForRow(start), 'leading-space'))
       for (let index = start; index < end; index++) {
         const entry = entries.value[index]!
-        let coveredThrough = 0
-        const cells = leaves.flatMap((cell, position) => {
-          if (
-            position < coveredThrough ||
-            (spanUntil.get(position) ?? 0) > index
-          )
-            return []
-          const { column } = cell
-          const colspan =
-            'colSpan' in column ? (column.colSpan?.(entry.row, index) ?? 1) : 1
-          const rowspan =
-            'rowSpan' in column ? (column.rowSpan?.(entry.row, index) ?? 1) : 1
-          if (colspan <= 0 || rowspan <= 0) return []
-          coveredThrough = position + colspan
-          if (rowspan > 1)
-            for (let next = position; next < coveredThrough; next++)
-              spanUntil.set(next, index + rowspan)
-          return h(
-            'td',
-            mergeProps(
-              {
-                key: cell.key,
-                colspan,
-                rowspan,
-                'data-col-key': 'key' in column ? column.key : undefined,
-                class: [
-                  'c-table-surface__cell',
-                  column.className,
-                  slotCellClass(column),
-                ],
-                style: { ...sticky(cell), textAlign: column.align },
-              },
-              { ...column.cellProps?.(entry.row, index) }
-            ),
-            [
-              colspan > 1 || rowspan > 1 || isColumnVisible(cell)
-                ? bodyCell(cell, entry, index)
-                : null,
-            ]
-          )
-        })
         rows.push(
-          h(
-            'tr',
-            mergeProps(
-              {
-                key: entry.key,
-                'data-row-position': index,
-                'aria-rowindex':
-                  index +
-                  (props.showHeader ? geometry.value.headers.length : 0) +
-                  1,
-                onClick:
-                  props.expandOnClick && (entry.branch || expandColumn.value)
-                    ? (event: MouseEvent) => {
-                        if (
-                          !(event.target as Element | null)?.closest(
-                            'button, input, a, label'
-                          )
-                        )
-                          expand(entry.key)
-                      }
-                    : undefined,
-                class: [
-                  'c-table-surface__row',
-                  {
-                    'is-selected': checked.value.has(entry.key),
-                    'is-striped': props.striped && index % 2 === 1,
-                  },
-                  typeof props.rowClassName === 'function'
-                    ? props.rowClassName(entry.row, index)
-                    : props.rowClassName,
-                ],
-                style:
-                  windowing.value || props.heightForRow
-                    ? { height: `${heightForEntry(entry, index)}px` }
-                    : undefined,
-              },
-              { ...props.rowProps?.(entry.row, index) }
-            ),
-            cells
-          )
+          renderDataRow(entry, index, renderRowCells(entry, index, spanUntil))
         )
         if (expandColumn.value?.type === 'expand' && showsDetail(entry)) {
           rows.push(
@@ -906,10 +1095,143 @@ export default defineComponent({
       return column.type ? `c-table-surface__cell--${column.type}` : undefined
     }
 
-    return () => {
+    function renderBody() {
+      return h(
+        'tbody',
+        { class: 'c-table-surface__body' },
+        entries.value.length
+          ? renderRows()
+          : h('tr', [
+              h(
+                'td',
+                {
+                  colspan: geometry.value.leaves.length,
+                  class: 'c-table-surface__empty',
+                },
+                [
+                  !props.loading
+                    ? (slots.empty?.() ??
+                      h(ElEmpty, {
+                        imageSize: 48,
+                        description: props.emptyDescription,
+                      }))
+                    : null,
+                ]
+              ),
+            ])
+      )
+    }
+
+    function renderTable() {
       const { headers, leaves, sticky } = geometry.value
-      const theme = props.themeOverrides
+      return h(
+        'table',
+        {
+          class: 'c-table-surface__table',
+          'aria-colcount': props.virtualScrollX ? leaves.length : undefined,
+          'aria-rowcount':
+            entries.value.length + (props.showHeader ? headers.length : 0),
+          style: {
+            tableLayout: props.tableLayout,
+            width: columnWidth(canvasWidth.value) ?? '100%',
+            minWidth: '100%',
+          },
+        },
+        [
+          h(
+            'colgroup',
+            leaves.map(cell =>
+              h('col', {
+                key: cell.key,
+                style: {
+                  width: columnWidth(
+                    resizing.value?.key === cell.key
+                      ? resizing.value.width
+                      : cell.column.width
+                  ),
+                },
+              })
+            )
+          ),
+          props.showHeader
+            ? h(
+                'thead',
+                { ref: header, class: 'c-table-surface__head' },
+                headers.map((cells, index) =>
+                  h(
+                    'tr',
+                    { key: index },
+                    cells.map(cell => {
+                      const order =
+                        'sorter' in cell.column && cell.column.sorter
+                          ? currentOrder(cell.column)
+                          : undefined
+                      return h(
+                        'th',
+                        {
+                          key: cell.key,
+                          'data-col-key':
+                            'key' in cell.column ? cell.key : undefined,
+                          class: [
+                            'c-table-surface__heading',
+                            cell.column.className,
+                            slotCellClass(cell.column),
+                          ],
+                          scope: cell.end - cell.start > 1 ? 'colgroup' : 'col',
+                          rowspan: cell.rowSpan,
+                          colspan: cell.end - cell.start,
+                          'aria-sort':
+                            order === 'ascend'
+                              ? 'ascending'
+                              : order === 'descend'
+                                ? 'descending'
+                                : order === false
+                                  ? 'none'
+                                  : undefined,
+                          style: {
+                            ...sticky(cell),
+                            textAlign:
+                              cell.column.titleAlign ?? cell.column.align,
+                          },
+                        },
+                        [renderHeader(cell, order)]
+                      )
+                    })
+                  )
+                )
+              )
+            : null,
+          props.summaryPlacement === 'top' ? renderSummary() : null,
+          renderBody(),
+          props.summaryPlacement === 'bottom' ? renderSummary() : null,
+        ]
+      )
+    }
+
+    const surfaceStyle = computed(() => {
+      const theme = props.themeOverrides ?? {}
       const variant = props.size.charAt(0).toUpperCase() + props.size.slice(1)
+      return {
+        '--c-table-cell-padding':
+          theme[`tdPadding${variant}`] ??
+          (props.size === 'large'
+            ? '9px 12px'
+            : props.size === 'small'
+              ? '3px 8px'
+              : '6px 10px'),
+        '--c-table-header-padding':
+          theme[`thPadding${variant}`] ??
+          (props.size === 'large'
+            ? '9px 12px'
+            : props.size === 'small'
+              ? '5px 8px'
+              : '7px 10px'),
+        '--c-table-header-bg': theme.thColor,
+        '--c-table-body-bg': theme.tdColor,
+      }
+    })
+
+    return () => {
       const pageOptions = props.pagination
       return h(
         'div',
@@ -924,24 +1246,7 @@ export default defineComponent({
                 'is-single-line': props.singleLine,
               },
             ],
-            style: {
-              '--c-table-cell-padding':
-                theme?.[`tdPadding${variant}`] ??
-                (props.size === 'large'
-                  ? '9px 12px'
-                  : props.size === 'small'
-                    ? '3px 8px'
-                    : '6px 10px'),
-              '--c-table-header-padding':
-                theme?.[`thPadding${variant}`] ??
-                (props.size === 'large'
-                  ? '9px 12px'
-                  : props.size === 'small'
-                    ? '5px 8px'
-                    : '7px 10px'),
-              '--c-table-header-bg': theme?.thColor,
-              '--c-table-body-bg': theme?.tdColor,
-            },
+            style: surfaceStyle.value,
           },
           attrs
         ),
@@ -957,120 +1262,7 @@ export default defineComponent({
               },
               onScroll,
             },
-            [
-              h(
-                'table',
-                {
-                  class: 'c-table-surface__table',
-                  'aria-rowcount':
-                    entries.value.length +
-                    (props.showHeader ? headers.length : 0),
-                  style: {
-                    tableLayout: props.tableLayout,
-                    width: columnWidth(canvasWidth.value) ?? '100%',
-                    minWidth: '100%',
-                  },
-                },
-                [
-                  h(
-                    'colgroup',
-                    leaves.map(cell =>
-                      h('col', {
-                        key: cell.key,
-                        style: {
-                          width: columnWidth(
-                            resizing.value?.key === cell.key
-                              ? resizing.value.width
-                              : cell.column.width
-                          ),
-                        },
-                      })
-                    )
-                  ),
-                  props.showHeader
-                    ? h(
-                        'thead',
-                        { ref: header, class: 'c-table-surface__head' },
-                        headers.map((cells, index) =>
-                          h(
-                            'tr',
-                            { key: index },
-                            cells.map(cell => {
-                              const order =
-                                'sorter' in cell.column && cell.column.sorter
-                                  ? currentOrder(cell.column)
-                                  : undefined
-                              return h(
-                                'th',
-                                {
-                                  key: cell.key,
-                                  'data-col-key':
-                                    'key' in cell.column ? cell.key : undefined,
-                                  class: [
-                                    'c-table-surface__heading',
-                                    cell.column.className,
-                                    slotCellClass(cell.column),
-                                  ],
-                                  scope:
-                                    cell.end - cell.start > 1
-                                      ? 'colgroup'
-                                      : 'col',
-                                  rowspan: cell.rowSpan,
-                                  colspan:
-                                    'titleColSpan' in cell.column
-                                      ? (cell.column.titleColSpan ?? 1)
-                                      : cell.end - cell.start,
-                                  'aria-sort':
-                                    order === 'ascend'
-                                      ? 'ascending'
-                                      : order === 'descend'
-                                        ? 'descending'
-                                        : order === false
-                                          ? 'none'
-                                          : undefined,
-                                  style: {
-                                    ...sticky(cell),
-                                    textAlign:
-                                      cell.column.titleAlign ??
-                                      cell.column.align,
-                                  },
-                                },
-                                [renderHeader(cell)]
-                              )
-                            })
-                          )
-                        )
-                      )
-                    : null,
-                  props.summaryPlacement === 'top' ? renderSummary() : null,
-                  h(
-                    'tbody',
-                    { class: 'c-table-surface__body' },
-                    entries.value.length
-                      ? renderRows()
-                      : h('tr', [
-                          h(
-                            'td',
-                            {
-                              colspan: leaves.length,
-                              class: 'c-table-surface__empty',
-                            },
-                            [
-                              !props.loading
-                                ? (slots.empty?.() ??
-                                  h(ElEmpty, {
-                                    imageSize: 48,
-                                    description: props.emptyDescription,
-                                  }))
-                                : null,
-                            ]
-                          ),
-                        ])
-                  ),
-                  props.summaryPlacement === 'bottom' ? renderSummary() : null,
-                ]
-              ),
-            ]
+            [renderTable()]
           ),
           props.loading
             ? h(

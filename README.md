@@ -28,7 +28,7 @@ Robot 生态的 Vue 3 业务组件库。Element Plus 版使用 **Element Plus 2.
 
 迁移沿用公开 `C_*` 组件入口与通用业务配置。主题、原生控件扩展属性与组件实例类型以 Element Plus 版本为准。
 
-当前仓库版本 **0.43.8**。
+当前仓库版本 **0.43.9**。表格在异步查询和数据替换后保持分页、勾选与展开明细一致，导出支持数字字段键及分组排除。 宽表改进了横向虚拟滚动和合并表头拖宽。
 
 ## 快速开始
 
@@ -37,7 +37,7 @@ Robot 生态的 Vue 3 业务组件库。Element Plus 版使用 **Element Plus 2.
 在消费项目中安装独立组件包及其 peer 依赖。
 
 ```bash
-bun add @robot-admin/element-plus-components@0.43.8 vue@^3.5.3 element-plus@^2.14.9
+bun add @robot-admin/element-plus-components@0.43.9 vue@^3.5.3 element-plus@^2.14.9
 ```
 
 使用包根入口、`C_Breadcrumb` 或 `C_TagsView` 时安装 `vue-router@^4.6.4` 或 `^5.3.1`。启用 `C_Table` 行列拖拽时安装 `sortablejs@^1.15.7`。浏览器打包、声明及 SSR 的验证版本见[消费环境矩阵](./docs/engineering.md#消费环境矩阵)。

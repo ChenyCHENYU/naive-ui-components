@@ -365,6 +365,43 @@ describe('C_Table pagination', () => {
     scope.stop()
   })
 
+  test('clamps a restored remote page when the server total is known and keeps user navigation', async () => {
+    const config = ref<PaginationConfig>({
+      enabled: true,
+      remote: true,
+      page: 5,
+      pageSize: 10,
+    })
+    const events: number[] = []
+    const scope = effectScope()
+    try {
+      const pager = scope.run(() =>
+        usePagination({
+          config,
+          data: ref(rows(2)),
+          emit: (_, page) => events.push(page),
+        })
+      )!
+      expect(pager.currentPage.value).toBe(5)
+      config.value.pageSize = 20
+      await nextTick()
+      expect(pager.currentPage.value).toBe(5)
+      config.value.total = 55
+      await nextTick()
+      expect(pager.currentPage.value).toBe(3)
+      pager.handlePageChange(2)
+      config.value.total = 80
+      await nextTick()
+      expect(pager.currentPage.value).toBe(2)
+      config.value.total = 0
+      await nextTick()
+      expect(pager.currentPage.value).toBe(1)
+      expect(events).toEqual([3, 2, 1])
+    } finally {
+      scope.stop()
+    }
+  })
+
   test('clamps an invalid page after local data shrinks', async () => {
     const data = ref(rows(5))
     const events: Array<[number, number]> = []

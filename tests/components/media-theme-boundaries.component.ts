@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import { ElementThemeScope, themeToken } from './elementThemeScope'
+import './filePreviewIcons'
 
 import AudioPlayer from '../../src/components/C_AudioPlayer/index.vue'
 import FormulaEditor from '../../src/components/C_FormulaEditor/index.vue'
@@ -77,6 +78,11 @@ test('standalone media surfaces receive the current scoped Provider palette and 
     expect(themeToken(root.element, '--c-theme-bg-card')).toBe('#172839')
   dark.value = false
   await flushPromises()
+  expect(
+    preview
+      .get('[aria-label="ic:outline-picture-as-pdf"]')
+      .attributes('aria-busy')
+  ).toBeUndefined()
   for (const root of roots) {
     expect(
       root.element.isConnected || wrapper.element.contains(root.element)

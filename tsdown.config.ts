@@ -88,14 +88,24 @@ function cssPostPlugin() {
   }
 }
 
+const entries = buildEntryMap()
+
 export default defineConfig({
-  entry: buildEntryMap(),
+  entry: entries,
   format: ['esm', 'cjs'],
   platform: 'neutral',
   outputOptions: (options, format) => ({
     ...options,
     // Never let CJS wrappers require ESM chunks in a type=module package.
-    chunkFileNames: format === 'cjs' ? '[name].cjs' : '[name].js',
+    chunkFileNames: chunk => {
+      // DTS facades and shared declaration chunks are emitted in the same pass.
+      // Reserve every public entry name before Rolldown assigns numeric suffixes.
+      const privateDeclaration =
+        chunk.name.endsWith('.d') &&
+        Object.hasOwn(entries, chunk.name.slice(0, -2))
+      const name = privateDeclaration ? 'shared-[name]' : '[name]'
+      return name + (format === 'cjs' ? '.cjs' : '.js')
+    },
     exports: 'named',
     // Keep the reviewed SheetJS vendor budget independent of automatic chunk naming.
     codeSplitting: {
