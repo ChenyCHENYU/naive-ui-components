@@ -10,7 +10,7 @@
   <div class="notification-detail">
     <!-- 返回栏 -->
     <div class="notification-detail__back">
-      <NButton
+      <ElButton
         text
         size="small"
         @click="$emit('back')"
@@ -22,17 +22,16 @@
           />
         </template>
         {{ t('notification.back') }}
-      </NButton>
+      </ElButton>
     </div>
 
     <!-- 消息头部 -->
     <div class="notification-detail__header">
       <h3 class="notification-detail__title">{{ message.title }}</h3>
       <div class="notification-detail__meta">
-        <NTag
-          :type="categoryTag.color"
-          size="tiny"
-          :bordered="false"
+        <ElTag
+          :type="elementTag(categoryTag.color)"
+          size="small"
           round
         >
           <template #icon>
@@ -42,34 +41,33 @@
             />
           </template>
           {{ t(`notification.${message.category}`) }}
-        </NTag>
-        <NTag
+        </ElTag>
+        <ElTag
           v-if="message.priority === 'urgent' || message.priority === 'high'"
-          :type="priorityTag.type"
-          size="tiny"
-          :bordered="false"
+          :type="elementTag(priorityTag.type)"
+          size="small"
           round
         >
           {{ t(`notification.${message.priority}`) }}
-        </NTag>
+        </ElTag>
         <span class="notification-detail__time">{{ formattedTime }}</span>
       </div>
       <div
         v-if="message.sender"
         class="notification-detail__sender"
       >
-        <NAvatar
+        <ElAvatar
           v-if="message.sender.avatar"
           :src="message.sender.avatar"
           :size="20"
-          round
+          shape="circle"
         />
         <span>{{ message.sender.name }}</span>
       </div>
     </div>
 
     <!-- 消息内容 -->
-    <NScrollbar
+    <ElScrollbar
       class="notification-detail__content"
       :style="{ maxHeight: `${scrollHeight}px` }"
     >
@@ -84,14 +82,14 @@
       >
         {{ message.summary }}
       </div>
-    </NScrollbar>
+    </ElScrollbar>
 
     <!-- 操作区 -->
     <div
       v-if="message.actionUrl"
       class="notification-detail__footer"
     >
-      <NButton
+      <ElButton
         type="primary"
         size="small"
         @click="handleAction"
@@ -103,12 +101,15 @@
             :size="16"
           />
         </template>
-      </NButton>
+      </ElButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElAvatar, ElButton, ElScrollbar, ElTag } from 'element-plus'
+  import { elementTag } from '../../../adapters/element-plus/controls'
+
   import { useComponentLocale } from '../../../component-config'
   import { computed } from 'vue'
   import C_Icon from '../../C_Icon/index.vue'

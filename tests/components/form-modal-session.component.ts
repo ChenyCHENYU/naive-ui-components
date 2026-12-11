@@ -4,7 +4,7 @@ import {
   mount,
   type VueWrapper,
 } from '@vue/test-utils'
-import { NButton, NMessageProvider, NModal } from 'naive-ui'
+import { ElButton, ElDialog, ElMessage } from 'element-plus'
 import { expect, test, vi } from 'vitest'
 import { defineComponent, h, KeepAlive, nextTick, ref, shallowRef } from 'vue'
 import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
@@ -69,11 +69,13 @@ test.each([true, false])(
           )
       },
     })
-    const wrapper = mount(NMessageProvider, {
+    const wrapper = mount(Editor, {
       attachTo: document.body,
-      slots: { default: () => h(Editor) },
       global: {
-        provide: customFeedback ? { [COMPONENT_FEEDBACK_KEY]: { warning } } : {},
+        plugins: customFeedback ? [] : [ElMessage],
+        provide: customFeedback
+          ? { [COMPONENT_FEEDBACK_KEY]: { warning } }
+          : {},
       },
     })
 
@@ -133,7 +135,7 @@ const mountModal = (
 function button(wrapper: Pick<VueWrapper, 'getComponent'>, text: string) {
   const result = wrapper
     .getComponent(C_ActionBar)
-    .findAllComponents(NButton)
+    .findAllComponents(ElButton)
     .find(item => item.text() === text)
   if (!result) throw new Error(`缺少按钮 ${text}`)
   return result
@@ -196,6 +198,7 @@ test('扩展区和字段共享保存草稿，提交锁定与换会话拦截迟�
   expect(editor.model.value).toEqual({ name: '新名称', note: '新备注' })
   const { update: updateOldDraft } = afterForm.mock.lastCall![0]
 
+  await flushPromises()
   await button(wrapper, '保存').trigger('click')
   await vi.waitFor(() =>
     expect(save).toHaveBeenCalledExactlyOnceWith(
@@ -325,26 +328,27 @@ test('异步校验与保存共用关闭保护，失败时保留草稿并允许�
     options: [{ type: 'input', prop: 'name', rules: [{ validator }] }],
     config: { onSubmit, submitSuccessText: '已保存', feedback: { success } },
   })
-  const modal = wrapper.getComponent(NModal)
+  const modal = wrapper.getComponent(ElDialog)
   const body = new DOMWrapper(document.body)
   const input = body.get('input')
   const verifyLocked = async () => {
     expect(modal.props()).toMatchObject({
-      closable: false,
-      closeOnEsc: false,
-      maskClosable: false,
+      showClose: false,
+      closeOnPressEscape: false,
+      closeOnClickModal: false,
     })
-    expect(body.find('.n-base-close').exists()).toBe(false)
+    expect(body.find('.el-dialog__headerbtn').exists()).toBe(false)
     expect(button(wrapper, '取消').props('disabled')).toBe(true)
-    await body.get('.n-modal-mask').trigger('click')
+    await body.get('.el-overlay-dialog').trigger('click')
     await body.trigger('keydown', { key: 'Escape', code: 'Escape' })
     await button(wrapper, '取消').trigger('click')
     // 延迟到达的原生关闭事件也必须经过同一保护。
-    modal.vm.$emit('update:show', false)
+    modal.vm.$emit('update:modelValue', false)
     expect(editor.close).not.toHaveBeenCalled()
     expect(editor.visible.value).toBe(true)
   }
 
+  await flushPromises()
   await button(wrapper, '保存').trigger('click')
   await vi.waitFor(() => expect(validator).toHaveBeenCalledOnce())
   expect(editor.loading.value).toBe(false)
@@ -373,11 +377,11 @@ test('异步校验与保存共用关闭保护，失败时保留草稿并允许�
   await input.setValue('失败后重新编辑')
   expect(editor.model.value).toEqual({ name: '失败后重新编辑' })
   expect(modal.props()).toMatchObject({
-    closable: true,
-    closeOnEsc: true,
-    maskClosable: true,
+    showClose: true,
+    closeOnPressEscape: true,
+    closeOnClickModal: true,
   })
-  await body.get('.n-base-close').trigger('click')
+  await body.get('.el-dialog__headerbtn').trigger('click')
   expect(editor.close).toHaveBeenCalledOnce()
   expect(wrapper.emitted('close')).toHaveLength(1)
 })
@@ -397,6 +401,7 @@ test('提交前钩子等待期间修改草稿时保留新值，重试仍可转�
   await wrapper.setProps({ config: { onSubmit } })
   const body = new DOMWrapper(document.body)
 
+  await flushPromises()
   await button(wrapper, '保存').trigger('click')
   await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
   const input = body.get('input')
@@ -411,6 +416,7 @@ test('提交前钩子等待期间修改草稿时保留新值，重试仍可转�
   expect(wrapper.emitted('submit')).toBeUndefined()
   expect(body.get('[role="status"]').text()).toBe('表单已修改，请重新保存。')
 
+  await flushPromises()
   await button(wrapper, '保存').trigger('click')
   await flushPromises()
   expect(editor.submit).toHaveBeenCalledExactlyOnceWith({ name: '新草稿' })
@@ -439,6 +445,7 @@ test('编辑器保存成功并先自行关闭时，通知结果并使用全局�
       },
     },
   })
+  await flushPromises()
   await button(wrapper, '保存').trigger('click')
   await flushPromises()
 
@@ -458,20 +465,20 @@ test('只保护脏草稿，同一次确认期间统一拦截退出与保存', as
     .mockReturnValueOnce(first.promise)
     .mockReturnValueOnce(true)
   const wrapper = mountModal(editor, { beforeClose })
-  const modal = wrapper.getComponent(NModal)
+  const modal = wrapper.getComponent(ElDialog)
   const body = new DOMWrapper(document.body)
   await flushPromises()
   await body.get('input').setValue('已编辑')
-  await body.get('.n-base-close').trigger('click')
+  await body.get('.el-dialog__headerbtn').trigger('click')
   await vi.waitFor(() => expect(beforeClose).toHaveBeenCalledOnce())
   expect(modal.props()).toMatchObject({
-    closable: false,
-    closeOnEsc: false,
-    maskClosable: false,
+    showClose: false,
+    closeOnPressEscape: false,
+    closeOnClickModal: false,
   })
   expect(body.get('form').element.hasAttribute('inert')).toBe(true)
   expect(button(wrapper, '保存').props('disabled')).toBe(true)
-  modal.vm.$emit('update:show', false)
+  modal.vm.$emit('update:modelValue', false)
   await button(wrapper, '取消').trigger('click')
   expect(beforeClose).toHaveBeenCalledOnce()
   expect(editor.close).not.toHaveBeenCalled()
@@ -480,9 +487,10 @@ test('只保护脏草稿，同一次确认期间统一拦截退出与保存', as
   await flushPromises()
   expect(body.get('input').element.value).toBe('已编辑')
   expect(body.get('form').element.hasAttribute('inert')).toBe(false)
-  const mask = body.get('.n-modal-mask')
+  const mask = body.get('.el-overlay-dialog')
   await mask.trigger('mousedown')
   await mask.trigger('mouseup')
+  await mask.trigger('click')
   await flushPromises()
   expect(beforeClose).toHaveBeenCalledTimes(2)
   expect(editor.close).toHaveBeenCalledOnce()
@@ -513,6 +521,7 @@ test('确认失败保留草稿，保存成功自行关闭不进入守卫', async
   expect(editor.visible.value).toBe(true)
   expect(editor.model.value?.name).toBe('将保存')
   expect(wrapper.emitted('close')).toBeUndefined()
+  await flushPromises()
   await button(wrapper, '保存').trigger('click')
   await flushPromises()
   expect(editor.close).toHaveBeenCalledOnce()
@@ -624,6 +633,7 @@ test.each(['重新打开', '替换编辑器', '卸载弹窗'])(
     )
     const wrapper = host.getComponent(C_FormModal<Draft>)
     const body = new DOMWrapper(document.body)
+    await flushPromises()
     await button(wrapper, '保存').trigger('click')
     await vi.waitFor(() => expect(editor.submit).toHaveBeenCalledOnce())
     expect(editor.loading.value).toBe(false)
@@ -647,6 +657,7 @@ test.each(['重新打开', '替换编辑器', '卸载弹窗'])(
         expect(button(wrapper, '保存').props('loading')).toBe(false)
       )
       expect(body.get('input').element.disabled).toBe(false)
+      await flushPromises()
       await button(wrapper, '保存').trigger('click')
       await vi.waitFor(() => expect(replacement.submit).toHaveBeenCalledOnce())
     } else {

@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'
-import { NProgress } from 'naive-ui'
+import { ElProgress } from 'element-plus'
 import Progress from '../../src/components/C_Progress/index.vue'
 import Timeline from '../../src/components/C_Timeline/index.vue'
 import type { TimelineItem } from '../../src/components/C_Timeline/types'
@@ -27,15 +27,15 @@ test('animated fractional progress settles exactly and later input can cancel th
   try {
     frame!(50)
     await nextTick()
-    expect(wrapper.getComponent(NProgress).props('percentage')).toBe(6)
+    expect(wrapper.getComponent(ElProgress).props('percentage')).toBe(6)
     frame!(100)
     await nextTick()
-    expect(wrapper.getComponent(NProgress).props('percentage')).toBe(12.5)
+    expect(wrapper.getComponent(ElProgress).props('percentage')).toBe(12.5)
 
     await wrapper.setProps({ percentage: 70.25 })
     await wrapper.setProps({ percentage: 40.75, isAnimation: false })
     expect(cancelled).toHaveBeenCalledOnce()
-    expect(wrapper.getComponent(NProgress).props('percentage')).toBe(40.75)
+    expect(wrapper.getComponent(ElProgress).props('percentage')).toBe(40.75)
   } finally {
     wrapper.unmount()
   }
@@ -50,11 +50,45 @@ test('progress retains multiple-circle precision and immediate-duration behavior
     },
   })
   try {
-    expect(wrapper.getComponent(NProgress).props('percentage')).toEqual([
-      12.5, 80.25,
-    ])
+    expect(
+      wrapper
+        .findAll('[role="progressbar"]')
+        .map(bar => bar.attributes('aria-valuenow'))
+    ).toEqual(['12.5', '80.25'])
     await wrapper.setProps({ type: 'line', percentage: 24.125, time: 0 })
-    expect(wrapper.getComponent(NProgress).props('percentage')).toBe(24.125)
+    expect(wrapper.getComponent(ElProgress).props('percentage')).toBe(24.125)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+test('progress uses native dashboard mode and preserves custom rail geometry and indicators', async () => {
+  const wrapper = mount(Progress, {
+    props: { type: 'dashboard', percentage: 26.5, unit: ' pts' },
+    attrs: { 'aria-label': 'Quota' },
+  })
+  try {
+    expect(wrapper.getComponent(ElProgress).props('type')).toBe('dashboard')
+    expect(wrapper.get('[role="progressbar"]').attributes('aria-label')).toBe(
+      'Quota'
+    )
+    expect(wrapper.text()).toBe('26.5 pts')
+    await wrapper.setProps({
+      gapDegree: 60,
+      gapOffsetDegree: 15,
+      offsetDegree: 25,
+      railColor: '#555555',
+      color: { stops: ['#ffffff', '#000000'] },
+    })
+    const [rail, fill] = wrapper.findAll('circle')
+    expect(rail.attributes('stroke')).toBe('#555555')
+    expect(rail.attributes('transform')).toBe('rotate(135 50 50)')
+    expect(fill.attributes('transform')).toBe('rotate(145 50 50)')
+    expect(fill.attributes('stroke')).toBe(
+      `url(#${wrapper.get('linearGradient').attributes('id')})`
+    )
+    await wrapper.setProps({ showIndicator: false })
+    expect(wrapper.text()).toBe('')
   } finally {
     wrapper.unmount()
   }
@@ -78,10 +112,10 @@ test('progress respects reduced motion on mount and settles an active animation 
     props: { type: 'line', percentage: 76.5, isAnimation: true },
   })
   await nextTick()
-  const progress = wrapper.getComponent(NProgress)
+  const progress = wrapper.getComponent(ElProgress)
   expect(progress.props()).toMatchObject({
     percentage: 76.5,
-    processing: false,
+    stripedFlow: false,
   })
   expect(frame).not.toHaveBeenCalled()
 
@@ -95,7 +129,7 @@ test('progress respects reduced motion on mount and settles an active animation 
   expect(cancel).toHaveBeenCalledExactlyOnceWith(123)
   expect(progress.props()).toMatchObject({
     percentage: 90.125,
-    processing: false,
+    stripedFlow: false,
   })
   wrapper.unmount()
   expect(remove).toHaveBeenCalledOnce()

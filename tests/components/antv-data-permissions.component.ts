@@ -1,6 +1,8 @@
+import { ElButton } from 'element-plus'
 import { afterEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NButton, NConfigProvider, darkTheme } from 'naive-ui'
+import { ElementThemeScope, themeToken } from './elementThemeScope'
+
 import { defineComponent, h, ref } from 'vue'
 import ER from '../../src/components/C_AntV/layout/ER/index.vue'
 import UML from '../../src/components/C_AntV/layout/UML/index.vue'
@@ -133,19 +135,18 @@ test('AntV defaults follow local Provider changes without resetting cells or rew
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
+          ElementThemeScope,
           {
-            theme: dark.value ? darkTheme : undefined,
-            themeOverrides: {
-              common: {
-                bodyColor: dark.value ? '#101214' : '#f6f8fa',
-                primaryColor: '#a21caf',
-              },
+            mode: dark.value ? 'dark' : 'light',
+            colors: {
+              bgBody: dark.value ? '#101214' : '#f6f8fa',
+              primary: '#a21caf',
             },
           },
           () => h(BPMN, { data: cells, showToolbar: false })
         ),
-    })
+    }),
+    { attachTo: document.body }
   )
   await flushPromises()
   const canvas = wrapper.getComponent(BPMN)
@@ -156,11 +157,10 @@ test('AntV defaults follow local Provider changes without resetting cells or rew
   )
   expect(graph.options.background).toEqual({ color: '#f6f8fa' })
   dark.value = true
-  await flushPromises()
-  expect(graph.options.background).toEqual({ color: '#101214' })
-  expect(
-    (canvas.element as HTMLElement).style.getPropertyValue('--c-theme-primary')
-  ).toBe('#a21caf')
+  await vi.waitFor(() =>
+    expect(graph.options.background).toEqual({ color: '#101214' })
+  )
+  expect(themeToken(canvas.element, '--c-theme-primary')).toBe('#a21caf')
   expect(graph.getCellById('custom-node')).toBe(custom)
   expect(custom.attr('body/fill')).toBe('#e11d48')
   expect(custom.attr('body/stroke')).toBe('#123456')
@@ -169,17 +169,49 @@ test('AntV defaults follow local Provider changes without resetting cells or rew
   wrapper.unmount()
 })
 
+test('AntV keeps ambient workspace colors when no local mode is configured', async () => {
+  const wrapper = mount(
+    defineComponent({
+      setup: () => () =>
+        h(
+          ElementThemeScope,
+          {
+            mode: 'dark',
+            colors: { bgBody: '#1d2a3a' },
+          },
+          {
+            default: () =>
+              h(Diagram, {
+                type: 'bpmn',
+                data: { nodes: [], flows: [] },
+                showToolbar: false,
+              }),
+          }
+        ),
+    }),
+    { attachTo: document.body }
+  )
+  try {
+    await vi.waitFor(() =>
+      expect(wrapper.findComponent(BPMN).exists()).toBe(true)
+    )
+    await flushPromises()
+    const graph = wrapper.getComponent(BPMN).vm.getGraph()
+    expect(graph?.options.background).toEqual({ color: '#1d2a3a' })
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test('explicit AntV light mode wins over a dark Provider while retaining its brand color', async () => {
   const wrapper = mount(
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
+          ElementThemeScope,
           {
-            theme: darkTheme,
-            themeOverrides: {
-              common: { cardColor: '#111111', primaryColor: '#a21caf' },
-            },
+            mode: 'dark',
+            colors: { bgCard: '#111111', primary: '#a21caf' },
           },
           () =>
             h(Diagram, {
@@ -189,17 +221,18 @@ test('explicit AntV light mode wins over a dark Provider while retaining its bra
               showToolbar: false,
             })
         ),
-    })
+    }),
+    { attachTo: document.body }
   )
   await vi.waitFor(() =>
     expect(wrapper.findComponent(BPMN).exists()).toBe(true)
   )
   await flushPromises()
-  const { style } = wrapper.get('.bpmn-layout').element as HTMLElement
-  expect(style.getPropertyValue('--c-theme-bg-card')).toBe(
+  const surface = wrapper.get('.bpmn-layout').element
+  expect(themeToken(surface, '--c-theme-bg-card')).toBe(
     COMPONENT_COLOR_PALETTES.light.bgCard
   )
-  expect(style.getPropertyValue('--c-theme-primary')).toBe('#a21caf')
+  expect(themeToken(surface, '--c-theme-primary')).toBe('#a21caf')
   wrapper.unmount()
 })
 
@@ -297,8 +330,8 @@ test('ER readonly is live for toolbar, editor, deletion, connections and a drag 
   expect(wrapper.vm.getData().tables[0].name).toBe('table_123')
   expect(
     wrapper
-      .findAllComponents(NButton)
-      .find(button => button.text() === '添加表')
+      .findAllComponents(ElButton)
+      .find(button => button.text().trim() === '添加表')
       ?.props('disabled')
   ).toBe(true)
   expect((graph.options.interacting as () => boolean)()).toBe(false)

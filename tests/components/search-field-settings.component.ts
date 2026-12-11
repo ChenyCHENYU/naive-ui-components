@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NCascader, NInput, NTreeSelect } from 'naive-ui'
+import { ElCascader, ElInput, ElTreeSelect } from 'element-plus'
 import Search from '../../src/components/C_FormSearch/index.vue'
 import type {
   SearchFormItem,
@@ -50,7 +50,7 @@ test('field preferences cannot reveal business-hidden fields, hide fixed conditi
   })
   wrappers.push(wrapper)
   const control = await settings(wrapper)
-  expect(wrapper.findAllComponents(NInput)).toHaveLength(2)
+  expect(wrapper.findAllComponents(ElInput)).toHaveLength(2)
   expect(control.props('fields').map(field => field.key)).toEqual([
     'tenant',
     'keyword',
@@ -148,14 +148,14 @@ test('tree and cascader fields use leaf keys and preserve multiple/readonly/rese
   })
   wrappers.push(wrapper)
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NTreeSelect).exists()).toBe(true)
+    expect(wrapper.findComponent(ElTreeSelect).exists()).toBe(true)
   )
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NCascader).exists()).toBe(true)
+    expect(wrapper.findComponent(ElCascader).exists()).toBe(true)
   )
-  expect(wrapper.getComponent(NTreeSelect).props('value')).toEqual([0])
-  wrapper.getComponent(NTreeSelect).vm.$emit('update:value', null)
-  wrapper.getComponent(NCascader).vm.$emit('update:value', 'other')
+  expect(wrapper.getComponent(ElTreeSelect).props('modelValue')).toEqual([0])
+  wrapper.getComponent(ElTreeSelect).vm.$emit('update:modelValue', null)
+  wrapper.getComponent(ElCascader).vm.$emit('update:modelValue', 'other')
   await flushPromises()
   expect(wrapper.vm.formParams).toEqual({ tree: [], branch: 'leaf' })
   wrapper.vm.cleanFn()
@@ -181,16 +181,16 @@ test('hierarchy options retain failure feedback, retry, key mapping and guarded 
   })
   wrappers.push(wrapper)
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NTreeSelect).exists()).toBe(true)
+    expect(wrapper.findComponent(ElTreeSelect).exists()).toBe(true)
   )
-  const tree = wrapper.getComponent(NTreeSelect)
-  expect(tree.props('keyField')).toBe('id')
-  expect(tree.props('labelField')).toBe('name')
-  expect(tree.props('value')).toBe(0)
+  const tree = wrapper.getComponent(ElTreeSelect)
+  expect(tree.props('nodeKey')).toBe('id')
+  expect(tree.props('props')?.label).toBe('name')
+  expect(tree.props('modelValue')).toBe(0)
   expect(wrapper.get('[role="alert"]').text()).toContain('选项加载失败')
   await wrapper.get('[role="alert"] button').trigger('click')
   expect(retry).toHaveBeenCalledOnce()
-  tree.vm.$emit('update:value', 2)
+  tree.vm.$emit('update:modelValue', 2)
   expect(wrapper.vm.formParams).toEqual({ region: 0 })
 })
 
@@ -201,7 +201,7 @@ test('preferences stay disabled by default and metadata changes cannot resurrect
   wrappers.push(wrapper)
   await flushPromises()
   expect(wrapper.findComponent(Settings).exists()).toBe(false)
-  expect(wrapper.findAllComponents(NInput)).toHaveLength(3)
+  expect(wrapper.findAllComponents(ElInput)).toHaveLength(3)
   expect(localStorage.length).toBe(0)
   await wrapper.setProps({
     visibleFields: undefined,

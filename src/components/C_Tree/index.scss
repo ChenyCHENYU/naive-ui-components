@@ -85,9 +85,8 @@
     }
   }
 
-  :deep(.n-tree-node-content),
-  :deep(.n-tree-node-content__text) {
-    min-width: 0;
+  :deep(.el-button + .el-button) {
+    margin-inline-start: 0;
   }
 
   :deep(.c-tree-node-label) {
@@ -133,8 +132,8 @@
     animation: c-tree-spin 0.8s linear infinite;
   }
 
-  :deep(.n-tree-node:hover .tree-actions),
-  :deep(.n-tree-node:focus-within .tree-actions),
+  :deep(.c-tree-row:hover .tree-actions),
+  :deep(.c-tree-row:focus-within .tree-actions),
   :deep(.tree-actions:focus-within) {
     opacity: 1;
   }

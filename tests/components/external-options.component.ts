@@ -1,13 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import {
-  NSelect,
-  NRadioGroup,
-  NRadio,
-  NCheckboxGroup,
-  NCheckbox,
-  NCascader,
-} from 'naive-ui'
+import { ElCascader, ElCheckbox, ElRadio, ElSelectV2 } from 'element-plus'
 import C_Form from '../../src/components/C_Form/index.vue'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type { FormOption, FormRecord } from '../../src/components/C_Form/types'
@@ -36,8 +29,8 @@ test('controlled external state never fetches and leaves validation feedback vis
   expect(retry).not.toHaveBeenCalled()
   expect(wrapper.get('[role="alert"]').text()).toContain('选项加载失败')
   await expect(wrapper.vm.validate()).rejects.toBeDefined()
-  expect(wrapper.text()).toContain('请选择类别')
-  const select = wrapper.getComponent(NSelect).element
+  await vi.waitFor(() => expect(wrapper.text()).toContain('请选择类别'))
+  const select = wrapper.getComponent(ElSelectV2).element
   const button = wrapper.get('.c-form-option-retry')
   await button.trigger('click')
   await flushPromises()
@@ -47,9 +40,9 @@ test('controlled external state never fetches and leaves validation feedback vis
       { ...fields[0], optionsState: { loading: true, error: null, retry } },
     ],
   })
-  expect(wrapper.getComponent(NSelect).element).toBe(select)
-  expect(wrapper.getComponent(NSelect).props('loading')).toBe(true)
-  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  expect(wrapper.getComponent(ElSelectV2).element).toBe(select)
+  expect(wrapper.getComponent(ElSelectV2).props('loading')).toBe(true)
+  expect(wrapper.find('.c-form-option-error').exists()).toBe(false)
   expect(wrapper.text()).toContain('请选择类别')
   expect(wrapper.vm.getModel().kind).toBeNull()
   wrapper.unmount()
@@ -73,14 +66,16 @@ test('ordinary form selections preserve boolean and string values without a data
       ],
     },
   })
-  const select = wrapper.getComponent(NSelect)
+  await vi.waitFor(() =>
+    expect(wrapper.findComponent(ElSelectV2).exists()).toBe(true)
+  )
+  const select = wrapper.getComponent(ElSelectV2)
   expect(select.text()).toContain('停用')
-  const options = select.props('options')!
-  select.vm.$emit('update:value', options[1].value, options[1])
+  select.vm.$emit('update:modelValue', 'false')
   expect(wrapper.vm.getModel().enabled).toBe('false')
-  select.vm.$emit('update:value', options[2].value, options[2])
+  select.vm.$emit('update:modelValue', 0)
   expect(wrapper.vm.getModel().enabled).toBe(0)
-  select.vm.$emit('update:value', options[0].value, options[0])
+  select.vm.$emit('update:modelValue', false)
   expect(wrapper.vm.getModel().enabled).toBe(false)
   wrapper.unmount()
 })
@@ -108,10 +103,13 @@ test('ordinary table select editors decode boolean values through editProps opti
   await flushPromises()
   await wrapper.get('.cell-edit-icon').trigger('click')
   await flushPromises()
-  const select = wrapper.getComponent(NSelect)
+  await vi.waitFor(() =>
+    expect(wrapper.findComponent(ElSelectV2).exists()).toBe(true)
+  )
+  const select = wrapper.getComponent(ElSelectV2)
   expect(select.text()).toContain('停用')
   const options = select.props('options')!
-  select.vm.$emit('update:value', options[1].value, options[1])
+  select.vm.$emit('update:modelValue', options[1].value)
   await wrapper.get('.cell-action-save').trigger('click')
   await flushPromises()
   expect(wrapper.emitted('update:data')?.at(-1)?.[0]).toEqual([
@@ -124,6 +122,8 @@ test('radio and checkbox boolean options preserve raw models while cascader opti
   const options = [
     { value: false, label: '停用' },
     { value: 'false', label: '文本' },
+    { value: 0, label: '零' },
+    { value: '0', label: '文本零' },
   ]
   const tree = [
     { value: 'root', label: '根', children: [{ value: 'leaf', label: '叶' }] },
@@ -140,22 +140,19 @@ test('radio and checkbox boolean options preserve raw models while cascader opti
     },
   })
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NCascader).exists()).toBe(true)
+    expect(wrapper.findComponent(ElCascader).exists()).toBe(true)
   )
-  const radio = wrapper.getComponent(NRadioGroup)
-  const radios = wrapper.findAllComponents(NRadio)
-  radio.vm.$emit('update:value', radios[1].props('value'), new Event('change'))
+  const radios = wrapper.findAllComponents(ElRadio)
+  await radios[1].get('input').setValue()
   expect(wrapper.vm.getModel().radio).toBe('false')
-  radio.vm.$emit('update:value', radios[0].props('value'), new Event('change'))
+  await radios[0].get('input').setValue()
   expect(wrapper.vm.getModel().radio).toBe(false)
-  const checks = wrapper.getComponent(NCheckboxGroup)
-  const checkboxes = wrapper.findAllComponents(NCheckbox)
-  checks.vm.$emit(
-    'update:value',
-    checkboxes.map(item => item.props('value'))
-  )
-  expect(wrapper.vm.getModel().checks).toEqual([false, 'false'])
-  expect(wrapper.getComponent(NCascader).props('options')).toEqual(tree)
+  const checkboxes = wrapper.findAllComponents(ElCheckbox)
+  await checkboxes[1].get('input').setValue(true)
+  await checkboxes[2].get('input').setValue(true)
+  await checkboxes[3].get('input').setValue(true)
+  expect(wrapper.vm.getModel().checks).toEqual([false, 'false', 0, '0'])
+  expect(wrapper.getComponent(ElCascader).props('options')).toEqual(tree)
   expect(wrapper.vm.getModel().tree).toBe('leaf')
   wrapper.unmount()
 })

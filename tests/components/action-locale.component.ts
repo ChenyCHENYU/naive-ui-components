@@ -4,7 +4,7 @@ import {
   mount,
   type VueWrapper,
 } from '@vue/test-utils'
-import { NButton } from 'naive-ui'
+import { ElButton } from 'element-plus'
 import { expect, test, vi } from 'vitest'
 import { nextTick, reactive, ref } from 'vue'
 import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
@@ -18,7 +18,7 @@ import type { ComponentLocale } from '../../src/core/contracts'
 import { COMPONENT_LOCALE_KEY } from '../../src/context'
 
 const actionLabels = (wrapper: Pick<VueWrapper, 'findAllComponents'>) =>
-  wrapper.findAllComponents(NButton).map(button => button.text())
+  wrapper.findAllComponents(ElButton).map(button => button.text())
 
 function createEditor(): FormModalEditor<{ name: string }> {
   const model = ref<{ name: string } | null>({ name: '保留草稿' })
@@ -240,7 +240,7 @@ test('弹窗草稿变化提示使用同一语言上下文', async () => {
   })
   await flushPromises()
   const body = new DOMWrapper(document.body)
-  const save = wrapper.getComponent(C_ActionBar).findAllComponents(NButton)[1]
+  const save = wrapper.getComponent(C_ActionBar).findAllComponents(ElButton)[1]
   await save.trigger('click')
   await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
   await body.get('input').setValue('修改后的草稿')

@@ -5,7 +5,7 @@
     type TransferColumn,
     type TransferItem,
     type TransferProps,
-  } from '@robot-admin/naive-ui-components/C_Transfer'
+  } from '@robot-admin/element-plus-components/C_Transfer'
   const selected = ref<Array<string | number>>([])
   const items: TransferItem[] = [
     { key: 0, label: 'Zero' },

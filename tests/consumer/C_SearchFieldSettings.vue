@@ -18,11 +18,11 @@
     serializeSearch,
     type SearchConfig,
     type SearchFormItem,
-  } from '@robot-admin/naive-ui-components/C_FormSearch'
+  } from '@robot-admin/element-plus-components/C_FormSearch'
   import {
     C_Select,
     type SelectOptionNode,
-  } from '@robot-admin/naive-ui-components/C_Select'
+  } from '@robot-admin/element-plus-components/C_Select'
 
   interface Query {
     keyword: string

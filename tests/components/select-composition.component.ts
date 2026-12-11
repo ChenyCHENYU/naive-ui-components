@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NCascader, NSelect, NTreeSelect } from 'naive-ui'
+import { ElCascader, ElSelectV2, ElTreeSelect } from 'element-plus'
 import { defineComponent, h } from 'vue'
 import C_Select from '../../src/components/C_Select/index.vue'
 import C_Form from '../../src/components/C_Form/index.vue'
@@ -13,7 +13,7 @@ const options = [
 ]
 type TagsModel = { tags: Array<string | number | boolean> }
 
-test('bare multiple and tag attributes enable the standard Boolean prop behavior', () => {
+test('bare multiple and tag attributes enable the standard Boolean prop behavior', async () => {
   const Host = defineComponent({
     render: () =>
       // Vue passes an empty string for bare Boolean attributes before runtime casting.
@@ -25,10 +25,11 @@ test('bare multiple and tag attributes enable the standard Boolean prop behavior
       } as never),
   })
   const wrapper = mount(Host)
-  const select = wrapper.getComponent(NSelect)
+  await flushPromises()
+  const select = wrapper.getComponent(ElSelectV2)
   expect(select.props('multiple')).toBe(true)
-  expect(select.props('tag')).toBe(true)
-  expect(select.text()).toContain('+1')
+  expect(select.props('allowCreate')).toBe(true)
+  expect(select.text()).toMatch(/\+\s*1/)
   wrapper.unmount()
 })
 
@@ -42,27 +43,28 @@ test('standalone multiple select preserves values, free tags and summary when se
       modelValue: [false, 0, '0'],
     },
   })
-  const select = wrapper.getComponent(NSelect)
+  await flushPromises()
+  const select = wrapper.getComponent(ElSelectV2)
   const native = select.props('options')!
   expect(select.text()).toContain('未启用')
-  expect(select.text()).toContain('+2')
+  expect(select.text()).toMatch(/\+\s*2/)
   expect(select.text()).not.toContain('字符串零')
-  select.vm.$emit(
-    'update:value',
-    [native[0].value, native[1].value, '手工输入'],
-    [native[0], native[1], { label: '手工输入', value: '手工输入' }]
-  )
+  select.vm.$emit('update:modelValue', [
+    native[0].value,
+    native[1].value,
+    '手工输入',
+  ])
   expect(wrapper.emitted('update:modelValue')).toEqual([
     [[false, 0, '手工输入']],
   ])
   await wrapper.setProps({ modelValue: [false, 0, '手工输入'] })
   expect(select.props('options')).toBe(native)
-  select.vm.$emit('update:value', null, null)
+  select.vm.$emit('update:modelValue', null)
   expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[]])
   await wrapper.setProps({ readonly: true, maxTagCount: 3 })
   expect(select.props('disabled')).toBe(true)
   expect(select.text()).toContain('手工输入')
-  select.vm.$emit('update:value', [], [])
+  select.vm.$emit('update:modelValue', [])
   expect(wrapper.emitted('update:modelValue')).toHaveLength(2)
   wrapper.unmount()
 })
@@ -89,19 +91,21 @@ test('form and search reuse summary behavior and preserve caller tag-count overr
     },
   })
   expect(form.vm.getModel().tags).toEqual([])
-  const formSelect = form.getComponent(NSelect)
+  await vi.waitFor(() =>
+    expect(form.findComponent(ElSelectV2).exists()).toBe(true)
+  )
+  const formSelect = form.getComponent(ElSelectV2)
   const native = formSelect.props('options')!
   const selected = native.slice(0, 3)
   formSelect.vm.$emit(
-    'update:value',
-    selected.map(item => item.value),
-    selected
+    'update:modelValue',
+    selected.map(item => ('value' in item ? item.value : undefined))
   )
   await flushPromises()
   expect(formSelect.props('options')).toBe(native)
   expect(form.vm.getModel().tags).toEqual([false, 0, '0'])
-  expect(formSelect.text()).toContain('+2')
-  expect(search.getComponent(NSelect).text()).toContain('+1')
+  expect(formSelect.text()).toMatch(/\+\s*2/)
+  expect(search.getComponent(ElSelectV2).text()).toMatch(/\+\s*1/)
   form.unmount()
   search.unmount()
 })
@@ -134,12 +138,16 @@ test('linked cascader forwards cached options with numeric zero and lazy treeSel
     }
   )
   await vi.waitFor(() => {
-    expect(wrapper.getComponent(NCascader).text()).toContain('华东区域')
-    expect(wrapper.getComponent(NTreeSelect).text()).toContain('根部门')
+    expect(
+      wrapper.getComponent(ElCascader).get('input').element.value
+    ).toContain('华东区域')
+    expect(wrapper.getComponent(ElTreeSelect).text()).toContain('根部门')
   })
   await wrapper.vm.setFieldValue('category', '华南')
   await vi.waitFor(() =>
-    expect(wrapper.getComponent(NCascader).text()).toContain('华南区域')
+    expect(
+      wrapper.getComponent(ElCascader).get('input').element.value
+    ).toContain('华南区域')
   )
   expect(wrapper.vm.getModel().area).toBe(0)
   expect(wrapper.vm.getModel().parent).toBe(0)

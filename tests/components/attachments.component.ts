@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { NSelect } from 'naive-ui'
+import { ElSelect } from 'element-plus'
 import { describe, expect, test, vi } from 'vitest'
 import { defineComponent, h, KeepAlive, ref } from 'vue'
 import C_Attachments from '../../src/components/C_Attachments/index.vue'
@@ -69,7 +69,7 @@ describe('C_Attachments', () => {
     ).toBe('https://files.example/report')
     expect(wrapper.emitted('update:selectedKey')).toEqual([[0], ['0']])
 
-    wrapper.getComponent(NSelect).vm.$emit('update:value', '生产')
+    wrapper.getComponent(ElSelect).vm.$emit('update:modelValue', '生产')
     await wrapper.vm.$nextTick()
     expect(wrapper.findAll('.c-attachments__item')).toHaveLength(1)
     expect(wrapper.text()).toContain('上传中64%')

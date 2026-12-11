@@ -78,7 +78,7 @@
                       <strong>{{ getTask(item.key).title }}</strong>
                     </slot>
                   </div>
-                  <NDropdown
+                  <OptionMenu
                     v-if="
                       !blocked(item.key, column) &&
                       destinations.get(column.key)?.length
@@ -89,17 +89,17 @@
                       key => requestMove(item.key, lane.key, key, 'menu')
                     "
                   >
-                    <NButton
-                      attr-type="button"
-                      quaternary
-                      :size="densityValues.size"
+                    <ElButton
+                      native-type="button"
+                      text
+                      :size="elementSize(densityValues.size)"
                       :aria-label="
                         t('moveTask', { task: getTask(item.key).title })
                       "
                     >
                       {{ t('move') }}
-                    </NButton>
-                  </NDropdown>
+                    </ElButton>
+                  </OptionMenu>
                 </article>
               </template>
             </C_Draggable>
@@ -117,8 +117,12 @@
 </template>
 
 <script setup lang="ts" generic="T extends TaskBoardTask = TaskBoardTask">
+  import { ElButton } from 'element-plus'
+  import OptionMenu from '../../adapters/element-plus/OptionMenu.vue'
+  import { elementSize } from '../../adapters/element-plus/controls'
+
   import { computed, shallowRef } from 'vue'
-  import { NButton, NDropdown } from 'naive-ui'
+
   import { useComponentDensity } from '../../composables/useComponentDensity'
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { resolveComponentDensity } from '../../core/density'

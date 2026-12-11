@@ -22,3 +22,18 @@
   white-space: nowrap;
   user-select: none;
 }
+
+/* 原生面板挂载到 body，只缩减本组件明确隐藏的时分列。 */
+:global(.c-time-popper--partial .el-time-spinner) {
+  display: flex;
+}
+
+:global(.c-time-popper--partial .el-time-spinner .el-time-spinner__wrapper) {
+  width: auto;
+  flex: 1;
+}
+
+:global(.c-time-popper--hide-hours .el-time-spinner__wrapper:first-child),
+:global(.c-time-popper--hide-minutes .el-time-spinner__wrapper:nth-child(2)) {
+  display: none;
+}

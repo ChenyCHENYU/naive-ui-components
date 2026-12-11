@@ -1,16 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import {
-  NAlert,
-  NButton,
-  NCard,
-  NEmpty,
-  NForm,
-  NGrid,
-  NGridItem,
-  NSpace,
-  NSelect,
-} from 'naive-ui'
+import { C_Select } from '../../src/internal/sourceControls'
+import { ElButton } from 'element-plus'
 import C_Table from '../../src/components/C_Table/index.vue'
 import C_Form from '../../src/components/C_Form/index.vue'
 import type { TableInstance } from '../../src/components/C_Table/types'
@@ -32,7 +23,6 @@ interface Row {
   name: string
 }
 
-const components = { NAlert, NButton, NCard, NEmpty, NGrid, NGridItem, NSpace }
 const source = (): Row[] => [
   { id: 1, name: 'First' },
   { id: 2, name: 'Second' },
@@ -42,7 +32,6 @@ function mountModal(onSave = vi.fn()) {
   const data = source()
   const wrapper = mount(C_Table<Row>, {
     attachTo: document.body,
-    global: { components },
     props: {
       data,
       columns: [{ key: 'name', title: 'Name', required: true }],
@@ -56,7 +45,7 @@ function mountModal(onSave = vi.fn()) {
   const api = wrapper.vm as unknown as TableInstance<Row>
   const saveButton = () => {
     const button = wrapper
-      .findAllComponents(NButton)
+      .findAllComponents(ElButton)
       .find(candidate => candidate.text() === '保存')
     expect(button, 'the real teleported modal save button').toBeDefined()
     return button!
@@ -147,10 +136,10 @@ describe('table modal asynchronous form ownership', () => {
     })
     api.startEdit(1)
     await vi.waitFor(() =>
-      expect(wrapper.findComponent(NSelect).exists()).toBe(true)
+      expect(wrapper.findComponent(C_Select).exists()).toBe(true)
     )
-    expect(wrapper.getComponent(NSelect).text()).toContain('首条')
-    wrapper.getComponent(NSelect).vm.$emit('update:value', 'Second')
+    expect(wrapper.getComponent(C_Select).text()).toContain('首条')
+    wrapper.getComponent(C_Form).vm.$.exposed?.setFieldValue('name', 'Second')
     await flushPromises()
     await saveButton().trigger('click')
     await flushPromises()
@@ -162,21 +151,28 @@ describe('table modal asynchronous form ownership', () => {
   test.each(['model', 'target', 'cancel', 'unmount'] as const)(
     'a pending real form validation cannot save after a %s change',
     async change => {
+      let resolveValidation!: () => void
+      const validation = new Promise<void>(resolve => {
+        resolveValidation = resolve
+      })
+      const validate = vi.fn(() => validation)
       const { wrapper, api, data, onSave, saveButton } = mountModal()
+      await wrapper.setProps({
+        columns: [
+          {
+            key: 'name',
+            title: 'Name',
+            editProps: { rules: [{ asyncValidator: validate }] },
+          },
+        ],
+      })
       api.startEdit(1)
       await vi.waitFor(() =>
         expect(wrapper.findComponent(C_Form).exists()).toBe(true)
       )
       await flushPromises()
-      let resolveValidation!: () => void
-      const validation = new Promise<{ warnings: undefined }>(resolve => {
-        resolveValidation = () => resolve({ warnings: undefined })
-      })
-      const validate = vi
-        .spyOn(wrapper.getComponent(NForm).vm, 'validate')
-        .mockImplementation(() => validation)
       await saveButton().trigger('click')
-      expect(validate).toHaveBeenCalledTimes(1)
+      await vi.waitFor(() => expect(validate).toHaveBeenCalledTimes(1))
 
       if (change === 'model') {
         await wrapper.getComponent(C_Form).get('input').setValue('Changed')

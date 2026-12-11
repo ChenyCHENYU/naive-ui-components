@@ -34,11 +34,9 @@
         <span>{{ t('upload.totalProgress') }}</span>
         <span>{{ totalPercent }}%</span>
       </div>
-      <NProgress
+      <ElProgress
         :percentage="totalPercent"
-        :height="6"
-        :border-radius="3"
-        :show-indicator="false"
+        :show-text="false"
         status="success"
       />
     </div>
@@ -65,10 +63,12 @@
 </template>
 
 <script setup lang="ts">
+  import { ElProgress } from 'element-plus'
+
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { useUploadLocale } from './locale'
   import { ref, computed, watch } from 'vue'
-  import { NProgress } from 'naive-ui'
+
   import type {
     UploadProps,
     UploadExpose,

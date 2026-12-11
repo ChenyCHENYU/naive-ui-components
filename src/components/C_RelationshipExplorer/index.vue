@@ -5,15 +5,15 @@
     :aria-label="t('relations.title')"
     :aria-busy="loading || undefined"
   >
-    <NSelect
-      :value="modelValue ?? null"
+    <LocalSelect
+      :model-value="modelValue ?? null"
       :options="options"
       filterable
       virtual-scroll
       size="small"
       :placeholder="t('relations.select')"
       :aria-label="t('relations.select')"
-      @update:value="navigate"
+      @update:model-value="navigate"
     />
     <template v-if="current">
       <div
@@ -75,13 +75,13 @@
             name="details"
             :node="current"
           />
-          <NButton
+          <ElButton
             v-if="expandable"
             size="small"
             :loading="loading"
             :disabled="loading"
             @click="emit('expand', current)"
-            >{{ t('relations.expand') }}</NButton
+            >{{ t('relations.expand') }}</ElButton
           >
         </section>
       </div>
@@ -95,8 +95,11 @@
 </template>
 
 <script setup lang="ts" generic="T extends RelationshipNode = RelationshipNode">
+  import { ElButton } from 'element-plus'
+  import LocalSelect from '../C_Select/index.vue'
+
   import { computed } from 'vue'
-  import { NButton, NSelect } from 'naive-ui'
+
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { useScopedComponentLocale } from '../_shared/useScopedComponentLocale'
   import type {

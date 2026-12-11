@@ -6,15 +6,15 @@
     <header class="c-attachments__header">
       <strong>{{ resolvedTitle }}</strong>
       <slot name="upload">
-        <NButton
+        <ElButton
           v-if="uploadable"
-          attr-type="button"
+          native-type="button"
           type="primary"
-          secondary
-          :size="size"
+          plain
+          :size="elementSize(size)"
           :disabled="disabled"
           @click="emit('upload')"
-          >{{ t('attachments.upload') }}</NButton
+          >{{ t('attachments.upload') }}</ElButton
         >
       </slot>
     </header>
@@ -24,16 +24,17 @@
       class="c-attachments__layout"
     >
       <div class="c-attachments__navigation">
-        <NSelect
+        <ElSelect
           v-if="categories.length"
-          v-model:value="category"
+          v-model="category"
+          :value-on-clear="null"
           class="c-attachments__filter"
           clearable
           filterable
-          :size="size"
+          :size="elementSize(size)"
           :options="categories"
           :placeholder="t('attachments.allCategories')"
-          :input-props="{ 'aria-label': t('attachments.category') }"
+          v-bind="{ 'aria-label': t('attachments.category') }"
         />
         <ul
           class="c-attachments__list"
@@ -88,24 +89,24 @@
               v-if="downloadable || removable"
               class="c-attachments__actions"
             >
-              <NButton
+              <ElButton
                 v-if="downloadable"
-                attr-type="button"
-                secondary
-                :size="size"
+                native-type="button"
+                plain
+                :size="elementSize(size)"
                 :disabled="disabled"
                 @click="emit('download', current)"
-                >{{ t('attachments.download') }}</NButton
+                >{{ t('attachments.download') }}</ElButton
               >
-              <NButton
+              <ElButton
                 v-if="removable"
-                attr-type="button"
-                tertiary
-                type="error"
-                :size="size"
+                native-type="button"
+                text
+                type="danger"
+                :size="elementSize(size)"
                 :disabled="disabled"
                 @click="emit('remove', current)"
-                >{{ t('attachments.remove') }}</NButton
+                >{{ t('attachments.remove') }}</ElButton
               >
             </div>
           </header>
@@ -117,7 +118,7 @@
               :item="current"
               :kind="kind"
             >
-              <NEmpty
+              <ElEmpty
                 v-if="(!current.file && !previewUrl) || kind === 'unknown'"
                 :description="t('attachments.previewUnavailable')"
               />
@@ -142,14 +143,14 @@
             </slot>
           </div>
         </template>
-        <NEmpty
+        <ElEmpty
           v-else
           class="c-attachments__placeholder"
           :description="t('attachments.choose')"
         />
       </section>
     </div>
-    <NEmpty
+    <ElEmpty
       v-else
       class="c-attachments__placeholder"
       :description="t('attachments.empty')"
@@ -158,6 +159,9 @@
 </template>
 
 <script setup lang="ts" generic="T extends AttachmentItem = AttachmentItem">
+  import { ElButton, ElEmpty, ElSelect } from 'element-plus'
+  import { elementSize } from '../../adapters/element-plus/controls'
+
   import {
     computed,
     defineAsyncComponent,
@@ -168,7 +172,7 @@
     ref,
     watch,
   } from 'vue'
-  import { NButton, NEmpty, NSelect } from 'naive-ui'
+
   import { useComponentDensity } from '../../composables/useComponentDensity'
   import { useAttachmentsLocale } from './locale'
   import { resolveComponentDensity } from '../../core/density'

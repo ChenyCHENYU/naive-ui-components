@@ -1,10 +1,10 @@
 {
-  "name": "@robot-admin/naive-ui-components",
+  "name": "@robot-admin/element-plus-components",
   "publishConfig": {
     "access": "public"
   },
   "version": "0.43.8",
-  "description": "基于 Naive UI 的 Vue 3 组件库",
+  "description": "基于 Element Plus 的 Vue 3 组件库",
   "packageManager": "bun@1.4.2",
   "engines": {
     "node": ">=20.19.0",
@@ -103,13 +103,13 @@
     "vue",
     "vue3",
     "components",
-    "naive-ui",
+    "element-plus",
     "typescript",
     "ui-library"
   ],
   "author": "CHENY <ycyplus@gmail.com>",
   "license": "MIT",
-  "homepage": "https://github.com/ChenyCHENYU/naive-ui-components#readme",
+  "homepage": "https://github.com/ChenyCHENYU/naive-ui-components/tree/feat/element-plus-components-20261211#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ChenyCHENYU/naive-ui-components.git"
@@ -132,6 +132,7 @@
     "check:consumer-size": "node scripts/check-consumer-size.js",
     "check:audit": "node scripts/check-dependency-security.js",
     "check:package": "node scripts/check-package-contract.js",
+    "check:element-plus": "node scripts/check-element-plus-migration.js",
     "check:quality": "node scripts/check-source-quality.js",
     "check:consumer-types": "vue-tsc --noEmit -p tests/consumer/tsconfig.json",
     "check:consumer-contracts": "node scripts/check-consumer-contracts.js",
@@ -139,7 +140,7 @@
     "test:browser": "playwright test --config playwright.config.ts",
     "test:performance": "playwright test --config playwright.performance.config.ts",
     "type-check:e2e": "tsc --noEmit -p e2e/tsconfig.json",
-    "prepublishOnly": "bun run check:audit && bun run verify",
+    "prepublishOnly": "bun run check:element-plus && bun run check:audit && bun run verify",
     "release": "changeset publish",
     "changeset": "changeset",
     "version": "changeset version",
@@ -162,7 +163,7 @@
   },
   "peerDependencies": {
     "vue": "^3.5.3",
-    "naive-ui": "^2.35.0",
+    "element-plus": "^2.14.9",
     "vue-router": "^4.6.4 || ^5.3.1",
     "sortablejs": "^1.15.7"
   },
@@ -236,6 +237,7 @@
     "@vue/test-utils": "^2.5.1",
     "commitizen": "4.3.2",
     "cz-customizable": "^7.5.4",
+    "element-plus": "2.14.9",
     "eslint": "^10.9.1",
     "eslint-plugin-jsdoc": "^62.9.0",
     "eslint-plugin-oxlint": "^1.80.0",
@@ -243,7 +245,6 @@
     "happy-dom": "21.0.4",
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0",
-    "naive-ui": "^2.45.3",
     "oxlint": "^1.80.0",
     "postcss": "8.5.26",
     "postcss-selector-parser": "7.1.6",

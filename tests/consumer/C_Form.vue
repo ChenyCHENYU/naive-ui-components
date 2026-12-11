@@ -41,7 +41,7 @@
     SPEC_RULES,
     type SubmitEventPayload,
     type ComponentDensity,
-  } from '@robot-admin/naive-ui-components/C_Form'
+  } from '@robot-admin/element-plus-components/C_Form'
 
   interface EmployeeForm {
     id: string

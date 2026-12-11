@@ -7,4 +7,7 @@ export type {
   MenuProps,
   MenuValue,
   MenuKey,
+  MenuOption,
+  MenuDropdownOptions,
+  MenuThemeOverrides,
 } from './types'

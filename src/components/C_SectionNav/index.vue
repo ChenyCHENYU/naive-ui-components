@@ -28,8 +28,8 @@
 </template>
 
 <script setup lang="ts" generic="K extends string">
-  import { computed, type ComponentPublicInstance } from 'vue'
-  import { useThemeVars } from 'naive-ui'
+  import type { ComponentPublicInstance } from 'vue'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { useComponentLocale } from '../../composables/useComponentLocale'
   import type { SectionNavItem, SectionNavProps } from './types'
 
@@ -40,14 +40,7 @@
     select: [key: K]
   }>()
   const { t } = useComponentLocale(() => props.locale)
-  const theme = useThemeVars()
-  const themeStyle = computed(() => ({
-    '--c-section-primary': theme.value.primaryColor,
-    '--c-section-text': theme.value.textColor2,
-    '--c-section-error': theme.value.errorColor,
-    '--c-section-active': theme.value.actionColor,
-    '--c-section-radius': theme.value.borderRadius,
-  }))
+  const themeStyle = useElementComponentTheme()
   const buttons = new Map<K, HTMLButtonElement>()
   const setButton = (
     key: K,

@@ -1,18 +1,20 @@
 <template>
-  <NModal
+  <ElDialog
     v-if="active"
-    v-model:show="modalVisible"
-    preset="card"
+    :model-value="modalVisible"
     :title="modalTitle"
-    :aria-label="modalTitle"
-    :style="{ ...componentTheme, ...modalStyles.shell }"
-    :header-style="modalStyles.header"
-    :content-style="modalStyles.content"
-    :footer-style="modalStyles.footer"
+    :width="modalStyles.shell.width"
+    :style="modalShellStyle"
+    append-to-body
+    align-center
+    destroy-on-close
+    header-class="c-form-modal__header"
+    body-class="c-form-modal__body"
     footer-class="c-form-modal__footer"
-    :mask-closable="maskClosable && !busy"
-    :close-on-esc="closeOnEsc && !busy"
-    :closable="closable && !busy"
+    :close-on-click-modal="maskClosable && !busy"
+    :close-on-press-escape="closeOnEsc && !busy"
+    :show-close="closable && !busy"
+    :before-close="handleDialogClose"
     class="c-form-modal"
     :class="`c-form-modal--${density}`"
   >
@@ -65,7 +67,7 @@
         :config="footerConfig"
       />
     </template>
-  </NModal>
+  </ElDialog>
 </template>
 
 <script setup lang="ts" generic="T extends object = FormRecord">
@@ -79,7 +81,8 @@
     shallowRef,
     watch,
   } from 'vue'
-  import { NModal } from 'naive-ui'
+  import { ElDialog } from 'element-plus'
+  import { useElementOverlayTheme } from '../../adapters/element-plus/theme'
   import C_ActionBar from '../C_ActionBar/index.vue'
   import { defineActions } from '../C_ActionBar/presets'
   import {
@@ -137,12 +140,9 @@
   )
 
   const active = ref(true)
-  const modalVisible = computed({
-    get: () => active.value && props.editor.visible.value,
-    set: value => {
-      if (!value) void close()
-    },
-  })
+  const modalVisible = computed(
+    () => active.value && props.editor.visible.value
+  )
   const modalTitle = computed(() => props.editor.title.value)
   const session = ref(0)
   const afterFormFields = new Set<FieldPath<T>>()
@@ -211,6 +211,21 @@
   const modalStyles = computed(() =>
     resolveFormModalStyles(props.width, density.value)
   )
+  const modalShellStyle = useElementOverlayTheme(
+    () => {
+      const { shell, header, content, footer } = modalStyles.value
+      return {
+        ...componentTheme.value,
+        ...shell,
+        '--c-form-modal-header-height': header.minHeight,
+        '--c-form-modal-header-padding': header.padding,
+        '--c-form-modal-body-padding': content.padding,
+        '--c-form-modal-footer-padding': footer.padding,
+      }
+    },
+    () => modalVisible.value
+  )
+
   const formModel = computed<T>({
     // 打开新会话前编辑器可暂时没有草稿；真实字段初值由 C_Form 配置补齐。
     get: () => props.editor.model.value ?? ({} as T),
@@ -358,6 +373,11 @@
     })
   }
 
+  function handleDialogClose() {
+    // 弹窗的关闭请求统一交给编辑会话，草稿确认后才变更可见状态。
+    void close()
+  }
+
   defineExpose<FormModalInstance>({ requestDiscard })
 
   const footerConfig = computed<ActionBarConfig>(() => {
@@ -402,3 +422,44 @@
     ])
   )
 </script>
+
+<style>
+  .c-form-modal.el-dialog {
+    --el-dialog-padding-primary: 0px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .c-form-modal > .c-form-modal__header {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-height: var(--c-form-modal-header-height);
+    padding: var(--c-form-modal-header-padding);
+    padding-inline-end: 40px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+    flex-shrink: 0;
+  }
+
+  .c-form-modal .el-dialog__title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .c-form-modal .el-dialog__headerbtn {
+    height: var(--c-form-modal-header-height);
+  }
+
+  .c-form-modal > .c-form-modal__body {
+    min-height: 0;
+    padding: var(--c-form-modal-body-padding);
+    overflow: auto;
+  }
+
+  .c-form-modal > .c-form-modal__footer {
+    padding: var(--c-form-modal-footer-padding);
+    border-top: 1px solid var(--el-border-color-lighter);
+    background: var(--el-fill-color-lighter);
+    flex-shrink: 0;
+  }
+</style>

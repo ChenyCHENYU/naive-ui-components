@@ -3,7 +3,12 @@ import { resolveComponentDensity } from '../../../core/density'
 import { ref, computed, watch } from 'vue'
 import type { TemporalValueMode } from '../../../core/temporalField'
 import { formatLocalTime, parseLocalTime } from '../../../utils/localTime'
-import type { TimeModelValue, TimeMode, TimeRuntimeProps } from '../types'
+import type {
+  TimeModelValue,
+  TimeMode,
+  TimeRuntimeProps,
+  TimePickerPassThrough,
+} from '../types'
 
 type RuntimeModel = TimeModelValue<TimeMode, TemporalValueMode>
 
@@ -76,7 +81,7 @@ export function useTimeSelection(
     }
   }
 
-  function pickerAttrs(overrides?: Record<string, unknown>) {
+  function pickerAttrs(overrides?: TimePickerPassThrough) {
     const format =
       typeof overrides?.format === 'string'
         ? overrides.format
@@ -110,7 +115,7 @@ export function useTimeSelection(
   const mergedEndAttrs = computed(() => pickerAttrs(props.endTimeProps))
   const endFields = computed(() => visibleFields(mergedEndAttrs.value.format))
 
-  const isLocked = (attrs: Record<string, unknown>) =>
+  const isLocked = (attrs: TimePickerPassThrough) =>
     props.disabled ||
     props.readonly ||
     attrs.disabled === true ||
@@ -208,15 +213,14 @@ export function useTimeSelection(
     emitModel()
   }
 
+  const isEndValueInvalid = (value: number) =>
+    props.enableTimeRestriction &&
+    startTime.value !== null &&
+    timeOfDay(value) <= timeOfDay(startTime.value)
+
   const handleEndTimeChange = (value: number | null) => {
     if (endTimeDisabled.value) return
-    const accepted =
-      props.enableTimeRestriction &&
-      value !== null &&
-      startTime.value !== null &&
-      timeOfDay(value) <= timeOfDay(startTime.value)
-        ? null
-        : value
+    const accepted = value !== null && isEndValueInvalid(value) ? null : value
     endTime.value = accepted
     emit('change-end', accepted)
     if (mode.value === 'range') emit('change-range', startTime.value, accepted)
@@ -290,6 +294,7 @@ export function useTimeSelection(
     isEndHourDisabled,
     isEndMinuteDisabled,
     isEndSecondDisabled,
+    isEndValueInvalid,
     handleStartTimeChange,
     handleEndTimeChange,
     handleSingleTimeChange,

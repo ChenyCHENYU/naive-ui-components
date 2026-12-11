@@ -13,12 +13,12 @@
       class="c-tree-toolbar"
     >
       <div class="toolbar-left">
-        <NInput
+        <ElInput
           v-if="searchable"
-          v-model:value="currentSearchPattern"
-          :size="density.size"
+          v-model="currentSearchPattern"
+          :size="controlSize"
           :placeholder="searchPlaceholder ?? t('common.search')"
-          :input-props="{ 'aria-label': t('tree.search') }"
+          :aria-label="t('tree.search')"
           clearable
           class="search-input"
           :disabled="Boolean(searchSource && (disabled ?? treeProps?.disabled))"
@@ -29,14 +29,14 @@
               name="mdi:magnify"
               :size="16"
           /></template>
-        </NInput>
+        </ElInput>
       </div>
       <div class="toolbar-right">
         <slot name="toolbar-actions">
-          <NButton
+          <ElButton
             v-if="addable"
             type="primary"
-            :size="density.size"
+            :size="controlSize"
             @click="handleAdd()"
           >
             <template #icon
@@ -45,9 +45,9 @@
                 :size="16"
             /></template>
             {{ addText ?? t('common.add') }}
-          </NButton>
-          <NButton
-            :size="density.size"
+          </ElButton>
+          <ElButton
+            :size="controlSize"
             :disabled="!data.length"
             :aria-pressed="isAllExpanded"
             @click="toggleExpandAll"
@@ -58,10 +58,10 @@
                 :size="16"
             /></template>
             {{ isAllExpanded ? t('tree.collapseAll') : t('tree.expandAll') }}
-          </NButton>
-          <NButton
+          </ElButton>
+          <ElButton
             v-if="refreshable"
-            :size="density.size"
+            :size="controlSize"
             @click="handleRefresh"
           >
             <template #icon
@@ -70,7 +70,7 @@
                 :size="16"
             /></template>
             {{ t('common.refresh') }}
-          </NButton>
+          </ElButton>
         </slot>
       </div>
     </div>
@@ -87,11 +87,11 @@
       <span v-if="search.loading.value">{{ t('tree.searchLoading') }}</span>
       <template v-else-if="search.error.value">
         <span>{{ t('tree.searchFailed') }}</span>
-        <NButton
+        <ElButton
           text
           size="small"
           @click="search.run"
-          >{{ t('common.retry') }}</NButton
+          >{{ t('common.retry') }}</ElButton
         >
       </template>
       <span v-else-if="!search.ready.value">{{
@@ -111,27 +111,27 @@
           })
         }}</span>
         <div class="c-tree-search-navigation">
-          <NButton
+          <ElButton
             text
             size="small"
             :disabled="!search.matches.value.length"
             :aria-label="t('tree.searchPrevious')"
             @click="search.previousMatch"
-            >{{ t('tree.searchPrevious') }}</NButton
+            >{{ t('tree.searchPrevious') }}</ElButton
           >
-          <NButton
+          <ElButton
             text
             size="small"
             :disabled="!search.matches.value.length"
             :aria-label="t('tree.searchNext')"
             @click="search.nextMatch"
-            >{{ t('tree.searchNext') }}</NButton
+            >{{ t('tree.searchNext') }}</ElButton
           >
         </div>
       </template>
     </div>
     <div class="c-tree-container">
-      <NTree
+      <TreeSurface
         ref="treeRef"
         v-bind="treeBindings"
         class="tree-instance"
@@ -141,7 +141,7 @@
           #empty
           ><slot name="empty"
         /></template>
-      </NTree>
+      </TreeSurface>
     </div>
   </div>
 </template>
@@ -150,7 +150,8 @@
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { useComponentLocale } from '../../component-config'
   import { computed } from 'vue'
-  import { NInput, NButton, NTree, useThemeVars } from 'naive-ui'
+  import { ElInput, ElButton } from 'element-plus'
+  import TreeSurface from './TreeSurface.vue'
   import C_Icon from '../C_Icon/index.vue'
   import { useTreeOperations } from './composables/useTreeOperations'
   import type { TreeProps, TreeEmits, TreeSlots, TreeNodeData } from './types'
@@ -178,13 +179,12 @@
   const emit = defineEmits<TreeEmits<T>>()
   const slots = defineSlots<TreeSlots<T>>()
   const componentTheme = useComponentTheme()
-  const theme = useThemeVars()
   const themeStyle = computed(() => ({
     ...componentTheme.value,
-    '--c-tree-border': theme.value.borderColor,
-    '--c-tree-surface': theme.value.actionColor,
-    '--c-tree-radius': theme.value.borderRadius,
-    '--c-tree-text-secondary': theme.value.textColor2,
+    '--c-tree-border': 'var(--c-theme-border)',
+    '--c-tree-surface': 'var(--c-theme-bg-muted)',
+    '--c-tree-radius': 'var(--c-theme-radius)',
+    '--c-tree-text-secondary': 'var(--c-theme-text-2)',
   }))
   const {
     currentSearchPattern,
@@ -198,7 +198,11 @@
     handleRefresh,
     expose,
   } = useTreeOperations(props, emit, slots)
-  const handleSearchKeydown = (event: KeyboardEvent) => {
+  const controlSize = computed(() =>
+    density.value.size === 'medium' ? 'default' : density.value.size
+  )
+  const handleSearchKeydown = (event: Event) => {
+    if (!(event instanceof KeyboardEvent)) return
     if (!props.searchSource || event.key !== 'Enter' || event.isComposing)
       return
     event.preventDefault()

@@ -11,7 +11,7 @@ import {
   type ComputedRef,
   type MaybeRefOrGetter,
 } from 'vue'
-import type { DataTableRowKey } from 'naive-ui'
+import type { DataTableRowKey } from '../tableSurfaceTypes'
 import type { DataRecord } from '../types'
 import { flattenTableRows } from '../helpers'
 

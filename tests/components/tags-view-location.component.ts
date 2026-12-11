@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
-import { NTag, NDropdown } from 'naive-ui'
+import { ElTag, ElDropdown } from 'element-plus'
 import C_TagsView from '../../src/components/C_TagsView/index.vue'
 
 test('query changes update one tag and closing another restores its saved query/hash address', async () => {
@@ -19,7 +19,7 @@ test('query changes update one tag and closing another restores its saved query/
     props: { persistKey: '' },
     global: {
       plugins: [router],
-      components: { NTag, NDropdown },
+      components: { ElTag, ElDropdown },
       stubs: { C_Icon: true },
     },
   })
@@ -32,13 +32,13 @@ test('query changes update one tag and closing another restores its saved query/
     )
     await router.push('/list?status=open')
     await flushPromises()
-    await wrapper.get('[data-path="/order"]').trigger('click')
+    await wrapper.get('[data-path="/order"] .tag-navigation').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/order?id=2#items')
     await router.push('/list?status=closed')
     await flushPromises()
     wrapper
-      .findAllComponents(NTag)
+      .findAllComponents(ElTag)
       .find(tag => tag.attributes('data-path') === '/list')!
       .vm.$emit('close', new MouseEvent('click'))
     await flushPromises()

@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { NAutoComplete, NSelect } from 'naive-ui'
+import { ElAutocomplete, ElSelectV2 } from 'element-plus'
 import { defineComponent, h, ref } from 'vue'
 import { expect, test, vi } from 'vitest'
 import C_Form from '../../src/components/C_Form/index.vue'
@@ -93,11 +93,11 @@ test.each(['form', 'search'] as const)(
       )
     )
     await vi.waitFor(() =>
-      expect(wrapper.findComponent(NSelect).exists()).toBe(true)
+      expect(wrapper.findComponent(ElSelectV2).exists()).toBe(true)
     )
-    const select = wrapper.getComponent(NSelect)
-    select.vm.$emit('update:show', true)
-    select.vm.$emit('search', '零')
+    const select = wrapper.getComponent(ElSelectV2)
+    select.vm.$emit('visible-change', true)
+    select.props('remoteMethod')?.('零')
     await vi.waitFor(() =>
       expect(source.request).toHaveBeenCalledWith(
         expect.objectContaining({ search: '零', filters: { warehouse: 'A' } })
@@ -111,13 +111,13 @@ test.each(['form', 'search'] as const)(
       )
     )
     await vi.waitFor(() =>
-      expect(wrapper.findComponent(NAutoComplete).exists()).toBe(true)
+      expect(wrapper.findComponent(ElAutocomplete).exists()).toBe(true)
     )
-    const input = wrapper.getComponent(NAutoComplete)
-    input.vm.$emit('update:value', '自由备注')
+    const input = wrapper.getComponent(ElAutocomplete)
+    await input.get('input').setValue('自由备注')
     await flushPromises()
     expect(model.value.text).toBe('自由备注')
-    input.vm.$emit('update:value', null)
+    await input.get('input').setValue('')
     await flushPromises()
     expect(model.value.text).toBe('')
   }
@@ -160,37 +160,40 @@ test('表单来源助手从原始记录回填多个字段并在清空时交付 n
           ],
           renderers,
         })
-    )
+    ),
+    { attachTo: document.body }
   )
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NSelect).exists()).toBe(true)
+    expect(wrapper.findComponent(ElSelectV2).exists()).toBe(true)
   )
-  const select = wrapper.getComponent(NSelect)
-  select.vm.$emit('update:show', true)
-  select.vm.$emit('search', '零')
+  const select = wrapper.getComponent(ElSelectV2)
+  select.vm.$emit('visible-change', true)
+  select.props('remoteMethod')?.('零')
   await vi.waitFor(() => expect(select.props('options')).toHaveLength(1))
-  const option = select.props('options')![0]
-  select.vm.$emit('update:value', 0, option)
+  select.vm.$emit('update:modelValue', 0)
   await flushPromises()
   expect(onSelect).toHaveBeenLastCalledWith(rows[0])
   expect(model.value).toMatchObject({ location: 0, address: 'A区' })
-  select.vm.$emit('update:value', null, null)
+  select.vm.$emit('update:modelValue', null)
   await flushPromises()
   expect(onSelect).toHaveBeenLastCalledWith(null)
   expect(model.value).toMatchObject({ location: null, address: '' })
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NAutoComplete).exists()).toBe(true)
+    expect(wrapper.findComponent(ElAutocomplete).exists()).toBe(true)
   )
-  const autocomplete = wrapper.getComponent(NAutoComplete)
-  autocomplete.vm.$emit('update:value', '库')
-  await vi.waitFor(() => expect(autocomplete.props('options')).toHaveLength(1))
-  const suggestion = autocomplete.props('options')![0]
-  if (typeof suggestion === 'string') throw new Error('预期完整候选项')
-  autocomplete.vm.$emit('select', suggestion.value)
-  autocomplete.vm.$emit('update:value', suggestion.label)
+  const autocomplete = wrapper.getComponent(ElAutocomplete)
+  const field = autocomplete.get('input')
+  field.element.focus()
+  await field.setValue('库')
+  const option = () =>
+    document.querySelector<HTMLElement>(
+      '.el-autocomplete-suggestion [role=option]'
+    )
+  await vi.waitFor(() => expect(option()?.textContent).toBe('库位零'))
+  option()?.click()
   await flushPromises()
   expect(model.value).toMatchObject({ text: '库位零', address: 'A区' })
-  autocomplete.vm.$emit('update:value', null)
+  await field.setValue('')
   await flushPromises()
   expect(model.value).toMatchObject({ text: '', address: '' })
 })
@@ -211,9 +214,10 @@ test('已有 select 观察者继续接收解码值，并保留完整 option 第�
       ],
     },
   })
-  const native = wrapper.getComponent(NSelect)
-  const selected = native.props('options')![0]
-  native.vm.$emit('update:value', 0, selected)
-  expect(observer).toHaveBeenCalledExactlyOnceWith(0, selected)
+  await vi.waitFor(() =>
+    expect(wrapper.findComponent(ElSelectV2).exists()).toBe(true)
+  )
+  wrapper.getComponent(ElSelectV2).vm.$emit('update:modelValue', 0)
+  expect(observer).toHaveBeenCalledExactlyOnceWith(0, option)
   expect(wrapper.vm.getModel().location).toBe(0)
 })

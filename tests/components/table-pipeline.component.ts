@@ -1,6 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import { NDataTable, NPagination, type PaginationProps } from 'naive-ui'
+import { DOMWrapper, mount, flushPromises } from '@vue/test-utils'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
+import TablePagination from '../../src/components/C_Table/components/TablePagination'
+import { type PaginationProps } from '../../src/components/C_Table/tableSurfaceTypes'
+import { ElPagination, ElSelectV2 } from 'element-plus'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type {
   DataRecord,
@@ -64,14 +67,20 @@ describe('table sorting, filtering and pagination integration', () => {
       wrapper.findAll('tbody tr').map(row => row.get('td:last-child').text())
     await flushPromises()
     expect(rows()).toEqual(['1', '2'])
-    wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+    wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
     await flushPromises()
     expect(rows()).toEqual(['3', '4'])
-    wrapper.getComponent(NDataTable).vm.$emit('update:filters', { name: ['1'] })
+    wrapper
+      .getComponent(TableSurface)
+      .vm.$emit('update:filters', { name: ['1'] })
     await flushPromises()
     expect(rows()).toEqual(['1'])
-    expect(wrapper.getComponent(NPagination).props('itemCount')).toBe(1)
-    expect(wrapper.getComponent(NPagination).props('page')).toBe(1)
+    expect(
+      wrapper.getComponent(TablePagination).props('pagination').itemCount
+    ).toBe(1)
+    expect(wrapper.getComponent(TablePagination).props('pagination').page).toBe(
+      1
+    )
   })
 
   test('keeps server order and total in remote mode', async () => {
@@ -95,11 +104,12 @@ describe('table sorting, filtering and pagination integration', () => {
       },
     })
     await flushPromises()
-    expect(wrapper.getComponent(NDataTable).props('remote')).toBe(true)
     expect(
       wrapper.findAll('tbody tr').map(row => row.get('td:last-child').text())
     ).toEqual(['4', '3', '2', '1'])
-    expect(wrapper.getComponent(NPagination).props('itemCount')).toBe(100)
+    expect(
+      wrapper.getComponent(TablePagination).props('pagination').itemCount
+    ).toBe(100)
   })
 
   test('native pagination owns exactly one pager without extra configuration', async () => {
@@ -122,67 +132,61 @@ describe('table sorting, filtering and pagination integration', () => {
       },
     })
     await flushPromises()
-    expect(wrapper.findAllComponents(NPagination)).toHaveLength(1)
-    expect(wrapper.getComponent(NPagination).props('pageSlot')).toBe(5)
+    expect(wrapper.findAllComponents(TablePagination)).toHaveLength(1)
+    expect(
+      wrapper.getComponent(TablePagination).props('pagination').pageSlot
+    ).toBe(5)
     expect(wrapper.find('.pagination-wrapper').exists()).toBe(false)
     expect(
       wrapper.findAll('tbody tr').map(row => row.get('td:last-child').text())
     ).toEqual(['1'])
   })
 
-  test.each([false, true])(
-    'native local row numbers reuse the sort pass and clamp to the last filtered page (legacy getter: %s)',
-    async legacy => {
-      const source = Array.from({ length: 32 }, (_, index) => ({
-        id: ((index * 13) % 32) + 1,
-      }))
-      const sorter = vi.fn(
-        (left: DataRecord, right: DataRecord) =>
-          Number(left.id) - Number(right.id)
-      )
-      const wrapper = mount(C_Table<DataRecord>, {
-        props: {
-          data: source,
-          rowNumber: false,
-          columns: [
-            {
-              key: 'id',
-              title: 'ID',
-              sorter,
-              defaultSortOrder: 'ascend',
-              filter: (_value, row) => Number(row.id) <= 11,
-              defaultFilterOptionValues: ['keep'],
-            },
-          ],
-          pagination: { page: 9, pageSize: 5, pageCount: 50 },
-          config: { toolbar: { show: false } },
-        },
-      })
-      try {
-        await flushPromises()
-        sorter.mockClear()
-        await wrapper.setProps({ data: source.map(row => ({ ...row })) })
-        await flushPromises()
-        const nativeSortCalls = sorter.mock.calls.length
-        expect(nativeSortCalls).toBeGreaterThan(0)
-        if (legacy) {
-          const table = wrapper.getComponent(NDataTable)
-          Reflect.set(table.vm, 'getFilteredAndSortedData', undefined)
-          Reflect.set(table.vm, 'getCurrentPageData', undefined)
-        }
-        const updatedRows = source.map(row => ({ ...row }))
-        sorter.mockClear()
-        await wrapper.setProps({ data: updatedRows, rowNumber: true })
-        await flushPromises()
-        expect(sorter).toHaveBeenCalledTimes(nativeSortCalls)
-        const last = wrapper.get('tbody tr')
-        expect(last.get('td[data-col-key="_index"]').text()).toBe('11')
-        expect(last.get('td[data-col-key="id"]').text()).toBe('11')
-      } finally {
-        wrapper.unmount()
-      }
+  test('native local row numbers reuse the sort pass and clamp to the last filtered page', async () => {
+    const source = Array.from({ length: 32 }, (_, index) => ({
+      id: ((index * 13) % 32) + 1,
+    }))
+    const sorter = vi.fn(
+      (left: DataRecord, right: DataRecord) =>
+        Number(left.id) - Number(right.id)
+    )
+    const wrapper = mount(C_Table<DataRecord>, {
+      props: {
+        data: source,
+        rowNumber: false,
+        columns: [
+          {
+            key: 'id',
+            title: 'ID',
+            sorter,
+            defaultSortOrder: 'ascend',
+            filter: (_value, row) => Number(row.id) <= 11,
+            defaultFilterOptionValues: ['keep'],
+          },
+        ],
+        pagination: { page: 9, pageSize: 5, pageCount: 50 },
+        config: { toolbar: { show: false } },
+      },
+    })
+    try {
+      await flushPromises()
+      sorter.mockClear()
+      await wrapper.setProps({ data: source.map(row => ({ ...row })) })
+      await flushPromises()
+      const nativeSortCalls = sorter.mock.calls.length
+      expect(nativeSortCalls).toBeGreaterThan(0)
+      const updatedRows = source.map(row => ({ ...row }))
+      sorter.mockClear()
+      await wrapper.setProps({ data: updatedRows, rowNumber: true })
+      await flushPromises()
+      expect(sorter).toHaveBeenCalledTimes(nativeSortCalls)
+      const last = wrapper.get('tbody tr')
+      expect(last.get('td[data-col-key="_index"]').text()).toBe('11')
+      expect(last.get('td[data-col-key="id"]').text()).toBe('11')
+    } finally {
+      wrapper.unmount()
     }
-  )
+  })
 
   test('native pagination methods follow uncontrolled page and page-size updates', async () => {
     const wrapper = mount(C_Table, {
@@ -200,14 +204,14 @@ describe('table sorting, filtering and pagination integration', () => {
     })
     await flushPromises()
     const api = wrapper.vm as unknown as TableInstance
-    const table = wrapper.getComponent(NDataTable)
+    const table = wrapper.getComponent(TableSurface)
     expect(api.getTotalPages()).toBe(3)
     api.resetToFirstPage()
     await flushPromises()
-    expect(table.vm.getCurrentPageData()[0].id).toBe(1)
-    wrapper.getComponent(NPagination).vm.$emit('update:pageSize', 5)
+    expect(table.props('data')[0].id).toBe(1)
+    wrapper.getComponent(ElSelectV2).vm.$emit('update:modelValue', 5)
     await flushPromises()
-    expect(table.vm.getCurrentPageData()).toHaveLength(5)
+    expect(table.props('data')).toHaveLength(5)
     expect(api.getTotalPages()).toBe(5)
   })
 
@@ -280,9 +284,7 @@ describe('table sorting, filtering and pagination integration', () => {
         },
       })
       await flushPromises()
-      expect(
-        wrapper.getComponent(NDataTable).vm.getCurrentPageData()
-      ).toHaveLength(5)
+      expect(wrapper.getComponent(TableSurface).props('data')).toHaveLength(5)
       expect((wrapper.vm as unknown as TableInstance).getTotalPages()).toBe(5)
     }
   )
@@ -378,7 +380,7 @@ describe('table sorting, filtering and pagination integration', () => {
     expect(wrapper.emitted('row-move')!.at(-1)).toEqual([source[2], 2, 3])
   })
 
-  test('legacy Naive without public data getters drags only the uncontrolled second page', async () => {
+  test('native local pagination drags only the uncontrolled second page', async () => {
     const source = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
     const wrapper = mount(C_Table, {
       props: {
@@ -388,12 +390,8 @@ describe('table sorting, filtering and pagination integration', () => {
         config: { toolbar: { show: false }, pagination: false, rowDrag: true },
       },
     })
-    const table = wrapper.getComponent(NDataTable)
-    Reflect.set(table.vm, 'getCurrentPageData', undefined)
-    Reflect.set(table.vm, 'getFilteredAndSortedData', undefined)
     await wrapper.setProps({ data: [...source] })
     await flushPromises()
-    expect(table.vm.getCurrentPageData).toBeUndefined()
     expect(
       wrapper.findAll('tbody tr').map(row => row.get('td:last-child').text())
     ).toEqual(['3', '4'])
@@ -405,7 +403,7 @@ describe('table sorting, filtering and pagination integration', () => {
     expect(source.map(row => row.id)).toEqual([1, 2, 3, 4])
   })
 
-  test('legacy Naive without public data getters follows UI filters, sorting, page size and reset', async () => {
+  test('native local pagination follows UI filters, sorting, page size and reset', async () => {
     const source = [
       { id: 1, name: 'keep-a' },
       { id: 2, name: 'drop-a' },
@@ -429,16 +427,14 @@ describe('table sorting, filtering and pagination integration', () => {
         config: { toolbar: { show: false }, rowDrag: true },
       },
     })
-    const table = wrapper.getComponent(NDataTable)
-    Reflect.set(table.vm, 'getCurrentPageData', undefined)
-    Reflect.set(table.vm, 'getFilteredAndSortedData', undefined)
+    const table = wrapper.getComponent(TableSurface)
     await wrapper.setProps({ data: [...source] })
     await flushPromises()
     const api = wrapper.vm as unknown as TableInstance
     expect(api.getTotalPages()).toBe(3)
-    table.vm.filter({ name: ['keep'] })
-    // Native filter() is silent; normal filter-menu interaction also emits this event.
-    table.vm.$emit('update:filters', { name: ['keep'] })
+    const exposed = table.vm.$
+      .exposed as import('../../src/components/C_Table/tableSurfaceTypes').DataTableInst
+    exposed.filter({ name: ['keep'] })
     await flushPromises()
     expect(
       wrapper.findAll('tbody tr').map(row => row.get('td:last-child').text())
@@ -451,14 +447,57 @@ describe('table sorting, filtering and pagination integration', () => {
       wrapper.findAll('tbody tr').map(row => row.get('td:last-child').text())
     ).toEqual(['keep-a', 'keep-b'])
     expect(drag.options!.data.value.map(row => row.id)).toEqual([1, 3])
-    wrapper.getComponent(NPagination).vm.$emit('update:pageSize', 1)
+    wrapper.getComponent(ElSelectV2).vm.$emit('update:modelValue', 1)
     await flushPromises()
     expect(api.getTotalPages()).toBe(4)
-    table.vm.sort('name', 'descend')
+    exposed.sort('name', 'descend')
     await flushPromises()
     expect(
       wrapper.findAll('tbody tr').map(row => row.get('td:last-child').text())
     ).toEqual(['keep-d'])
     expect(drag.options!.data.value.map(row => row.id)).toEqual([6])
   })
+})
+
+test('Element filter popover and sortable header update the same paged data pipeline', async () => {
+  const wrapper = mount(C_Table<{ id: number; name: string }>, {
+    attachTo: document.body,
+    props: {
+      data: [
+        { id: 1, name: 'C' },
+        { id: 2, name: 'A' },
+        { id: 3, name: 'B' },
+      ],
+      columns: [
+        {
+          key: 'name',
+          title: 'Name',
+          sorter: 'default',
+          filter: 'default',
+          filterOptions: [{ value: 'B', label: 'Only B' }],
+        },
+      ],
+      config,
+    },
+  })
+  const values = () =>
+    wrapper.findAll('tbody tr').map(row => row.get('td:last-child').text())
+  try {
+    expect(values()).toEqual(['C', 'A'])
+    await wrapper.get('.c-table-surface__sort').trigger('click')
+    expect(values()).toEqual(['A', 'B'])
+    const filter = wrapper.get('button[aria-label="筛选"]')
+    await filter.trigger('click', { button: 0 })
+    await vi.waitFor(() =>
+      expect(filter.attributes('aria-expanded')).toBe('true')
+    )
+    const option = document.querySelector<HTMLInputElement>(
+      '.c-table-surface__filter-options input'
+    )
+    expect(option).not.toBeNull()
+    await new DOMWrapper(option!).setValue(true)
+    expect(values()).toEqual(['B'])
+  } finally {
+    wrapper.unmount()
+  }
 })

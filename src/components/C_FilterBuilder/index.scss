@@ -13,7 +13,7 @@
       var(--c-filter-border, var(--c-border, var(--c-theme-border)));
     border-radius: var(
       --c-filter-radius,
-      var(--c-radius-panel, var(--c-radius, var(--c-theme-radius)))
+      var(--c-radius-panel, var(--c-theme-radius-panel, var(--c-theme-radius)))
     );
 
     legend {

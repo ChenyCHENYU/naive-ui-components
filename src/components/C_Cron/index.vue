@@ -22,8 +22,8 @@
           ><span class="c-cron__eyebrow">SCHEDULE BUILDER</span><h2>执行计划</h2
           ><p>选择一个计划，再按需要调整时间。</p></div
         >
-        <NTag
-          :type="validation.valid ? 'success' : 'error'"
+        <ElTag
+          :type="elementTag(validation.valid ? 'success' : 'error')"
           size="small"
           >{{
             pending && validation.valid
@@ -31,7 +31,7 @@
               : validation.valid
                 ? '规则有效'
                 : '请修正规则'
-          }}</NTag
+          }}</ElTag
         >
       </div>
       <CronTemplates
@@ -83,23 +83,22 @@
         <div class="c-cron__expression">
           <label :for="inputId">Cron 表达式 · 秒 分 时 日 月 周</label>
           <div class="c-cron__expr-row">
-            <NInput
-              v-model:value="draft"
-              :input-props="{ id: inputId, 'aria-label': 'Cron 表达式' }"
-              :status="validation.valid ? undefined : 'error'"
+            <ElInput
+              v-model="draft"
+              v-bind="{ id: inputId, 'aria-label': 'Cron 表达式' }"
               :disabled="options.disabled"
               placeholder="0 30 8 * * ?"
               @keydown.enter="apply()"
             />
-            <NButton
+            <ElButton
               :disabled="options.disabled || !validation.valid || !pending"
               @click="apply()"
-              >应用</NButton
+              >应用</ElButton
             >
-            <NButton
+            <ElButton
               :disabled="options.disabled"
               @click="reset"
-              >重置</NButton
+              >重置</ElButton
             >
           </div>
           <p
@@ -130,9 +129,12 @@
   </section>
 </template>
 <script setup lang="ts">
+  import { ElButton, ElInput, ElTag } from 'element-plus'
+  import { elementTag } from '../../adapters/element-plus/controls'
+
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { useId, watch } from 'vue'
-  import { NInput, NButton, NTag } from 'naive-ui'
+
   import type { CronProps, CronEmits, CronExpose } from './types'
   import { CRON_FIELD_META } from './constants'
   import { useCronEditor } from './composables/useCronEditor'

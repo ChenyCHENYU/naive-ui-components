@@ -8,8 +8,8 @@
       class="toolbar"
       v-if="showToolbar"
     >
-      <NSpace>
-        <NButton
+      <ElSpace>
+        <ElButton
           @click="addTable"
           :disabled="readonly"
           type="primary"
@@ -22,8 +22,8 @@
             />
           </template>
           添加表
-        </NButton>
-        <NButton
+        </ElButton>
+        <ElButton
           @click="centerContent"
           size="small"
         >
@@ -34,8 +34,8 @@
             />
           </template>
           居中
-        </NButton>
-        <NButton
+        </ElButton>
+        <ElButton
           @click="zoomToFit"
           size="small"
         >
@@ -46,11 +46,11 @@
             />
           </template>
           适应
-        </NButton>
-        <NButton
+        </ElButton>
+        <ElButton
           @click="toggleDeleteMode"
           :disabled="readonly"
-          :type="deleteMode ? 'error' : 'default'"
+          :type="elementButton(deleteMode ? 'error' : 'default')"
           size="small"
         >
           <template #icon>
@@ -60,12 +60,12 @@
             />
           </template>
           {{ deleteMode ? '退出删除' : '删除连线' }}
-        </NButton>
-        <NDropdown
+        </ElButton>
+        <OptionMenu
           :options="exportOptions"
           @select="(key: string) => handleExport(key, getCurrentData)"
         >
-          <NButton size="small">
+          <ElButton size="small">
             <template #icon>
               <C_Icon
                 name="mdi:export"
@@ -73,21 +73,21 @@
               />
             </template>
             导出
-          </NButton>
-        </NDropdown>
-      </NSpace>
+          </ElButton>
+        </OptionMenu>
+      </ElSpace>
 
       <div
         v-if="deleteMode"
         style="margin-top: 8px"
       >
-        <NAlert
+        <ElAlert
+          :closable="false"
           type="info"
-          size="small"
           :show-icon="false"
         >
           删除模式：点击连接线即可删除
-        </NAlert>
+        </ElAlert>
       </div>
     </div>
 
@@ -117,14 +117,15 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch, nextTick, onMounted } from 'vue'
-  import { NSpace, NButton, NDropdown, NAlert } from 'naive-ui'
+  import { ElAlert, ElButton, ElSpace } from 'element-plus'
+  import OptionMenu from '../../../../adapters/element-plus/OptionMenu.vue'
+  import { elementButton } from '../../../../adapters/element-plus/controls'
+
+  import { ref, watch, nextTick, onMounted } from 'vue'
+
   import { Node, Graph, Cell, Edge } from '@antv/x6'
   import { useGraphBase } from '../../composables/useGraphBase'
-  import {
-    useComponentTheme,
-    useComponentColorMode,
-  } from '../../../../composables/useComponentTheme'
+  import { useComponentTheme } from '../../../../composables/useComponentTheme'
   import { useGraphExport } from '../../composables/useGraphExport'
   import { bindReadonlyGuard } from '../../composables/readonlyGraph'
   import { cloneData } from '../../../../utils/data'
@@ -153,10 +154,8 @@
   // ==================== Composables ====================
   const containerRef = ref<HTMLDivElement>()
   const componentTheme = useComponentTheme(() => props.theme)
-  const colorMode = useComponentColorMode(() => props.theme)
-  const isDark = computed(() => colorMode.value === 'dark')
   const { graph, initGraph, centerContent, zoomToFit, scheduleZoomToFit } =
-    useGraphBase(containerRef, isDark)
+    useGraphBase(containerRef)
   const { exportOptions, handleExport } = useGraphExport(graph, 'er-diagram')
 
   // ==================== 编辑器状态 ====================
@@ -198,9 +197,7 @@
             title: field.type,
           },
           portBody: {
-            fill: field.isPrimaryKey
-              ? 'var(--c-bg-muted, var(--c-theme-bg-muted, #f1f5f9))'
-              : 'var(--c-bg-muted, var(--c-theme-bg-muted, #f1f5f9))',
+            fill: 'var(--c-bg-muted, var(--c-theme-bg-muted, #f1f5f9))',
           },
         },
       }

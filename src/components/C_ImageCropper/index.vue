@@ -6,12 +6,12 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved.
 -->
 <template>
-  <NModal
+  <ControlledDialog
     v-if="props.modal"
     v-model:show="modalVisible"
-    preset="card"
     :title="props.modalTitle || '图片裁剪'"
-    :style="{ ...themeStyle, width: 'min(860px, calc(100vw - 24px))' }"
+    :style="dialogTheme"
+    width="min(860px, calc(100vw - 24px))"
     :mask-closable="false"
     :closable="true"
   >
@@ -81,22 +81,22 @@
       </div>
     </div>
     <template #footer>
-      <NSpace justify="end">
-        <NButton
+      <ElSpace style="justify-content: end">
+        <ElButton
           :disabled="exporting"
           @click="handleCancel"
-          >取消</NButton
+          >取消</ElButton
         >
-        <NButton
+        <ElButton
           type="primary"
           :loading="exporting"
           :disabled="props.disabled || transforming || !ready"
           @click="handleConfirm"
-          >确认裁剪</NButton
+          >确认裁剪</ElButton
         >
-      </NSpace>
+      </ElSpace>
     </template>
-  </NModal>
+  </ControlledDialog>
 
   <div
     v-else
@@ -172,6 +172,10 @@
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElSpace } from 'element-plus'
+  import ControlledDialog from '../../adapters/element-plus/ControlledDialog.vue'
+
+  import { useElementOverlayTheme } from '../../adapters/element-plus/theme'
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import {
     ref,
@@ -181,7 +185,7 @@
     onBeforeUnmount,
     onDeactivated,
   } from 'vue'
-  import { NModal, NButton, NSpace } from 'naive-ui'
+
   import { VueCropper } from 'vue-cropper'
   import C_Icon from '../C_Icon/index.vue'
   import type {
@@ -225,6 +229,10 @@
   const imgSrc = ref(props.src)
   const currentRatio = ref(props.aspectRatio)
   const modalVisible = ref(false)
+  const dialogTheme = useElementOverlayTheme(
+    () => themeStyle.value,
+    () => modalVisible.value
+  )
   const exporting = ref(false)
   const transforming = ref(false)
   const ready = ref(false)

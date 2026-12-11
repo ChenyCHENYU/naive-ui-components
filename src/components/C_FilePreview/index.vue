@@ -2,7 +2,6 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2025-07-01
  * @Description: 文件预览组件（PDF/Word/Excel）
- * @Migration: naive-ui-components 组件库迁移版本
  * Copyright (c) 2025 by CHENY, All Rights Reserved.
 -->
 
@@ -27,15 +26,18 @@
 
         <div class="file-details">
           <div class="file-name">
-            <NEllipsis style="max-width: 250px">{{
-              displayFileName
-            }}</NEllipsis>
-            <NTag
-              :type="fileConfig.tagType"
+            <ElText
+              truncated
+              :title="displayFileName"
+              style="max-width: 250px"
+              >{{ displayFileName }}</ElText
+            >
+            <ElTag
+              :type="tagType"
               size="small"
             >
               {{ fileType.toUpperCase() }}
-            </NTag>
+            </ElTag>
           </div>
 
           <div class="file-meta">
@@ -44,25 +46,21 @@
         </div>
 
         <div class="file-actions">
-          <NButton
+          <ElButton
             type="primary"
             @click="visible = true"
           >
-            <template #icon>
-              <C_Icon name="ic:outline-visibility" />
-            </template>
+            <template #icon><C_Icon name="ic:outline-visibility" /></template>
             预览
-          </NButton>
+          </ElButton>
 
-          <NButton
-            type="tertiary"
+          <ElButton
+            plain
             @click="downloadFile"
           >
-            <template #icon>
-              <C_Icon name="ic:outline-download" />
-            </template>
+            <template #icon><C_Icon name="ic:outline-download" /></template>
             下载
-          </NButton>
+          </ElButton>
         </div>
       </div>
     </div>
@@ -71,34 +69,36 @@
       v-if="inline"
       class="c-file-preview-inline"
     >
-      <NResult
+      <ElResult
         v-if="!hasSource"
-        status="info"
+        icon="info"
         title="暂无预览文件"
-        description="选择文件后即可预览"
+        sub-title="选择文件后即可预览"
       />
       <div
         v-else-if="loading || error"
         class="status-container"
         role="status"
       >
-        <NSpin
+        <div
           v-if="loading"
-          size="large"
-          ><template #description>正在加载文档…</template></NSpin
-        >
-        <NResult
+          v-loading="true"
+          class="preview-loading"
+          element-loading-text="正在加载文档…"
+          aria-label="正在加载文档"
+        />
+        <ElResult
           v-else
-          status="error"
+          icon="error"
           title="预览失败"
-          :description="error"
-          ><template #footer
-            ><NButton
+          :sub-title="error"
+          ><template #extra
+            ><ElButton
               size="small"
               @click="loadFile"
-              >重试</NButton
+              >重试</ElButton
             ></template
-          ></NResult
+          ></ElResult
         >
       </div>
       <PdfViewer
@@ -116,21 +116,27 @@
         :sheets="excelSheets"
         @reload="loadFile"
       />
-      <NResult
+      <ElResult
         v-else
-        status="warning"
+        icon="warning"
         title="不支持的文件格式"
-        description="支持 PDF、DOCX、XLSX 和 XLS 文件"
+        sub-title="支持 PDF、DOCX、XLSX 和 XLS 文件"
       />
     </div>
     <!-- 模态框预览 -->
-    <NModal
+    <ElDialog
       v-if="!inline"
-      v-model:show="visible"
-      :mask-closable="false"
-      :closable="false"
-      :auto-focus="false"
-      transform-origin="center"
+      v-model="visible"
+      class="c-file-preview-dialog"
+      header-class="c-file-preview-dialog-header"
+      body-class="c-file-preview-dialog-body"
+      :title="displayFileName"
+      :close-on-click-modal="false"
+      :show-close="false"
+      width="min(1200px, calc(100vw - 24px))"
+      align-center
+      append-to-body
+      destroy-on-close
     >
       <div
         ref="modalContainer"
@@ -148,26 +154,22 @@
             <span :title="displayFileName">{{ displayFileName }}</span>
           </div>
           <div class="modal-actions">
-            <NButton
+            <ElButton
               size="small"
-              type="tertiary"
+              plain
               @click="downloadFile"
             >
-              <template #icon>
-                <C_Icon name="ic:outline-download" />
-              </template>
+              <template #icon><C_Icon name="ic:outline-download" /></template>
               下载
-            </NButton>
-            <NButton
+            </ElButton>
+            <ElButton
               size="small"
-              type="tertiary"
+              plain
               aria-label="关闭预览"
               @click="visible = false"
             >
-              <template #icon>
-                <C_Icon name="ic:outline-close" />
-              </template>
-            </NButton>
+              <template #icon><C_Icon name="ic:outline-close" /></template>
+            </ElButton>
           </div>
         </div>
 
@@ -177,34 +179,39 @@
           <div class="preview-header">
             <div class="preview-header-row">
               <div class="preview-meta">
-                <NTag
-                  :type="fileConfig.tagType"
+                <ElTag
+                  :type="tagType"
                   size="small"
                 >
-                  <template #icon>
-                    <C_Icon :name="fileConfig.icon" />
-                  </template>
+                  <C_Icon
+                    class="preview-action-icon"
+                    :name="fileConfig.icon"
+                  />
                   {{ fileType.toUpperCase() }}
-                </NTag>
-                <NEllipsis>{{ displayFileName }}</NEllipsis>
+                </ElTag>
+                <ElText
+                  truncated
+                  :title="displayFileName"
+                  >{{ displayFileName }}</ElText
+                >
                 <span class="text-sm text-gray-500">{{
                   formatFileSize(fileSize)
                 }}</span>
               </div>
 
               <div class="flex gap-2">
-                <NButton
+                <ElButton
                   size="small"
-                  type="tertiary"
+                  plain
                   :disabled="loading"
                   @click="loadFile"
                 >
-                  <template #icon>
-                    <C_Icon name="ic:outline-refresh" />
-                  </template>
+                  <template #icon
+                    ><C_Icon name="ic:outline-refresh"
+                  /></template>
                   刷新
-                </NButton>
-                <NButton
+                </ElButton>
+                <ElButton
                   size="small"
                   type="primary"
                   @click="toggleFullscreen"
@@ -219,7 +226,7 @@
                     />
                   </template>
                   {{ isFullscreen ? '退出全屏' : '全屏' }}
-                </NButton>
+                </ElButton>
               </div>
             </div>
           </div>
@@ -227,32 +234,32 @@
           <!-- 预览内容区域 -->
           <div class="preview-content">
             <!-- 加载和错误状态 -->
-            <NResult
+            <ElResult
               v-if="!hasSource"
-              status="info"
+              icon="info"
               title="暂无预览文件"
-              description="选择文件后即可预览"
+              sub-title="选择文件后即可预览"
             />
             <template v-else-if="loading || error">
               <div class="status-container">
-                <NSpin
+                <div
                   v-if="loading"
-                  size="large"
-                >
-                  <template #description>
-                    正在加载{{ fileType.toUpperCase() }}文件...
-                  </template>
-                </NSpin>
-                <NResult
+                  v-loading="true"
+                  class="preview-loading"
+                  role="status"
+                  :element-loading-text="loadingLabel"
+                  :aria-label="loadingLabel"
+                />
+                <ElResult
                   v-else
-                  status="error"
+                  icon="error"
                   title="预览失败"
-                  :description="error"
+                  :sub-title="error"
                 >
-                  <template #footer>
-                    <NButton @click="loadFile">重试</NButton>
+                  <template #extra>
+                    <ElButton @click="loadFile">重试</ElButton>
                   </template>
-                </NResult>
+                </ElResult>
               </div>
             </template>
 
@@ -277,24 +284,32 @@
               />
 
               <!-- 不支持的文件类型 -->
-              <NResult
+              <ElResult
                 v-else
-                status="warning"
+                icon="warning"
                 title="不支持的文件格式"
-                :description="`暂不支持预览 ${fileType.toUpperCase()} 格式文件`"
+                :sub-title="`暂不支持预览 ${fileType.toUpperCase()} 格式文件`"
               />
             </template>
           </div>
         </div>
       </div>
-    </NModal>
+    </ElDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
+  import { C_Icon } from '../C_Icon'
   import { computed, ref, toRefs, watch } from 'vue'
-  import { NButton, NEllipsis, NTag, NModal, NSpin, NResult } from 'naive-ui'
+  import {
+    ElButton,
+    ElText,
+    ElTag,
+    ElDialog,
+    ElResult,
+    ElLoadingDirective as vLoading,
+  } from 'element-plus'
   import { formatFileSize } from './data'
   import PdfViewer from './components/PdfViewer/index.vue'
   import WordViewer from './components/WordViewer/index.vue'
@@ -305,7 +320,7 @@
 
   defineOptions({ name: 'C_FilePreview' })
 
-  const themeStyle = useComponentTheme()
+  const themeStyle = useElementComponentTheme()
 
   const props = withDefaults(defineProps<FilePreviewProps>(), {
     fileName: '未知文件',
@@ -351,6 +366,15 @@
   } = useInteractiveFilePreview(
     { file, url, fileName: propFileName, previewLimits },
     emit
+  )
+
+  const tagType = computed(() => {
+    const type = fileConfig.value.tagType
+    if (type === 'default') return 'info'
+    return type === 'error' ? 'danger' : type
+  })
+  const loadingLabel = computed(
+    () => `正在加载${fileType.value.toUpperCase()}文件…`
   )
 
   const visible = computed({

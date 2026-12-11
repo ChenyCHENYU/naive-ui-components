@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { h } from 'vue'
-import { NSelect } from 'naive-ui'
+import { ElSelect } from 'element-plus'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type {
   DataRecord,
@@ -92,7 +92,7 @@ describe('C_Table combined feature contracts', () => {
       .filter(button => button.text() === '编辑')
     // 受限操作列仍允许自然换行，避免文本动作越过单元格右侧。
     expect(
-      (first!.element.closest('.n-space') as HTMLElement).style.flexWrap
+      (first!.element.closest('.el-space') as HTMLElement).style.flexWrap
     ).toBe('wrap')
     expect(first!.find('svg[aria-hidden="true"] path').exists()).toBe(true)
     expect(second!.attributes('disabled')).toBeDefined()
@@ -120,12 +120,22 @@ describe('C_Table combined feature contracts', () => {
       },
     })
     await flushPromises()
-    await wrapper.findAll('.n-checkbox')[1].trigger('click')
+    await wrapper
+      .findAll<HTMLInputElement>('.el-checkbox input')[1]
+      .setValue(
+        !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+          .checked
+      )
     await flushPromises()
     expect(wrapper.emitted('selection-change')).toHaveLength(1)
     await wrapper.setProps({ data: [{ id: 2, name: 'second' }] })
     await flushPromises()
-    await wrapper.findAll('.n-checkbox')[1].trigger('click')
+    await wrapper
+      .findAll<HTMLInputElement>('.el-checkbox input')[1]
+      .setValue(
+        !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+          .checked
+      )
     await flushPromises()
     expect(wrapper.emitted('selection-change')!.map(event => event[0])).toEqual(
       [[1], [1, 2]]
@@ -271,11 +281,12 @@ describe('C_Table combined feature contracts', () => {
               { onUpdate }: { onUpdate: (value: unknown) => void }
             ) => {
               contexts.push([row, index])
-              return h(NSelect, {
-                value: value as string | null,
+              return h(ElSelect, {
+                modelValue: value as string | null,
                 clearable: true,
+                valueOnClear: null,
                 options: [{ label: 'Admin', value: 'admin' }],
-                'onUpdate:value': onUpdate,
+                'onUpdate:modelValue': onUpdate,
               })
             },
           },
@@ -296,9 +307,9 @@ describe('C_Table combined feature contracts', () => {
     instance.startEdit(7, 'role')
     await flushPromises()
     expect(contexts.at(-1)).toEqual([source[0], 0])
-    wrapper.getComponent(NSelect).vm.$emit('update:value', null)
+    wrapper.getComponent(ElSelect).vm.$emit('update:modelValue', null)
     await flushPromises()
-    expect(wrapper.getComponent(NSelect).props('value')).toBeNull()
+    expect(wrapper.getComponent(ElSelect).props('modelValue')).toBeNull()
     expect(source[0].role).toBe('admin')
     await instance.saveEdit()
     expect(saved[0].role).toBeNull()
@@ -396,7 +407,13 @@ describe('C_Table combined feature contracts', () => {
     })
     try {
       const instance = wrapper.vm as unknown as TableInstance
-      const clickRow = () => wrapper.findAll('.n-checkbox')[1].trigger('click')
+      const clickRow = () =>
+        wrapper
+          .findAll<HTMLInputElement>('.el-checkbox input')[1]
+          .setValue(
+            !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+              .checked
+          )
       const clickBatch = () =>
         wrapper.get('.batch-actions-bar button').trigger('click')
       await clickRow()
@@ -453,11 +470,21 @@ describe('C_Table combined feature contracts', () => {
     })
     try {
       const instance = wrapper.vm as unknown as TableInstance
-      await wrapper.findAll('.n-checkbox')[1].trigger('click')
+      await wrapper
+        .findAll<HTMLInputElement>('.el-checkbox input')[1]
+        .setValue(
+          !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+            .checked
+        )
       await wrapper.findAll('.batch-actions-bar button')[0].trigger('click')
       expect(onFirst).toHaveBeenCalledExactlyOnceWith([1], [firstRow])
       await wrapper.setProps({ data: [secondRow] })
-      await wrapper.findAll('.n-checkbox')[1].trigger('click')
+      await wrapper
+        .findAll<HTMLInputElement>('.el-checkbox input')[1]
+        .setValue(
+          !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+            .checked
+        )
       await wrapper.findAll('.batch-actions-bar button')[1].trigger('click')
       expect(onSecond).toHaveBeenCalledExactlyOnceWith(
         [1, 2],

@@ -28,7 +28,7 @@ const DATE_FORMATS = {
   'date-range': { type: 'datetimerange', format: 'yyyy-MM-dd HH:mm' },
 } as const
 
-type DateInput =
+export type DateInput =
   | { mode: 'formatted'; value: string | [string, string] | null }
   | { mode: 'timestamp'; value: number | [number, number] | null }
 

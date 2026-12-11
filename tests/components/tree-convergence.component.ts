@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, isRef, reactive, toRaw } from 'vue'
-import { NConfigProvider, NTree, NInput, darkTheme } from 'naive-ui'
+import { ElConfigProvider, ElInput, FixedSizeList } from 'element-plus'
+import { getTreeSurface } from './tree-surface.fixture'
 import C_Tree from '../../src/components/C_Tree/index.vue'
 import { useTreeOperations } from '../../src/components/C_Tree/composables/useTreeOperations'
 import type {
@@ -55,19 +56,19 @@ describe('C_Tree state and native capability contracts', () => {
       props: { data: nodes(), searchPattern: '' },
     })
     expect(
-      wrapper.getComponent(NInput).get('input').attributes('aria-label')
+      wrapper.getComponent(ElInput).get('input').attributes('aria-label')
     ).toBe('搜索树节点')
-    await wrapper.getComponent(NInput).get('input').setValue('First')
+    await wrapper.getComponent(ElInput).get('input').setValue('First')
     expect(wrapper.emitted('update:searchPattern')).toEqual([['First']])
-    expect(wrapper.getComponent(NTree).props('pattern')).toBe('')
+    expect(getTreeSurface(wrapper).props('pattern')).toBe('')
     await wrapper.setProps({ searchPattern: 'Root' })
-    expect(wrapper.getComponent(NInput).props('value')).toBe('Root')
-    expect(wrapper.getComponent(NTree).props('pattern')).toBe('Root')
+    expect(wrapper.getComponent(ElInput).props('modelValue')).toBe('Root')
+    expect(getTreeSurface(wrapper).props('pattern')).toBe('Root')
     await wrapper.setProps({ searchPattern: '' })
-    expect(wrapper.getComponent(NInput).props('value')).toBe('')
+    expect(wrapper.getComponent(ElInput).props('modelValue')).toBe('')
   })
 
-  test('uncontrolled search filters through NTree without mutating data', async () => {
+  test('uncontrolled search filters through TreeSurface without mutating data', async () => {
     const source = nodes()
     const before = JSON.stringify(source)
     const wrapper = mount(C_Tree<TreeNodeData>, {
@@ -76,14 +77,14 @@ describe('C_Tree state and native capability contracts', () => {
         treeProps: { showIrrelevantNodes: false, animated: false },
       },
     })
-    await wrapper.getComponent(NInput).get('input').setValue('First')
+    await wrapper.getComponent(ElInput).get('input').setValue('First')
     await flushPromises()
-    expect(wrapper.getComponent(NTree).text()).toContain('First')
-    expect(wrapper.getComponent(NTree).text()).not.toContain('Disabled')
+    expect(getTreeSurface(wrapper).text()).toContain('First')
+    expect(getTreeSurface(wrapper).text()).not.toContain('Disabled')
     expect(JSON.stringify(source)).toBe(before)
-    await wrapper.getComponent(NInput).get('input').setValue('')
+    await wrapper.getComponent(ElInput).get('input').setValue('')
     await flushPromises()
-    expect(wrapper.getComponent(NTree).props('pattern')).toBe('')
+    expect(getTreeSurface(wrapper).props('pattern')).toBe('')
   })
 
   test('native selection supplies full metadata once and controlled values remain authoritative', async () => {
@@ -103,12 +104,12 @@ describe('C_Tree state and native capability contracts', () => {
     expect(event[2]).toMatchObject({ action: 'select', node: { id: 0 } })
     expect(listener).toHaveBeenCalledTimes(1)
     expect(wrapper.emitted('node-select')).toHaveLength(1)
-    expect(wrapper.getComponent(NTree).props('selectedKeys')).toEqual([])
+    expect(getTreeSurface(wrapper).props('selectedKeys')).toEqual([])
     await wrapper.setProps({ selectedKeys: [0] })
     expect(api(wrapper).getSelectedNode()?.id).toBe(0)
     api(wrapper).clearSelection()
     expect(wrapper.emitted('update:selectedKeys')!.at(-1)![0]).toEqual([])
-    expect(wrapper.getComponent(NTree).props('selectedKeys')).toEqual([0])
+    expect(getTreeSurface(wrapper).props('selectedKeys')).toEqual([0])
   })
 
   test('native checkbox cascade and disabled semantics remain unchanged', async () => {
@@ -127,15 +128,15 @@ describe('C_Tree state and native capability contracts', () => {
       },
     })
     await flushPromises()
-    await wrapper.findAll('.n-checkbox')[0].trigger('click')
+    await wrapper.findAll('input[type=checkbox]')[0].setValue(true)
     await flushPromises()
     expect(wrapper.emitted('update:checkedKeys')![0][0]).toEqual([1])
     expect(listener).toHaveBeenCalledTimes(1)
     expect(new Set(api(wrapper).getCheckedData().keys)).toEqual(new Set([0, 1]))
-    expect(wrapper.findAll('.n-checkbox').at(-1)!.classes()).toContain(
-      'n-checkbox--disabled'
+    expect(wrapper.findAll('.el-checkbox').at(-1)!.classes()).toContain(
+      'is-disabled'
     )
-    await wrapper.findAll('.n-checkbox').at(-1)!.trigger('click')
+    await wrapper.findAll('.el-checkbox').at(-1)!.trigger('click')
     expect(wrapper.emitted('update:checkedKeys')).toHaveLength(1)
     api(wrapper).clearChecked()
     await flushPromises()
@@ -171,13 +172,38 @@ describe('C_Tree state and native capability contracts', () => {
         },
       },
     })
-    expect(wrapper.getComponent(NTree).props('expandedKeys')).toEqual(['a'])
+    expect(getTreeSurface(wrapper).props('expandedKeys')).toEqual(['a'])
     api(wrapper).selectNode('a')
     await flushPromises()
     expect(api(wrapper).getSelectedNode()).toEqual(data[0])
     await wrapper.setProps({ data: [{ uuid: 'a', title: 'Updated' }] })
     expect(api(wrapper).getSelectedNode()?.title).toBe('Updated')
-    expect(wrapper.getComponent(NTree).props('selectedKeys')).toEqual(['a'])
+    expect(getTreeSurface(wrapper).props('selectedKeys')).toEqual(['a'])
+  })
+
+  test('cascade visits sibling leaves in their declared order', async () => {
+    const wrapper = mount(C_Tree<TreeNodeData>, {
+      props: {
+        data: [
+          {
+            id: 0,
+            name: 'Root',
+            children: [
+              { id: 1, name: 'First' },
+              { id: 2, name: 'Second' },
+            ],
+          },
+        ],
+        defaultExpandAll: true,
+        checkable: true,
+        cascade: true,
+        checkStrategy: 'child',
+        showToolbar: false,
+      },
+    })
+    await wrapper.get('input[type="checkbox"]').setValue(true)
+    expect(wrapper.emitted('update:checkedKeys')?.[0][0]).toEqual([1, 2])
+    wrapper.unmount()
   })
 
   test('ordinary business interfaces with custom fields need no index signature or data conversion', async () => {
@@ -201,7 +227,7 @@ describe('C_Tree state and native capability contracts', () => {
         },
       },
     })
-    expect(toRaw(wrapper.getComponent(NTree).props('data'))).toBe(source)
+    expect(toRaw(getTreeSurface(wrapper).props('data'))).toBe(source)
     await wrapper.findAll('.c-tree-node-title')[1].trigger('click')
     expect(wrapper.emitted('update:selectedKeys')![0][0]).toEqual(['b'])
     expect(toRaw(wrapper.emitted('node-select')![0][0])).toBe(
@@ -213,11 +239,11 @@ describe('C_Tree state and native capability contracts', () => {
     const wrapper = mount(C_Tree<TreeNodeData>, {
       props: { data: nodes(), mode: 'menu' },
     })
-    expect(wrapper.getComponent(NTree).props('draggable')).toBe(true)
+    expect(getTreeSurface(wrapper).props('draggable')).toBe(true)
     expect(wrapper.findAll('.tree-actions button')).toHaveLength(3)
     await wrapper.setProps({ draggable: false, showLine: false, actions: [] })
-    expect(wrapper.getComponent(NTree).props('draggable')).toBe(false)
-    expect(wrapper.getComponent(NTree).props('showLine')).toBe(false)
+    expect(getTreeSurface(wrapper).props('draggable')).toBe(false)
+    expect(getTreeSurface(wrapper).props('showLine')).toBe(false)
     expect(wrapper.find('.tree-actions').exists()).toBe(false)
   })
 
@@ -249,8 +275,8 @@ describe('C_Tree state and native capability contracts', () => {
   })
 
   test('empty slot and density respect theme and virtual node height', async () => {
-    const wrapper = mount(NConfigProvider, {
-      props: { theme: darkTheme },
+    const wrapper = mount(ElConfigProvider, {
+      attrs: { class: 'dark' },
       slots: {
         default: () =>
           h(
@@ -268,15 +294,15 @@ describe('C_Tree state and native capability contracts', () => {
     expect(wrapper.text()).toContain('No records')
     const tree = wrapper.getComponent(C_Tree)
     expect(tree.classes()).toContain('c-tree--compact')
-    expect(tree.getComponent(NTree).props('themeOverrides')).toMatchObject({
+    expect(getTreeSurface(tree).props('themeOverrides')).toMatchObject({
       nodeHeight: '28px',
       nodeWrapperPadding: '0',
     })
     expect(tree.attributes('style')).toContain('--c-tree-border')
-    expect(tree.getComponent(NInput).props('size')).toBe('small')
+    expect(tree.getComponent(ElInput).props('size')).toBe('small')
   })
 
-  test('virtual mode shows the official empty slot for zero search matches and restores virtualization', async () => {
+  test('virtual mode shows the empty slot for zero search matches and restores virtualization', async () => {
     const wrapper = mount(C_Tree<TreeNodeData>, {
       props: {
         data: nodes(),
@@ -288,14 +314,14 @@ describe('C_Tree state and native capability contracts', () => {
       },
       slots: { empty: () => h('p', 'Nothing matched') },
     })
-    expect(wrapper.getComponent(NTree).props('virtualScroll')).toBe(true)
-    await wrapper.getComponent(NInput).get('input').setValue('missing')
+    expect(getTreeSurface(wrapper).props('virtualScroll')).toBe(true)
+    await wrapper.getComponent(ElInput).get('input').setValue('missing')
     await flushPromises()
     expect(wrapper.text()).toContain('Nothing matched')
-    expect(wrapper.getComponent(NTree).props('virtualScroll')).toBe(false)
-    await wrapper.getComponent(NInput).get('input').setValue('')
+    expect(wrapper.findComponent(FixedSizeList).exists()).toBe(false)
+    await wrapper.getComponent(ElInput).get('input').setValue('')
     await flushPromises()
-    expect(wrapper.getComponent(NTree).props('virtualScroll')).toBe(true)
+    expect(getTreeSurface(wrapper).props('virtualScroll')).toBe(true)
     await wrapper.setProps({
       treeProps: {
         virtualScroll: true,
@@ -304,12 +330,12 @@ describe('C_Tree state and native capability contracts', () => {
         filter: (pattern, node) => pattern === 'UPPER' && node.id === 1,
       },
     })
-    await wrapper.getComponent(NInput).get('input').setValue('upper')
+    await wrapper.getComponent(ElInput).get('input').setValue('upper')
     await flushPromises()
     expect(wrapper.text()).toContain('Nothing matched')
-    await wrapper.getComponent(NInput).get('input').setValue('UPPER')
+    await wrapper.getComponent(ElInput).get('input').setValue('UPPER')
     await flushPromises()
-    expect(wrapper.getComponent(NTree).props('virtualScroll')).toBe(true)
+    expect(getTreeSurface(wrapper).props('virtualScroll')).toBe(true)
     expect(wrapper.text()).not.toContain('Nothing matched')
   })
 
@@ -337,10 +363,10 @@ describe('C_Tree state and native capability contracts', () => {
         { id: 3, name: 'New parent', children: [{ id: 4, name: 'Child' }] },
       ],
     })
-    expect(wrapper.getComponent(NTree).props('expandedKeys')).toEqual([])
+    expect(getTreeSurface(wrapper).props('expandedKeys')).toEqual([])
     api(wrapper).expandAll()
     await flushPromises()
-    expect(wrapper.getComponent(NTree).props('expandedKeys')).toEqual([0, 3])
+    expect(getTreeSurface(wrapper).props('expandedKeys')).toEqual([0, 3])
     await wrapper.setProps({
       data: [
         ...nodes(),
@@ -353,7 +379,7 @@ describe('C_Tree state and native capability contracts', () => {
         },
       ],
     })
-    expect(wrapper.getComponent(NTree).props('expandedKeys')).toEqual([0, 3, 4])
+    expect(getTreeSurface(wrapper).props('expandedKeys')).toEqual([0, 3, 4])
   })
 
   test('lazy load is native, fails visibly to the caller and retries without bulk-loading all nodes', async () => {
@@ -374,13 +400,15 @@ describe('C_Tree state and native capability contracts', () => {
     api(wrapper).expandAll()
     await flushPromises()
     expect(onLoad).not.toHaveBeenCalled()
-    await wrapper.get('.n-tree-node-switcher').trigger('click')
+    await wrapper.get('.c-tree-switcher').trigger('click')
     await flushPromises()
     expect(onLoad).toHaveBeenCalledTimes(1)
     expect(wrapper.emitted('load-error')![0][0]).toBe(failure)
-    // Native retry: collapse the failed branch, then expand it again.
-    await wrapper.get('.n-tree-node-switcher').trigger('click')
-    await wrapper.get('.n-tree-node-switcher').trigger('click')
+    // A failed request leaves the branch closed and the switcher immediately retryable.
+    expect(wrapper.get('[role="treeitem"]').attributes('aria-expanded')).toBe(
+      'false'
+    )
+    await wrapper.get('.c-tree-switcher').trigger('click')
     await flushPromises()
     expect(onLoad).toHaveBeenCalledTimes(2)
     expect(wrapper.text()).toContain('Loaded')
@@ -406,7 +434,7 @@ describe('C_Tree state and native capability contracts', () => {
     const wrapper = mount(C_Tree<TreeNodeData>, {
       props: { data: source, treeProps: { onLoad, animated: false } },
     })
-    const nativeLoad = wrapper.getComponent(NTree).props('onLoad')!
+    const nativeLoad = getTreeSurface(wrapper).props('onLoad')!
     const pendingA = nativeLoad(source[0])
     const pendingB = nativeLoad(source[1])
     // A commits a new root, while B's node still belongs to the current tree.
@@ -444,7 +472,7 @@ describe('C_Tree state and native capability contracts', () => {
         props: { data: [root], treeProps: { onLoad, animated: false } },
       })
       try {
-        await wrapper.get('.n-tree-node-switcher').trigger('click')
+        await wrapper.get('.c-tree-switcher').trigger('click')
         expect(onLoad).toHaveBeenCalledExactlyOnceWith(root)
         if (change === 'collapse all') api(wrapper).collapseAll()
         else
@@ -458,7 +486,7 @@ describe('C_Tree state and native capability contracts', () => {
           wrapper.emitted('update:expandedKeys')?.length ?? 0
         finish()
         await flushPromises()
-        expect(wrapper.getComponent(NTree).props('expandedKeys')).toEqual([])
+        expect(getTreeSurface(wrapper).props('expandedKeys')).toEqual([])
         expect(wrapper.text()).not.toContain('Loaded child')
         expect(wrapper.emitted('update:expandedKeys')?.length ?? 0).toBe(
           previousUpdates
@@ -494,7 +522,7 @@ describe('C_Tree state and native capability contracts', () => {
     })
     try {
       const clickRoot = () =>
-        wrapper.findAll('.n-tree-node-switcher')[0]!.trigger('click')
+        wrapper.findAll('.c-tree-switcher')[0]!.trigger('click')
       await clickRoot()
       await wrapper.setProps({ data: [root, sibling] })
       await clickRoot()
@@ -502,7 +530,7 @@ describe('C_Tree state and native capability contracts', () => {
       finish()
       await flushPromises()
       expect(wrapper.text()).toContain('Loaded child')
-      expect(wrapper.getComponent(NTree).props('expandedKeys')).toEqual([1])
+      expect(getTreeSurface(wrapper).props('expandedKeys')).toEqual([1])
       expect(wrapper.emitted('update:expandedKeys')).toHaveLength(1)
     } finally {
       finish()
@@ -526,14 +554,14 @@ describe('C_Tree state and native capability contracts', () => {
         treeProps: { onLoad, animated: false },
       },
     })
-    await wrapper.get('.n-tree-node-switcher').trigger('click')
-    await wrapper.get('.n-tree-node-switcher').trigger('click')
+    await wrapper.get('.c-tree-switcher').trigger('click')
+    await wrapper.get('.c-tree-switcher').trigger('click')
     expect(onLoad).toHaveBeenCalledTimes(1)
     await wrapper.setProps({ data: [{ id: 10, name: 'Replacement' }] })
     reject(new Error('stale'))
     await flushPromises()
     expect(wrapper.emitted('load-error')).toBeUndefined()
-    expect(wrapper.getComponent(NTree).props('expandedKeys')).toEqual([])
+    expect(getTreeSurface(wrapper).props('expandedKeys')).toEqual([])
     expect(wrapper.text()).toContain('Replacement')
     const second = mount(C_Tree<TreeNodeData>, {
       props: {
@@ -541,7 +569,7 @@ describe('C_Tree state and native capability contracts', () => {
         treeProps: { onLoad },
       },
     })
-    await second.get('.n-tree-node-switcher').trigger('click')
+    await second.get('.c-tree-switcher').trigger('click')
     second.unmount()
     reject(new Error('disposed'))
     await flushPromises()
@@ -578,4 +606,35 @@ test('tree public state is unwrapped and stays current after instance operations
   expect(tree.selectedKeys).toEqual([1])
   expect(tree.expandedKeys).toEqual([0])
   expect(tree.checkedKeys).toEqual([1])
+})
+
+test('virtual tree renders a bounded window and keyboard reveals offscreen rows', async () => {
+  const wrapper = mount(C_Tree<TreeNodeData>, {
+    props: {
+      data: Array.from({ length: 500 }, (_, id) => ({
+        id,
+        name: `Node ${id}`,
+      })),
+      virtualScroll: true,
+      showToolbar: false,
+    },
+    attachTo: document.body,
+  })
+  try {
+    expect(wrapper.getComponent(FixedSizeList).props('total')).toBe(500)
+    const currentlyMounted = () => wrapper.findAll('[role="treeitem"]')
+    expect(currentlyMounted().length).toBeLessThan(24)
+    const first = wrapper.get<HTMLElement>('[data-tree-position="0"]')
+    first.element.focus()
+    await first.trigger('keydown', { key: 'End' })
+    await flushPromises()
+    expect(currentlyMounted().length).toBeLessThan(24)
+    const last = wrapper.get('[data-tree-position="499"]')
+    expect(last.text()).toBe('Node 499')
+    expect(document.activeElement).toBe(last.element)
+    await last.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('update:selectedKeys')?.[0][0]).toEqual([499])
+  } finally {
+    wrapper.unmount()
+  }
 })

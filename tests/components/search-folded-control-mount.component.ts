@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, onMounted } from 'vue'
-import { NFormItem, NInput, NInputNumber } from 'naive-ui'
+import { ElFormItem, ElInput, ElInputNumber } from 'element-plus'
 import C_FormSearch from '../../src/components/C_FormSearch/index.vue'
 import type {
   SearchFormItem,
@@ -21,16 +21,16 @@ test('大型搜索区只挂载首屏控件，展开后再次折叠保留实例�
     props: { formItemList: fields, config: { foldThreshold: 5, onSearch } },
   })
   const layout = wrapper.get('.form-search-layout')
-  expect(layout.findAllComponents(NFormItem)).toHaveLength(40)
-  expect(layout.findAllComponents(NInput)).toHaveLength(5)
+  expect(layout.findAllComponents(ElFormItem)).toHaveLength(40)
+  expect(layout.findAllComponents(ElInput)).toHaveLength(5)
 
   await wrapper.get('[aria-label="展开搜索条件"]').trigger('click')
-  expect(layout.findAllComponents(NInput)).toHaveLength(40)
+  expect(layout.findAllComponents(ElInput)).toHaveLength(40)
   const last = layout.get<HTMLInputElement>('input[placeholder="字段 39"]')
   const original = last.element
   await last.setValue('高级筛选')
   await wrapper.get('[aria-label="收起搜索条件"]').trigger('click')
-  expect(layout.findAllComponents(NInput)).toHaveLength(40)
+  expect(layout.findAllComponents(ElInput)).toHaveLength(40)
   expect(
     last.element.closest<HTMLElement>('.form-search-item-box')?.style.display
   ).toBe('none')
@@ -65,7 +65,7 @@ test('动态字段按字段名和类型保留真正存活的控件', async () =>
   ).toBe('none')
 
   await wrapper.setProps({ formItemList: [second, third] })
-  expect(wrapper.findComponent(NInputNumber).exists()).toBe(false)
+  expect(wrapper.findComponent(ElInputNumber).exists()).toBe(false)
   await wrapper.setProps({ formItemList: [second] })
   await wrapper.setProps({ formItemList: [second, first] })
   expect(wrapper.find('input[placeholder="第一项"]').exists()).toBe(false)

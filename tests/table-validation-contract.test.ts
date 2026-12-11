@@ -4,8 +4,10 @@ import {
   resolveTableColumnRules,
   validateTableRule,
 } from '../src/components/C_Table/composables/tableValidation'
-import type { FormItemRule } from 'naive-ui'
-import type { TableColumn } from '../src/components/C_Table/types'
+import type {
+  TableColumn,
+  TableFormRule as FormItemRule,
+} from '../src/components/C_Table/types'
 
 const validate = async (rule: FormItemRule, value: unknown) => {
   const column: TableColumn = {

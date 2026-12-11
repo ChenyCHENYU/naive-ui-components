@@ -1,5 +1,5 @@
 /**
- * @robot-admin/naive-ui-components 菜单路由共享类型
+ * @robot-admin/element-plus-components 菜单路由共享类型
  *
  * 遵循 Vue Router meta 标准扩展，兼容主流 Admin 框架的路由数据格式
  */
@@ -53,6 +53,7 @@ export interface RouteItem {
   type?: 'group' | 'divider'
   /** 是否禁用 */
   disabled?: boolean
+  icon?: RouteMeta['icon']
 }
 
 /**

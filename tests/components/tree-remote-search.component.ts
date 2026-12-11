@@ -9,7 +9,8 @@ import {
   reactive,
   ref,
 } from 'vue'
-import { NInput, NTree } from 'naive-ui'
+import { ElInput } from 'element-plus'
+import { getTreeSurface } from './tree-surface.fixture'
 import C_Tree from '../../src/components/C_Tree/index.vue'
 import { useTreeSearch } from '../../src/components/C_Tree/composables/useTreeSearch'
 import type {
@@ -33,7 +34,7 @@ const api = (wrapper: ReturnType<typeof mount>) =>
   wrapper.vm as unknown as TreeExpose<Node>
 // 挂载工具擦除了业务泛型，仅在原生回调适配边界还原一次。
 const nativeLoad = (wrapper: ReturnType<typeof mount>) =>
-  wrapper.getComponent(NTree).props('onLoad') as (
+  getTreeSurface<Node>(wrapper).props('onLoad') as (
     node: object
   ) => Promise<unknown>
 const frames: Array<ReturnType<typeof mount>> = []
@@ -68,7 +69,7 @@ const create = (
   return wrapper
 }
 const query = async (wrapper: ReturnType<typeof mount>, value: string) => {
-  await wrapper.getComponent(NInput).get('input').setValue(value)
+  await wrapper.getComponent(ElInput).get('input').setValue(value)
   await settle()
 }
 afterEach(() => {
@@ -90,8 +91,8 @@ describe('remote Tree paths and native state ownership', () => {
       [root]
     )
     await query(wrapper, 'match')
-    expect(wrapper.getComponent(NTree).text()).toContain('First')
-    expect(wrapper.getComponent(NTree).text()).toContain('Second')
+    expect(getTreeSurface<Node>(wrapper).text()).toContain('First')
+    expect(getTreeSurface<Node>(wrapper).text()).toContain('Second')
     expect(api(wrapper).selectedKeys).toEqual([])
     expect(wrapper.emitted('node-select')).toBeUndefined()
     const previews = wrapper
@@ -142,7 +143,7 @@ describe('remote Tree paths and native state ownership', () => {
     await query(wrapper, 'result')
     await nativeLoad(wrapper)(branch)
     await settle()
-    const native = wrapper.getComponent(NTree)
+    const native = getTreeSurface<Node>(wrapper)
     const currentTree = native.props('data')!
     expect(currentTree[1].children).toEqual([loaded])
 
@@ -202,13 +203,13 @@ describe('remote Tree paths and native state ownership', () => {
       },
       [root]
     )
-    await wrapper.get('.n-tree-node-switcher').trigger('click')
+    await wrapper.get('.c-tree-switcher').trigger('click')
     await query(wrapper, 'result')
     expect(api(wrapper).expandedKeys).toEqual([0])
     pending.resolve([child])
     await settle()
     expect(api(wrapper).expandedKeys).toEqual([0])
-    expect(wrapper.getComponent(NTree).text()).toContain('Search result')
+    expect(getTreeSurface<Node>(wrapper).text()).toContain('Search result')
   })
 
   test('legacy load deduplication uses the original node across search projection replacements', async () => {
@@ -227,7 +228,7 @@ describe('remote Tree paths and native state ownership', () => {
     )
     await wrapper.setProps({ treeProps: { animated: false, onLoad } })
     await query(wrapper, 'first')
-    const native = wrapper.getComponent(NTree)
+    const native = getTreeSurface<Node>(wrapper)
     const load = nativeLoad(wrapper)
     const first = load(native.props('data')![0])
     await query(wrapper, 'second')
@@ -248,9 +249,9 @@ describe('remote Tree paths and native state ownership', () => {
         { request: async () => [], load: () => pending.promise },
         [root]
       )
-      const native = wrapper.getComponent(NTree)
+      const native = getTreeSurface<Node>(wrapper)
       const loading = nativeLoad(wrapper)(root)
-      await wrapper.get('.n-tree-node-switcher').trigger('click')
+      await wrapper.get('.c-tree-switcher').trigger('click')
       await flushPromises()
       if (action === 'collapse all') api(wrapper).collapseAll()
       else
@@ -281,7 +282,7 @@ describe('remote Tree paths and native state ownership', () => {
       },
       roots
     )
-    const native = wrapper.getComponent(NTree)
+    const native = getTreeSurface<Node>(wrapper)
     const load = nativeLoad(wrapper)
     const loadingFirst = load(roots[0])
     const loadingSecond = load(roots[1])
@@ -328,7 +329,7 @@ describe('remote Tree paths and native state ownership', () => {
     )
     await query(wrapper, 'alias')
     expect(api(wrapper).searchMatchCount).toBe(2)
-    expect(wrapper.getComponent(NTree).props('pattern')).toBe('')
+    expect(getTreeSurface<Node>(wrapper).props('pattern')).toBe('')
     expect(data).toEqual([{ id: 0, name: 'Root', isLeaf: false }])
     expect(await api(wrapper).nextMatch()).toBe(true)
     expect(api(wrapper).selectedKeys).toEqual([2])
@@ -415,7 +416,7 @@ describe('remote Tree paths and native state ownership', () => {
     await settle()
     expect(api(wrapper).searchMatchCount).toBe(0)
     expect(api(wrapper).getSelectedNode()).toBeNull()
-    expect(wrapper.getComponent(NTree).text()).not.toContain('Old tenant')
+    expect(getTreeSurface<Node>(wrapper).text()).not.toContain('Old tenant')
   })
 
   test('controlled keys are emitted without taking ownership and disabled nodes are only positioned', async () => {
@@ -463,7 +464,7 @@ describe('remote Tree paths and native state ownership', () => {
     await query(wrapper, 'match')
     await api(wrapper).nextMatch()
     expect(load).not.toHaveBeenCalled()
-    const tree = wrapper.getComponent(NTree)
+    const tree = getTreeSurface<Node>(wrapper)
     const root = tree.props('data')![0]
     tree.vm.$emit('update:expandedKeys', [], [], {
       node: root,
@@ -506,7 +507,7 @@ describe('remote Tree paths and native state ownership', () => {
     })
     await wrapper.setProps({ treeProps: { animated: false, onLoad } })
     await query(wrapper, 'match')
-    const tree = wrapper.getComponent(NTree)
+    const tree = getTreeSurface<Node>(wrapper)
     const root = tree.props('data')![0]
     tree.vm.$emit('update:expandedKeys', [0], [root], {
       node: root,
@@ -559,10 +560,12 @@ describe('remote Tree paths and native state ownership', () => {
     })
     frames.push(wrapper)
     await query(wrapper, 'child')
-    expect(wrapper.getComponent(NTree).props('checkable')).toBe(false)
+    expect(getTreeSurface<Node>(wrapper).props('checkable')).toBe(false)
     await wrapper.setProps({ checkable: undefined })
-    expect(wrapper.getComponent(NTree).props('checkable')).toBe(true)
-    expect(wrapper.getComponent(NTree).props('data')![0].items).toHaveLength(1)
+    expect(getTreeSurface<Node>(wrapper).props('checkable')).toBe(true)
+    expect(
+      getTreeSurface<{ items?: object[] }>(wrapper).props('data')[0].items
+    ).toHaveLength(1)
     expect(data[0].items).toBeUndefined()
   })
 

@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { NDropdown } from 'naive-ui'
+import OptionMenu from '../../src/adapters/element-plus/OptionMenu.vue'
 import { expect, test } from 'vitest'
 import C_Draggable from '../../src/components/C_Draggable/index.vue'
 import {
@@ -44,10 +44,10 @@ test('requests keyboard-accessible moves while the rendered board waits for a ho
       locale: { locale: 'en-US' },
     },
   })
-  const menu = wrapper.getComponent(NDropdown)
-  expect(menu.props('options')).toEqual([
-    { key: 'processing', label: 'Processing' },
-  ])
+  const menu = wrapper.getComponent(OptionMenu)
+  expect(menu.props()).toMatchObject({
+    options: [{ key: 'processing', label: 'Processing' }],
+  })
   expect(wrapper.get('button[aria-label="Move task Plan order"]').text()).toBe(
     'Move'
   )

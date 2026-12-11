@@ -4,7 +4,7 @@
     C_SplitPane,
     type SplitPaneExpose,
     type PanelInfo,
-  } from '@robot-admin/naive-ui-components/C_SplitPane'
+  } from '@robot-admin/element-plus-components/C_SplitPane'
   const size = ref(35)
   const split = ref<SplitPaneExpose>()
   const onPanel = (info: PanelInfo) => (info.collapsed ? 0 : info.size)

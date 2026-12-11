@@ -15,18 +15,18 @@ import {
   getCurrentScope,
   onScopeDispose,
   type MaybeRefOrGetter,
-  type VNode,
   type Ref,
   type VNodeChild,
 } from 'vue'
 import {
-  type DataTableRowKey,
-  NButton,
-  NTooltip,
-  NModal,
-  NButtonGroup,
-  NSpace,
-} from 'naive-ui'
+  ElButton,
+  ElButtonGroup,
+  ElSpace,
+  ElTooltip,
+  type ButtonProps,
+} from 'element-plus'
+import ControlledDialog from '../../../adapters/element-plus/ControlledDialog.vue'
+import type { DataTableRowKey } from '../tableSurfaceTypes'
 import {
   usePrintWatermark,
   printPresets,
@@ -540,250 +540,134 @@ export function useDynamicRows<T extends object = DataRecord>(
     return enhancedColumns
   }
 
+  async function printFromToolbar(target?: HTMLElement) {
+    const element =
+      target ??
+      document.querySelector<HTMLElement>(finalOptions.printTargetSelector)
+    if (!element) {
+      feedback.warning(t('table.printTargetMissing'))
+      return
+    }
+    try {
+      await handlePrint(shallowRef<HTMLElement | undefined>(element))
+    } catch (error) {
+      feedback.error(t('table.printTargetMissing'), error)
+    }
+  }
+
+  function toolbarButton(
+    icon: string,
+    label: string,
+    options: Partial<Pick<ButtonProps, 'type' | 'loading' | 'plain'>>,
+    run: () => unknown,
+    unavailable?: string
+  ) {
+    const button = () =>
+      h(
+        ElButton,
+        { ...options, disabled: Boolean(unavailable), onClick: run },
+        () => [h(C_Icon, { name: icon, 'aria-hidden': 'true' }), label]
+      )
+    if (!unavailable) return button()
+    return h(
+      ElTooltip,
+      { content: unavailable },
+      {
+        default: () =>
+          h('span', { class: 'c-table-disabled-action' }, [button()]),
+      }
+    )
+  }
+
   /** 渲染工具栏 */
   const renderToolbar = (target?: HTMLElement): VNodeChild => {
     if (!finalOptions.enabled) return null
-    const buttons: VNode[] = []
-
-    if (finalOptions.enablePrint) {
-      buttons.push(
-        h(
-          NButton,
-          {
-            loading: printLoading.value,
-            type: 'primary',
-            ghost: true,
-            onClick: async () => {
-              try {
-                const tableElement =
-                  target ??
-                  document.querySelector(finalOptions.printTargetSelector)
-                if (tableElement) {
-                  await handlePrint(
-                    shallowRef<HTMLElement | undefined>(
-                      tableElement as HTMLElement
-                    )
-                  )
-                } else {
-                  feedback.warning(t('table.printTargetMissing'))
-                }
-              } catch (error) {
-                feedback.error(t('table.printTargetMissing'), error)
-              }
-            },
-          },
-          {
-            icon: () =>
-              h(C_Icon, { name: 'mdi:printer', title: t('common.print') }),
-            default: () => t('common.print'),
-          }
-        )
-      )
-    }
-
-    const rowButtons: VNode[] = []
-
-    if (finalOptions.enableAdd) {
-      rowButtons.push(
-        h(
-          NButton,
-          {
-            onClick: addRow,
-            type: 'primary',
-          },
-          {
-            icon: () =>
-              h(C_Icon, { name: 'mdi:plus', title: t('table.addRow') }),
-            default: () => t('table.addRow'),
-          }
-        )
-      )
-    }
-
-    if (finalOptions.enableInsert) {
-      rowButtons.push(
-        h(
-          NTooltip,
-          {
-            disabled: !!selectedRowData.value,
-          },
-          {
-            trigger: () =>
-              h(
-                NButton,
-                {
-                  onClick: insertRow,
-                  disabled: !selectedRowData.value,
-                  type: 'primary',
-                  ghost: true,
-                },
-                {
-                  icon: () =>
-                    h(C_Icon, {
-                      name: 'mdi:table-row-plus-after',
-                      title: t('table.insertRow'),
-                    }),
-                  default: () => t('table.insertRow'),
-                }
-              ),
-            default: () => t('table.selectRowFirst'),
-          }
-        )
-      )
-    }
-
-    if (finalOptions.enableDelete) {
-      rowButtons.push(
-        h(
-          NTooltip,
-          {
-            disabled: !!selectedRowData.value,
-          },
-          {
-            trigger: () =>
-              h(
-                NButton,
-                {
-                  onClick: deleteRow,
-                  disabled: !selectedRowData.value,
-                  type: 'error',
-                  ghost: true,
-                },
-                {
-                  icon: () =>
-                    h(C_Icon, {
-                      name: 'mdi:delete',
-                      title: t('table.deleteRow'),
-                    }),
-                  default: () => t('table.deleteRow'),
-                }
-              ),
-            default: () => t('table.selectDeleteRowFirst'),
-          }
-        )
-      )
-    }
-
-    if (finalOptions.enableCopy) {
-      rowButtons.push(
-        h(
-          NTooltip,
-          {
-            disabled: !!selectedRowData.value,
-          },
-          {
-            trigger: () =>
-              h(
-                NButton,
-                {
-                  onClick: copyRow,
-                  disabled: !selectedRowData.value,
-                  type: 'info',
-                  ghost: true,
-                },
-                {
-                  icon: () =>
-                    h(C_Icon, {
-                      name: 'mdi:content-copy',
-                      title: t('table.copyRow'),
-                    }),
-                  default: () => t('table.copyRow'),
-                }
-              ),
-            default: () => t('table.selectCopyRowFirst'),
-          }
-        )
-      )
-    }
-
-    if (finalOptions.enableMove) {
-      rowButtons.push(
-        h(
-          NTooltip,
-          {
-            disabled: canMoveUp.value,
-          },
-          {
-            trigger: () =>
-              h(
-                NButton,
-                {
-                  onClick: moveRowUp,
-                  disabled: !canMoveUp.value,
-                  type: 'warning',
-                  ghost: true,
-                },
-                {
-                  icon: () =>
-                    h(C_Icon, {
-                      name: 'mdi:arrow-up',
-                      title: t('table.moveUp'),
-                    }),
-                  default: () => t('table.moveUp'),
-                }
-              ),
-            default: () =>
-              !selectedRowData.value
-                ? t('table.selectRowFirst')
-                : t('table.firstRow'),
-          }
+    const selected = Boolean(selectedRowData.value)
+    const requiresSelected = (key: string) => (selected ? undefined : t(key))
+    const moveHint = (allowed: boolean, edge: string) =>
+      requiresSelected('table.selectRowFirst') ??
+      (allowed ? undefined : t(edge))
+    const rowButtons = [
+      finalOptions.enableAdd &&
+        toolbarButton(
+          'mdi:plus',
+          t('table.addRow'),
+          { type: 'primary' },
+          addRow
         ),
-        h(
-          NTooltip,
-          {
-            disabled: canMoveDown.value,
-          },
-          {
-            trigger: () =>
-              h(
-                NButton,
-                {
-                  onClick: moveRowDown,
-                  disabled: !canMoveDown.value,
-                  type: 'warning',
-                  ghost: true,
-                },
-                {
-                  icon: () =>
-                    h(C_Icon, {
-                      name: 'mdi:arrow-down',
-                      title: t('table.moveDown'),
-                    }),
-                  default: () => t('table.moveDown'),
-                }
-              ),
-            default: () =>
-              !selectedRowData.value
-                ? t('table.selectRowFirst')
-                : t('table.lastRow'),
-          }
-        )
+      finalOptions.enableInsert &&
+        toolbarButton(
+          'mdi:table-row-plus-after',
+          t('table.insertRow'),
+          { type: 'primary', plain: true },
+          insertRow,
+          requiresSelected('table.selectRowFirst')
+        ),
+      finalOptions.enableDelete &&
+        toolbarButton(
+          'mdi:delete',
+          t('table.deleteRow'),
+          { type: 'danger', plain: true },
+          deleteRow,
+          requiresSelected('table.selectDeleteRowFirst')
+        ),
+      finalOptions.enableCopy &&
+        toolbarButton(
+          'mdi:content-copy',
+          t('table.copyRow'),
+          { type: 'info', plain: true },
+          copyRow,
+          requiresSelected('table.selectCopyRowFirst')
+        ),
+      finalOptions.enableMove &&
+        toolbarButton(
+          'mdi:arrow-up',
+          t('table.moveUp'),
+          { type: 'warning', plain: true },
+          moveRowUp,
+          moveHint(canMoveUp.value, 'table.firstRow')
+        ),
+      finalOptions.enableMove &&
+        toolbarButton(
+          'mdi:arrow-down',
+          t('table.moveDown'),
+          { type: 'warning', plain: true },
+          moveRowDown,
+          moveHint(canMoveDown.value, 'table.lastRow')
+        ),
+    ].filter(Boolean)
+    const print =
+      finalOptions.enablePrint &&
+      toolbarButton(
+        'mdi:printer',
+        t('common.print'),
+        { type: 'primary', plain: true, loading: printLoading.value },
+        () => printFromToolbar(target)
       )
-    }
-
-    if (rowButtons.length > 0) {
-      buttons.push(h(NButtonGroup, {}, () => rowButtons))
-    }
-
     return h('div', { class: 'dynamic-rows-toolbar mb-4 flex justify-end' }, [
-      h(NSpace, {}, () => buttons),
+      h(ElSpace, {}, () => [
+        print,
+        rowButtons.length > 0 && h(ElButtonGroup, {}, () => rowButtons),
+      ]),
     ])
   }
 
   /** 渲染删除确认模态框 */
   const renderConfirmModal = (): VNodeChild => {
-    return h(NModal, {
-      show: deleteConfirmVisible.value,
-      'onUpdate:show': (show: boolean) => {
-        deleteConfirmVisible.value = show
+    return h(
+      ControlledDialog,
+      {
+        show: deleteConfirmVisible.value,
+        'onUpdate:show': (show: boolean) => {
+          deleteConfirmVisible.value = show
+        },
+        title: t('table.deleteTitle'),
+        positiveText: t('table.confirmDeleteRow'),
+        negativeText: t('common.cancel'),
+        positiveClick: confirmDeleteFn,
       },
-      preset: 'dialog',
-      title: t('table.deleteTitle'),
-      content: finalOptions.deleteConfirmText || t('table.deleteRowContent'),
-      positiveText: t('table.confirmDeleteRow'),
-      negativeText: t('common.cancel'),
-      onPositiveClick: confirmDeleteFn,
-    })
+      () => finalOptions.deleteConfirmText || t('table.deleteRowContent')
+    )
   }
 
   /* 组件卸载时清理 */

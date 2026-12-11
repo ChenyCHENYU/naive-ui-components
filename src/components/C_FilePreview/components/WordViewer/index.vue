@@ -6,46 +6,43 @@
   <div class="file-container word-container">
     <div class="file-toolbar">
       <div class="flex gap-2 items-center">
-        <NButton
+        <ElButton
           size="small"
           @click="showOutline = !showOutline"
         >
-          <template #icon>
-            <C_Icon name="ic:outline-list" />
-          </template>
+          <template #icon><C_Icon name="ic:outline-list" /></template>
           {{ showOutline ? '隐藏' : '显示' }}目录
-        </NButton>
-        <NDivider vertical />
-        <NButton
+        </ElButton>
+        <ElDivider direction="vertical" />
+        <ElButton
           size="small"
+          aria-label="缩小"
           :disabled="wordZoom <= 50"
           @click="adjustWordZoom('out')"
         >
-          <template #icon>
-            <C_Icon name="ic:outline-zoom-out" />
-          </template>
-        </NButton>
+          <template #icon><C_Icon name="ic:outline-zoom-out" /></template>
+        </ElButton>
         <span class="text-sm text-gray-600 min-w-12 text-center">
           {{ wordZoom }}%
         </span>
-        <NButton
+        <ElButton
           size="small"
+          aria-label="放大"
           :disabled="wordZoom >= 200"
           @click="adjustWordZoom('in')"
         >
-          <template #icon>
-            <C_Icon name="ic:outline-zoom-in" />
-          </template>
-        </NButton>
-        <NButton
+          <C_Icon
+            class="preview-action-icon"
+            name="ic:outline-zoom-in"
+          />
+        </ElButton>
+        <ElButton
           size="small"
           @click="adjustWordZoom('reset')"
         >
-          <template #icon>
-            <C_Icon name="ic:outline-fit-screen" />
-          </template>
+          <template #icon><C_Icon name="ic:outline-fit-screen" /></template>
           重置
-        </NButton>
+        </ElButton>
       </div>
     </div>
 
@@ -91,7 +88,8 @@
 
 <script setup lang="ts">
   import { ref } from 'vue'
-  import { NButton, NDivider } from 'naive-ui'
+  import { C_Icon } from '../../../C_Icon'
+  import { ElButton, ElDivider } from 'element-plus'
   import { createZoomHandler, ZOOM_CONFIGS } from '../../data'
   import type { DocHeading } from '../../types'
 

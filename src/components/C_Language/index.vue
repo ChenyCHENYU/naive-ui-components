@@ -6,23 +6,20 @@
  * Copyright (c) 2025 by CHENY, All Rights Reserved.
 -->
 <template>
-  <NDropdown
+  <ElDropdown
     v-if="active"
-    v-model:show="open"
+    ref="dropdown"
     size="small"
-    trigger="hover"
-    :options="finalOptions"
-    :value="modelValue"
-    @clickoutside="open = false"
-    @select="handleLanguageChange"
+    :trigger="['hover', 'click']"
+    :persistent="false"
+    @command="handleLanguageChange"
   >
-    <NButton
+    <ElButton
       text
       aria-haspopup="menu"
-      :aria-expanded="open"
       :aria-label="tooltipText"
-      @click="open = true"
-      @keydown.tab="open = false"
+      @keydown.esc="dropdown?.handleClose()"
+      @keydown.tab="dropdown?.handleClose()"
     >
       <div class="flex items-center">
         <C_Icon
@@ -31,14 +28,42 @@
           :title="tooltipText"
         />
       </div>
-    </NButton>
-  </NDropdown>
+    </ElButton>
+    <template #dropdown>
+      <ElDropdownMenu>
+        <ElDropdownItem
+          v-for="option in options"
+          :key="option.key"
+          :command="option.key"
+          :aria-current="option.key === modelValue ? 'true' : undefined"
+        >
+          <C_Icon
+            v-if="option.iconClass"
+            :name="option.iconClass"
+            :size="16"
+          />
+          {{ option.label }}
+        </ElDropdownItem>
+      </ElDropdownMenu>
+    </template>
+  </ElDropdown>
 </template>
 
 <script setup lang="ts">
-  import { useComponentLocale } from '../../component-config'
-  import { computed, h, onActivated, onDeactivated, ref } from 'vue'
-  import { NDropdown, NButton } from 'naive-ui'
+  import { useComponentLocale } from '../../composables/useComponentLocale'
+  import {
+    computed,
+    onActivated,
+    onDeactivated,
+    ref,
+    useTemplateRef,
+  } from 'vue'
+  import {
+    ElButton,
+    ElDropdown,
+    ElDropdownItem,
+    ElDropdownMenu,
+  } from 'element-plus'
   import C_Icon from '../C_Icon/index.vue'
   import type { LanguageOption } from './types'
 
@@ -68,14 +93,13 @@
     change: [key: string]
   }>()
   const active = ref(true)
-  const open = ref(false)
+  const dropdown = useTemplateRef('dropdown')
   onActivated(() => {
     active.value = true
   })
   onDeactivated(() => {
     // 悬停延迟结束时，旧页面的下拉层应已卸载。
     active.value = false
-    open.value = false
   })
 
   /** 当前语言显示名 */
@@ -88,20 +112,8 @@
     () => `${props.tooltip ?? t('language.switch')} (${currentLabel.value})`
   )
 
-  const finalOptions = computed(() =>
-    props.options.map(opt => {
-      const icon = opt.iconClass
-      return {
-        key: opt.key,
-        label: opt.label,
-        icon: icon ? () => h(C_Icon, { name: icon, size: 16 }) : undefined,
-      }
-    })
-  )
-
-  const handleLanguageChange = (key: string) => {
-    open.value = false
-    if (key === props.modelValue) return
+  const handleLanguageChange = (key: unknown) => {
+    if (typeof key !== 'string' || key === props.modelValue) return
     emit('update:modelValue', key)
     emit('change', key)
   }

@@ -8,8 +8,8 @@
   <div class="column-management-tab">
     <!-- 搜索框和列宽调整开关 -->
     <div class="search-row">
-      <NInput
-        v-model:value="searchText"
+      <ElInput
+        v-model="searchText"
         placeholder="搜索列名..."
         clearable
         class="search-input"
@@ -17,7 +17,7 @@
         <template #prefix>
           <C_Icon name="mdi:magnify" />
         </template>
-      </NInput>
+      </ElInput>
 
       <div class="resizable-control">
         <C_Icon
@@ -27,14 +27,12 @@
             enableResizable ? '开启后可拖拽列边界调整宽度' : '允许调整列宽'
           "
         />
-        <NText :style="{ fontSize: '12px', marginLeft: '4px' }">
-          列宽调整
-        </NText>
-        <NSwitch
-          v-model:value="enableResizable"
+        <span :style="{ fontSize: '12px', marginLeft: '4px' }"> 列宽调整 </span>
+        <ElSwitch
+          v-model="enableResizable"
           size="small"
           style="margin-left: 6px"
-          @update:value="handleResizableChange"
+          @update:model-value="value => handleResizableChange(value === true)"
         />
       </div>
     </div>
@@ -42,34 +40,34 @@
     <!-- 顶部操作栏：统计信息和快捷操作按钮 -->
     <div class="top-actions-bar">
       <div class="stats-info">
-        <NText
-          depth="3"
+        <span
+          class="column-secondary"
           :style="{ fontSize: '13px' }"
         >
           已选 {{ visibleCount }} / 总共 {{ totalCount }} 列
-        </NText>
+        </span>
       </div>
       <div class="quick-actions">
-        <NSpace :size="6">
-          <NButton
-            size="tiny"
+        <ElSpace :size="6">
+          <ElButton
+            size="small"
             @click="selectAll"
           >
             全选
-          </NButton>
-          <NButton
-            size="tiny"
+          </ElButton>
+          <ElButton
+            size="small"
             @click="selectNone"
           >
             全不选
-          </NButton>
-          <NButton
-            size="tiny"
+          </ElButton>
+          <ElButton
+            size="small"
             @click="resetColumns"
           >
             重置
-          </NButton>
-        </NSpace>
+          </ElButton>
+        </ElSpace>
       </div>
     </div>
 
@@ -101,46 +99,47 @@
               class="drag-handle"
               :class="{ disabled: column.key === '_actions' }"
             />
-            <NCheckbox
-              :checked="column.visible !== false"
+            <ElCheckbox
+              :model-value="column.visible !== false"
               :disabled="column.key === '_actions'"
-              @update:checked="
-                (value: boolean) => toggleColumnVisibility(index, value)
+              @update:model-value="
+                (value: unknown) =>
+                  toggleColumnVisibility(index, value === true)
               "
             />
           </div>
           <div class="column-details">
-            <NSpace
+            <ElSpace
               align="center"
               :size="6"
             >
-              <NText
-                strong
+              <span
+                class="column-title"
                 :style="{ fontSize: '13px' }"
               >
                 {{ column.title || column.key }}
-              </NText>
-              <NTag
+              </span>
+              <ElTag
                 v-if="column.fixed === 'left'"
-                size="tiny"
+                size="small"
                 type="info"
               >
                 左固定
-              </NTag>
-              <NTag
+              </ElTag>
+              <ElTag
                 v-if="column.fixed === 'right'"
-                size="tiny"
+                size="small"
                 type="warning"
               >
                 右固定
-              </NTag>
-            </NSpace>
-            <NText
-              depth="3"
+              </ElTag>
+            </ElSpace>
+            <span
+              class="column-secondary"
               :style="{ fontSize: '11px' }"
             >
               {{ column.key }}
-            </NText>
+            </span>
           </div>
         </div>
         <div class="column-actions">
@@ -165,7 +164,7 @@
               "
             />
           </div>
-          <NDropdown
+          <OptionMenu
             :options="getFixedOptions(column)"
             @select="(value: string) => handleFixedSelect(index, value)"
           >
@@ -180,7 +179,7 @@
                   : undefined,
               }"
             />
-          </NDropdown>
+          </OptionMenu>
         </div>
       </div>
     </div>
@@ -190,15 +189,14 @@
 <script setup lang="ts">
   import { ref, computed, watch } from 'vue'
   import {
-    NInput,
-    NText,
-    NSwitch,
-    NSpace,
-    NButton,
-    NCheckbox,
-    NTag,
-    NDropdown,
-  } from 'naive-ui'
+    ElInput,
+    ElSwitch,
+    ElSpace,
+    ElButton,
+    ElCheckbox,
+    ElTag,
+  } from 'element-plus'
+  import OptionMenu from '../../../../adapters/element-plus/OptionMenu.vue'
   import C_Icon from '../../../C_Icon/index.vue'
   import type { TableColumn } from '../../types'
   import { getFixedOptions, isSpecialColumn } from './data'

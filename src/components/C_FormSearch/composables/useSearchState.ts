@@ -11,9 +11,10 @@ import {
   type Ref,
 } from 'vue'
 import type { SearchFormItem, SearchFormParams, SearchConfig } from '../types'
-import type { FormInst } from 'naive-ui'
+import type { FormInstance } from 'element-plus'
 import { useSearchHistory, type SearchHistoryOptions } from './useSearchHistory'
-import { useComponentFeedback, useComponentLocale } from '../../../component-config'
+import { useMessageFeedback } from '../../../adapters/element-plus/messageFeedback'
+import { useComponentLocale } from '../../../composables/useComponentLocale'
 import { cloneData, isDataEqual } from '../../../utils/data'
 import {
   resolveSearchResetValue,
@@ -45,9 +46,9 @@ export function useSearchState<T extends object = SearchFormParams>(
   options: UseSearchStateOptions<T>
 ) {
   const config = computed(() => toValue(options.config) ?? {})
-  const feedback = useComponentFeedback(() => config.value.feedback)
+  const { notify } = useMessageFeedback(() => config.value.feedback)
   const { t } = useComponentLocale(() => config.value.locale)
-  const formRef: Ref<FormInst | null> = ref<FormInst | null>(null)
+  const formRef = ref<FormInstance | null>(null)
   const foldThreshold = computed(() => config.value.foldThreshold ?? 7)
   const requireValue = computed(() => config.value.requireValue ?? true)
 
@@ -121,8 +122,7 @@ export function useSearchState<T extends object = SearchFormParams>(
 
   const validate = async (version: number): Promise<boolean> => {
     try {
-      await formRef.value?.validate()
-      return true
+      return (await formRef.value?.validate()) !== false
     } catch {
       // 折叠仅影响显示；校验失败时展示完整条件，便于定位字段。
       if (version === queryVersion.value && hasExpandButton.value)
@@ -145,7 +145,7 @@ export function useSearchState<T extends object = SearchFormParams>(
     const valid = Object.entries(params)
       .filter(([key]) => key !== 'pageNum' && key !== 'pageSize')
       .some(([, value]) => !isSearchValueEmpty(value))
-    if (!valid) feedback.warning(t('search.valueRequired'))
+    if (!valid) notify('warning', t('search.valueRequired'))
     return valid
   }
 
@@ -162,7 +162,7 @@ export function useSearchState<T extends object = SearchFormParams>(
       )
 
   const reportFailure = (error: unknown) => {
-    if (active) feedback.error(t('search.failed'), error)
+    if (active) notify('error', t('search.failed'), error)
   }
 
   const executeSearch = async (
@@ -224,7 +224,7 @@ export function useSearchState<T extends object = SearchFormParams>(
   }
 
   const resetDraft = () => {
-    formRef.value?.restoreValidation()
+    formRef.value?.clearValidate()
     const params = cloneData(formParams.value)
     const values = params as Record<string, unknown>
     // 只重置已配置的搜索字段，保留租户、路由上下文等宿主参数。

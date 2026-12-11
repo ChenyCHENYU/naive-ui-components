@@ -3,13 +3,13 @@
     C_ActionBar,
     defineActions,
     type ActionDropdownItem,
-  } from '@robot-admin/naive-ui-components/C_ActionBar'
-  import { C_Form, useCForm } from '@robot-admin/naive-ui-components/C_Form'
+  } from '@robot-admin/element-plus-components/C_ActionBar'
+  import { C_Form, useCForm } from '@robot-admin/element-plus-components/C_Form'
   import {
     C_Table,
     type TableConfig,
     type TableProps,
-  } from '@robot-admin/naive-ui-components/C_Table'
+  } from '@robot-admin/element-plus-components/C_Table'
 
   interface Employee {
     id: number

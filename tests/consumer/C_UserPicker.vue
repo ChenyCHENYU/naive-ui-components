@@ -8,7 +8,7 @@
     type UserPickerSource,
     type UserPickerProps,
     createUserPickerSource,
-  } from '@robot-admin/naive-ui-components/C_UserPicker'
+  } from '@robot-admin/element-plus-components/C_UserPicker'
   interface Person {
     userNo: string
     name: string

@@ -1,6 +1,6 @@
-## Direct native options
+## Tree configuration
 
-`checkable`, `multiple`, `cascade`, `checkStrategy`, `selectable`, `disabled`, `virtualScroll`, `accordion` and `expandOnClick` are optional direct props. Omitted values retain `treeProps` and existing defaults; explicit false wins. All remaining native features stay in `treeProps`. A virtual tree needs a definite height. Change the native `themeOverrides.nodeHeight`, rather than adding row margins that disagree with virtual measurements.
+`checkable`, `multiple`, `cascade`, `checkStrategy`, `selectable`, `disabled`, `virtualScroll`, `accordion` and `expandOnClick` are optional direct props. Omitted values retain `treeProps` and existing defaults; explicit false wins. Use the exported `TreeNativeProps<T>` for additional tree settings and callbacks. A virtual tree needs a definite height. Set `themeOverrides.nodeHeight` to keep rendered rows and virtual measurements aligned.
 
 ## Stateful node presentation and organization trees
 
@@ -37,9 +37,9 @@ The original three-field `TreeRenderContext` remains constructible. Use the expo
 >
   <template #label="{ option, loading }">
     <span :aria-busy="loading">{{ option.title }}</span>
-    <NTag v-if="option.memberCount != null" size="small">
+    <ElTag v-if="option.memberCount != null" size="small">
       {{ option.memberCount }} members
-    </NTag>
+    </ElTag>
   </template>
 </C_Tree>
 ```
@@ -86,6 +86,6 @@ Use `locate(key)`, `locateMatch(index)`, `nextMatch()` or `previousMatch()`; eac
 
 Existing native `onLoad` closures continue to own their requests and writes. The wrapper cannot abort a request or intercept a mutation hidden inside that legacy closure; retain the generation/abort guard described above. Checking unloaded descendants still requires an explicit server contract matching native `allowCheckingNotLoaded` and `checkStrategy` semantics.
 
-Official references: [Tree API](https://github.com/tusen-ai/naive-ui/blob/main/src/tree/demos/enUS/index.demo-entry.md), [Tree source](https://github.com/tusen-ai/naive-ui/blob/main/src/tree/src/Tree.tsx), and the community [virtual row height report #7529](https://github.com/tusen-ai/naive-ui/issues/7529). Native checking, keyboard, dragging, loading and virtualization stay in Naive UI; the added source coordinates remote paths rather than replacing those engines. The issue report is a regression reference, not proof that every current Naive version has that bug.
+The library coordinates checking, keyboard navigation, drag constraints, and lazy loading. Element Plus renders the controls and the fixed-size virtual list. A 500-row mount regression exercises the visible window, keyboard reveal, and selection.
 
 Successful search previews results by expanding all matching ancestors once and scrolling to the first match, without selecting a node or emitting business selection. Next/previous or Enter performs explicit positioning and selection. Collapse-all, a single-node collapse or controlled collapse prevents a late load from reopening the node; valid children may stay cached. Collapsing one node does not invalidate sibling loads. Legacy onLoad deduplication uses original business node identity across projection updates.

@@ -6,7 +6,7 @@ import { isTableColumnEditable } from './tableValidation'
  */
 
 import type { VNodeChild, Ref, ComputedRef } from 'vue'
-import type { DataTableRowKey } from 'naive-ui'
+import type { DataTableRowKey } from '../tableSurfaceTypes'
 import type {
   DataRecord,
   PaginationConfig,

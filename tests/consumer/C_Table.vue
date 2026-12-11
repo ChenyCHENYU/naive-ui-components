@@ -42,13 +42,13 @@
     type CrudBinding,
     type DataRecord,
     type TableColumn,
-  } from '@robot-admin/naive-ui-components'
+  } from '@robot-admin/element-plus-components'
   import {
     type TableInstance,
     type TableProps,
     type ComponentDensity,
     resolveComponentDensity,
-  } from '@robot-admin/naive-ui-components/C_Table'
+  } from '@robot-admin/element-plus-components/C_Table'
   const compactDensity: ComponentDensity = 'compact'
   const compactSize = resolveComponentDensity(compactDensity).size
   void compactSize

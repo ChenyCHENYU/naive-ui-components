@@ -2,26 +2,26 @@
   <fieldset class="c-filter-builder__group">
     <legend>{{ depth ? t('group') : t('logic') }}</legend>
     <div class="c-filter-builder__group-header">
-      <NSelect
+      <LocalSelect
         class="c-filter-builder__logic"
-        :value="group.operator"
+        :model-value="group.operator"
         :options="logicOptions"
         :size="settings.size"
         :disabled="settings.disabled"
         :aria-label="t('logic')"
-        @update:value="setLogic"
+        @update:model-value="setLogic"
       />
-      <NButton
+      <ElButton
         v-if="depth"
-        attr-type="button"
-        quaternary
-        :size="settings.size"
+        native-type="button"
+        text
+        :size="elementSize(settings.size)"
         :disabled="settings.disabled"
         :aria-label="t('removeGroup')"
         @click="emit('remove')"
       >
         {{ t('remove') }}
-      </NButton>
+      </ElButton>
     </div>
     <small
       v-if="settings.issueAt(path)"
@@ -60,46 +60,50 @@
           <small class="c-filter-builder__issue">{{
             settings.issueAt(childPath(index))
           }}</small>
-          <NButton
-            attr-type="button"
-            quaternary
-            :size="settings.size"
+          <ElButton
+            native-type="button"
+            text
+            :size="elementSize(settings.size)"
             :disabled="settings.disabled"
             @click="removeChild(index)"
           >
             {{ t('remove') }}
-          </NButton>
+          </ElButton>
         </div>
       </li>
     </ul>
     <div class="c-filter-builder__actions">
-      <NButton
+      <ElButton
         ref="addRuleButton"
-        attr-type="button"
-        secondary
-        :size="settings.size"
+        native-type="button"
+        plain
+        :size="elementSize(settings.size)"
         :disabled="settings.disabled || !settings.fields.size"
         @click="addRule"
       >
         {{ t('addRule') }}
-      </NButton>
-      <NButton
+      </ElButton>
+      <ElButton
         v-if="depth < settings.maxDepth"
-        attr-type="button"
+        native-type="button"
         text
-        :size="settings.size"
+        :size="elementSize(settings.size)"
         :disabled="settings.disabled || !settings.fields.size"
         @click="addGroup"
       >
         {{ t('addGroup') }}
-      </NButton>
+      </ElButton>
     </div>
   </fieldset>
 </template>
 
 <script setup lang="ts" generic="K extends string">
+  import { ElButton } from 'element-plus'
+  import LocalSelect from '../C_Select/index.vue'
+  import { elementSize } from '../../adapters/element-plus/controls'
+
   import { computed, nextTick, ref } from 'vue'
-  import { NButton, NSelect } from 'naive-ui'
+
   import FilterRuleEditor from './FilterRuleEditor.vue'
   import type { FilterEditorSettings } from './editor'
   import {
@@ -109,7 +113,7 @@
     isFilterLogic,
     isFilterRule,
   } from './model'
-  import type { FilterGroup, FilterLogic, FilterNode } from './types'
+  import type { FilterGroup, FilterNode } from './types'
 
   const props = defineProps<{
     group: FilterGroup<K>
@@ -126,7 +130,7 @@
     { value: 'and', label: t('and') },
     { value: 'or', label: t('or') },
   ])
-  const addRuleButton = ref<InstanceType<typeof NButton>>()
+  const addRuleButton = ref<InstanceType<typeof ElButton>>()
   const childPath = (index: number) =>
     props.path ? `${props.path}.${index}` : String(index)
   const childKeys = computed(() => {
@@ -139,7 +143,7 @@
     })
   })
 
-  const setLogic = (operator: FilterLogic) => {
+  const setLogic = (operator: string | null) => {
     if (!props.settings.disabled && isFilterLogic(operator))
       emit('update', { ...props.group, operator })
   }

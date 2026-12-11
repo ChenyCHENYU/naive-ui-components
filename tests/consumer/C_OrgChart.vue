@@ -8,7 +8,7 @@
     type OrgChartSlots,
     type OrgChartEmits,
     type OrgChartExpose,
-  } from '@robot-admin/naive-ui-components/C_OrgChart'
+  } from '@robot-admin/element-plus-components/C_OrgChart'
 
   interface Department {
     code: number

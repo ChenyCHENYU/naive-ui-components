@@ -14,8 +14,10 @@ export default defineConfig({
     environment: 'happy-dom',
     // 限制并发挂载，避免密集交互回归被其他测试进程抢占而触发默认超时。
     maxWorkers: 2,
-    // Router 的响应式依赖与 SFC 共用同一 Vue，覆盖跨包路由更新。
-    server: { deps: { inline: ['vue-router'] } },
+    // Router 与 SFC 共用 Vue。Element 表单使用与浏览器构建相同的验证器 ESM 入口。
+    server: {
+      deps: { inline: ['vue-router', 'element-plus', 'async-validator'] },
+    },
     include: ['tests/components/**/*.component.ts'],
     setupFiles: ['tests/components/setup.ts'],
     clearMocks: true,

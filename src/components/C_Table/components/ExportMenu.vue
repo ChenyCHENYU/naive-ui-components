@@ -1,14 +1,13 @@
 <template>
-  <NDropdown
+  <OptionMenu
     v-if="options.length"
     trigger="click"
     :options="options"
     @select="select"
   >
-    <NButton
-      quaternary
-      square
-      :size="size"
+    <ElButton
+      text
+      :size="elementSize(size)"
       :title="label"
       :aria-label="label"
       :disabled="disabled"
@@ -18,13 +17,15 @@
         name="mdi:download"
         size="18"
       />
-    </NButton>
-  </NDropdown>
+    </ElButton>
+  </OptionMenu>
 </template>
 
 <script setup lang="ts">
   import { computed } from 'vue'
-  import { NButton, NDropdown } from 'naive-ui'
+  import { ElButton } from 'element-plus'
+  import OptionMenu from '../../../adapters/element-plus/OptionMenu.vue'
+  import { elementSize } from '../../../adapters/element-plus/controls'
   import type { ComponentLocale } from '../../../core/contracts'
   import { useScopedComponentLocale } from '../../_shared/useScopedComponentLocale'
   import C_Icon from '../../C_Icon/index.vue'

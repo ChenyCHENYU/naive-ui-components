@@ -18,7 +18,7 @@
         <span class="gantt-title">{{ title || '甘特图' }}</span>
       </div>
       <div class="toolbar-right">
-        <NButton
+        <ElButton
           v-if="showFullscreenButton"
           size="small"
           @click="toggleFullscreen"
@@ -31,7 +31,7 @@
             />
           </template>
           {{ isFullscreen ? '退出全屏' : '全屏' }}
-        </NButton>
+        </ElButton>
       </div>
     </div>
     <div class="gantt-body">
@@ -40,26 +40,32 @@
         class="gantt-container"
         :style="{ height: containerHeight }"
       />
-      <NResult
+      <ElResult
         v-if="initializationError"
         class="gantt-error"
-        status="error"
+        icon="error"
         title="甘特图加载失败"
-        :description="initializationError.message"
+        :sub-title="initializationError.message"
       >
-        <template #footer>
-          <NButton
+        <template #extra>
+          <ElButton
             :loading="loading"
             @click="initGantt"
-            >重试</NButton
+            >重试</ElButton
           >
         </template>
-      </NResult>
+      </ElResult>
     </div>
   </div>
 </template>
 
 <script setup lang="ts" generic="T extends GanttTask = GanttTask">
+  import { ElButton, ElResult } from 'element-plus'
+
+  import {
+    resolveElementVisualColor,
+    useElementOverlayTheme,
+  } from '../../adapters/element-plus/theme'
   import {
     useComponentTheme,
     useComponentColorMode,
@@ -73,7 +79,7 @@
     onMounted,
     onUnmounted,
   } from 'vue'
-  import { NButton, NResult } from 'naive-ui'
+
   import type {
     Gantt as GanttInstance,
     GanttConstructorOptions,
@@ -108,6 +114,10 @@
   const emit = defineEmits<GanttEmits<T>>()
 
   const ganttContainerRef = ref<HTMLDivElement>()
+  const visualTheme = useElementOverlayTheme(
+    () => themeStyle.value,
+    () => Boolean(ganttContainerRef.value)
+  )
   // 图库实例不参与模板深层响应式，保留原始实例和其内部记录。
   const ganttInstance = shallowRef<GanttInstance>()
   const isFullscreen = ref(false)
@@ -154,9 +164,7 @@
       | 'text-3'
       | 'primary'
   ) =>
-    String(
-      themeStyle.value[`--c-${name}`] ?? themeStyle.value[`--c-theme-${name}`]
-    )
+    resolveElementVisualColor(visualTheme.value, name, ganttContainerRef.value)
   const getThemeConfig = () => ({
     underlayBackgroundColor: themeColor('bg-body'),
     timelineHeaderBg: themeColor('bg-muted'),
@@ -169,6 +177,11 @@
     mutedTextColor: themeColor('text-3'),
     primaryColor: themeColor('primary'),
   })
+
+  const appliedTheme = computed(() => ({
+    ...getThemeConfig(),
+    dark: colorMode.value === 'dark',
+  }))
 
   type GanttThemeColors = ReturnType<typeof getThemeConfig>
   const defaultTimelineScales: GanttConstructorOptions['timelineHeader']['scales'] =
@@ -481,10 +494,16 @@
   )
 
   watch(
-    themeStyle,
-    () => {
+    appliedTheme,
+    (next, previous) => {
       const instance = ganttInstance.value
-      if (!instance) return
+      if (
+        !instance ||
+        Object.entries(next).every(
+          ([role, value]) => previous[role as keyof typeof previous] === value
+        )
+      )
+        return
       // SDK 的公开 updateOption 会重新布局并可能定位标记线；换肤后恢复公开滚动坐标。
       const { scrollTop, scrollLeft } = instance
       updateOptions({})

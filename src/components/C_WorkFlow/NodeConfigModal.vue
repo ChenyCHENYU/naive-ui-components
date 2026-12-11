@@ -5,7 +5,7 @@
 -->
 
 <template>
-  <NModal
+  <ControlledDialog
     v-model:show="visible"
     :style="{
       width: isUserSelectNode
@@ -13,13 +13,12 @@
         : 'min(900px, calc(100vw - 24px))',
     }"
     :mask-closable="false"
-    preset="dialog"
     :title="configTitle"
     positive-text="确定"
     negative-text="取消"
     :loading="configLoading"
-    @positive-click="saveNodeConfig"
-    @negative-click="handleCancel"
+    :positive-click="saveNodeConfig"
+    :negative-click="handleCancel"
     :positive-button-props="{ disabled: readonly }"
   >
     <div
@@ -82,12 +81,12 @@
               >
                 审批模式
               </h5>
-              <NRadioGroup
-                v-model:value="approvalMode"
+              <ElRadioGroup
+                v-model="approvalMode"
                 :disabled="readonly"
               >
-                <NSpace vertical>
-                  <NRadio
+                <ElSpace direction="vertical">
+                  <ElRadio
                     v-for="mode in APPROVAL_MODES"
                     :key="mode.value"
                     :value="mode.value"
@@ -103,9 +102,9 @@
                         >{{ mode.desc }}</span
                       >
                     </div>
-                  </NRadio>
-                </NSpace>
-              </NRadioGroup>
+                  </ElRadio>
+                </ElSpace>
+              </ElRadioGroup>
             </div>
           </template>
         </div>
@@ -136,73 +135,76 @@
               :key="condition.id"
               class="condition-item"
             >
-              <NCard
-                size="small"
+              <ElCard
+                shadow="never"
                 class="border border-gray-200 hover:border-gray-300 transition-colors"
               >
                 <div class="workflow-condition-row">
-                  <NInput
-                    v-model:value="condition.name"
+                  <ElInput
+                    v-model="condition.name"
                     :disabled="readonly"
                     placeholder="分支名称"
                     style="width: 150px"
                     class="flex-shrink-0"
                   />
-                  <NSelect
-                    v-model:value="condition.field"
+                  <ElSelect
+                    :value-on-clear="null"
+                    v-model="condition.field"
                     :disabled="readonly || condition.isDefault"
                     placeholder="选择字段"
                     :options="fieldOptions"
-                    @update:value="resetConditionValue(condition)"
+                    @update:model-value="resetConditionValue(condition)"
                     style="width: 120px"
                     class="flex-shrink-0"
                   />
-                  <NSelect
-                    v-model:value="condition.operator"
+                  <ElSelect
+                    :value-on-clear="null"
+                    v-model="condition.operator"
                     :disabled="readonly || condition.isDefault"
                     placeholder="操作符"
                     :options="operatorsFor(condition)"
                     style="width: 100px"
                     class="flex-shrink-0"
                   />
-                  <NSwitch
+                  <ElSwitch
                     v-if="fieldType(condition) === 'boolean'"
-                    :value="condition.value === 'true'"
-                    @update:value="condition.value = String($event)"
+                    :model-value="condition.value === 'true'"
+                    @update:model-value="condition.value = String($event)"
                     :disabled="readonly || condition.isDefault"
                     aria-label="条件布尔值"
                   />
-                  <NInputNumber
+                  <ElInputNumber
+                    :value-on-clear="null"
                     v-else-if="fieldType(condition) === 'number'"
-                    :value="numberValue(condition)"
-                    @update:value="
+                    :model-value="numberValue(condition)"
+                    @update:model-value="
                       condition.value = $event === null ? '' : String($event)
                     "
                     :disabled="readonly || condition.isDefault"
                     placeholder="数值"
                     style="width: 120px"
                   />
-                  <NDatePicker
+                  <ElDatePicker
                     v-else-if="fieldType(condition) === 'date'"
-                    :formatted-value="condition.value || null"
-                    value-format="yyyy-MM-dd"
+                    :model-value="condition.value || null"
+                    value-format="YYYY-MM-DD"
                     type="date"
                     clearable
-                    @update:formatted-value="setDateValue(condition, $event)"
+                    @update:model-value="setDateValue(condition, $event)"
                     :disabled="readonly || condition.isDefault"
                     style="width: 160px"
                   />
-                  <NInput
+                  <ElInput
                     v-else
-                    v-model:value="condition.value"
+                    v-model="condition.value"
                     :disabled="readonly || condition.isDefault"
                     placeholder="值"
                     style="width: 120px"
                     class="flex-shrink-0"
                   />
-                  <NButton
-                    quaternary
-                    type="error"
+                  <ElButton
+                    text
+                    type="danger"
                     :disabled="readonly"
                     @click="removeCondition(index)"
                     class="flex-shrink-0 ml-auto"
@@ -213,12 +215,13 @@
                         :size="16"
                       />
                     </template>
-                  </NButton>
+                  </ElButton>
                 </div>
                 <div class="workflow-condition-row">
-                  <NSelect
-                    :value="condition.targetNodeId"
-                    @update:value="
+                  <ElSelect
+                    :value-on-clear="null"
+                    :model-value="condition.targetNodeId"
+                    @update:model-value="
                       condition.targetNodeId =
                         typeof $event === 'string' ? $event : undefined
                     "
@@ -229,9 +232,12 @@
                     aria-label="条件目标节点"
                     style="min-width: 180px; flex: 1"
                   />
-                  <NInputNumber
-                    :value="condition.priority"
-                    @update:value="condition.priority = $event ?? undefined"
+                  <ElInputNumber
+                    :value-on-clear="null"
+                    :model-value="condition.priority"
+                    @update:model-value="
+                      condition.priority = $event ?? undefined
+                    "
                     :disabled="readonly"
                     :min="0"
                     :precision="0"
@@ -239,20 +245,20 @@
                     aria-label="条件优先级"
                     style="width: 110px"
                   />
-                  <NCheckbox
-                    v-model:checked="condition.isDefault"
+                  <ElCheckbox
+                    v-model="condition.isDefault"
                     :disabled="readonly"
-                    >默认分支</NCheckbox
+                    >默认分支</ElCheckbox
                   >
                 </div>
-              </NCard>
+              </ElCard>
             </div>
-            <NButton
-              dashed
-              block
+            <ElButton
+              class="w-full w-full"
+              plain
+              data-ui-block
               :disabled="readonly"
               @click="addCondition"
-              class="w-full"
             >
               <template #icon
                 ><C_Icon
@@ -260,15 +266,30 @@
                   :size="16"
               /></template>
               添加条件
-            </NButton>
+            </ElButton>
           </div>
         </div>
       </div>
     </div>
-  </NModal>
+  </ControlledDialog>
 </template>
 
 <script setup lang="ts">
+  import {
+    ElSelect,
+    ElButton,
+    ElCard,
+    ElCheckbox,
+    ElDatePicker,
+    ElInput,
+    ElInputNumber,
+    ElRadio,
+    ElRadioGroup,
+    ElSpace,
+    ElSwitch,
+  } from 'element-plus'
+  import ControlledDialog from '../../adapters/element-plus/ControlledDialog.vue'
+
   import {
     computed,
     nextTick,
@@ -277,20 +298,7 @@
     shallowRef,
     watch,
   } from 'vue'
-  import {
-    NModal,
-    NInput,
-    NInputNumber,
-    NDatePicker,
-    NSwitch,
-    NCheckbox,
-    NRadioGroup,
-    NRadio,
-    NSpace,
-    NCard,
-    NSelect,
-    NButton,
-  } from 'naive-ui'
+
   import { C_Icon } from '../C_Icon'
   import { C_UserPicker, type UserPickerExpose } from '../C_UserPicker'
   import { getPickerValue } from '../C_DataPicker/source'

@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NButton, NDrawer, NModal, NRadioGroup } from 'naive-ui'
+import ControlledDialog from '../../src/adapters/element-plus/ControlledDialog.vue'
+import { ElButton, ElDrawer, ElRadioGroup } from 'element-plus'
 import {
   defineComponent,
   h,
@@ -468,11 +469,11 @@ test('deactivation cancels an unconfirmed node modal session without committing 
       true
     )
   )
-  workflow.getComponent(NRadioGroup).vm.$emit('update:value', 'all')
+  workflow.getComponent(ElRadioGroup).vm.$emit('update:modelValue', 'all')
   await nextTick()
   expect(workflow.vm.getCurrentWorkflowData()).toEqual(model)
-  const modal = workflow.getComponent(NModal)
-  const pending = modal.props('onPositiveClick')!()
+  const modal = workflow.getComponent(ControlledDialog)
+  const pending = modal.props('positiveClick')!()
   active.value = false
   await flushPromises()
   expect(workflow.findComponent({ name: 'NodeConfigModal' }).exists()).toBe(
@@ -510,24 +511,30 @@ test.each(['validation', 'preview'] as const)(
     if (drawer === 'preview') workflow.vm.previewWorkflow()
     else {
       const validate = workflow
-        .findAllComponents(NButton)
+        .findAllComponents(ElButton)
         .find(button => button.text() === '验证流程')!
       await validate.trigger('click')
     }
     await flushPromises()
     expect(
-      workflow.findAllComponents(NDrawer).some(item => item.props('show'))
+      workflow
+        .findAllComponents(ElDrawer)
+        .some(item => item.props('modelValue'))
     ).toBe(true)
 
     active.value = false
     await flushPromises()
     expect(
-      workflow.findAllComponents(NDrawer).every(item => !item.props('show'))
+      workflow
+        .findAllComponents(ElDrawer)
+        .every(item => !item.props('modelValue'))
     ).toBe(true)
     active.value = true
     await flushPromises()
     expect(
-      workflow.findAllComponents(NDrawer).every(item => !item.props('show'))
+      workflow
+        .findAllComponents(ElDrawer)
+        .every(item => !item.props('modelValue'))
     ).toBe(true)
     expect(workflow.vm.getCurrentWorkflowData()).toEqual(model)
     expect(workflow.emitted('change')).toBeUndefined()

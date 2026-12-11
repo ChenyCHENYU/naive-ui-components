@@ -121,8 +121,8 @@
 </template>
 
 <script setup lang="ts">
-  import { useComponentTheme } from '../../composables/useComponentTheme'
-  import { useComponentLocale } from '../../component-config'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
+  import { useComponentLocale } from '../../composables/useComponentLocale'
   import { computed, reactive, watch } from 'vue'
   import C_Icon from '../C_Icon/index.vue'
   import { sanitizeRichHtml } from '../../utils/html'
@@ -133,7 +133,7 @@
   } from './types'
 
   defineOptions({ name: 'C_Timeline' })
-  const themeStyle = useComponentTheme()
+  const themeStyle = useElementComponentTheme()
 
   const { t } = useComponentLocale()
   const props = withDefaults(defineProps<TimelineProps>(), {

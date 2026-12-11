@@ -1,3 +1,5 @@
+import type { DatePickerPropsPublic } from 'element-plus'
+
 export type DatePickerMode =
   'date' | 'datetime' | 'daterange' | 'datetimerange' | 'smart-range'
 
@@ -7,6 +9,26 @@ export type DateRangeValue = [string, string] | null
 export type DateModelValue<
   M extends DatePickerMode | undefined = DatePickerMode,
 > = M extends 'date' | 'datetime' | undefined ? DateValue : DateRangeValue
+
+type DateDisabledContext =
+  | { type: 'date'; year: number; month: number; date: number }
+  | { type: 'input' }
+type LegacyDisabledDate = (
+  timestamp: number,
+  context: DateDisabledContext
+) => boolean
+
+/** Element Plus 原生配置，值和模式由 C_Date 管理。 */
+export type DateEndpointProps = Omit<
+  DatePickerPropsPublic,
+  'modelValue' | 'type' | 'valueFormat' | 'size'
+> & {
+  size?: DatePickerPropsPublic['size'] | 'medium'
+  'disabled-date'?: DatePickerPropsPublic['disabledDate']
+  /** @deprecated 使用 disabledDate，直接接收 Date。 */
+  isDateDisabled?: LegacyDisabledDate
+  'is-date-disabled'?: LegacyDisabledDate
+}
 
 export interface DateRuntimeProps<
   M extends DatePickerMode | undefined = DatePickerMode,
@@ -23,9 +45,10 @@ export interface DateRuntimeProps<
   format?: string
   disabledBeforeToday?: boolean
   disabledAfterToday?: boolean
+  disabledDate?: DatePickerPropsPublic['disabledDate']
   valueFormat?: string
-  startDateProps?: Record<string, unknown>
-  endDateProps?: Record<string, unknown>
+  startDateProps?: DateEndpointProps
+  endDateProps?: DateEndpointProps
   /** @deprecated Use modelValue. */
   singleDate?: DateValue
   /** @deprecated Use modelValue. */

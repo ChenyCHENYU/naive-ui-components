@@ -22,13 +22,15 @@
         ><h2>规则与试算</h2><p>插入变量、编辑公式，再用试算值验证结果。</p></div
       >
       <div class="c-formula__actions"
-        ><NTag
+        ><ElTag
           :type="
-            !formula.trim()
-              ? 'default'
-              : analysis.validation.valid
-                ? 'success'
-                : 'error'
+            elementTag(
+              !formula.trim()
+                ? 'default'
+                : analysis.validation.valid
+                  ? 'success'
+                  : 'error'
+            )
           "
           size="small"
           >{{
@@ -37,12 +39,12 @@
               : analysis.validation.valid
                 ? '语法有效'
                 : '需要修正'
-          }}</NTag
-        ><NButton
+          }}</ElTag
+        ><ElButton
           size="small"
           :disabled="options.disabled"
           @click="reset"
-          >重置</NButton
+          >重置</ElButton
         ></div
       >
     </header>
@@ -138,9 +140,12 @@
   </section>
 </template>
 <script setup lang="ts">
+  import { ElButton, ElTag } from 'element-plus'
+  import { elementTag } from '../../adapters/element-plus/controls'
+
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { ref, watch } from 'vue'
-  import { NButton, NTag } from 'naive-ui'
+
   import type {
     FormulaEditorProps,
     FormulaEditorEmits,

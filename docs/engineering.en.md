@@ -8,7 +8,7 @@
 
 ```
 bun run build
-  ├── 1. tsdown          → Multi-entry bundling (76 components ESM/CJS/DTS)
+  ├── 1. tsdown          → Multi-entry bundling (78 components ESM/CJS/DTS)
   ├── 2. sass CLI        → Compile the shared-variable entry → global-scss.css
   ├── 3. merge-css.js    → Merge Vue-compiled SFC CSS + global variables → style.css
   ├── 4. gen-exports.js  → Auto-generate package.json exports map
@@ -18,7 +18,7 @@ bun run build
 
 ### Key Technical Details
 
-- **Build engine**: [tsdown](https://github.com/rolldown/tsdown) (Rolldown-based), 76 component entries plus the root entry and resolver
+- **Build engine**: [tsdown](https://github.com/rolldown/tsdown) (Rolldown-based), 78 component entries plus the root entry and resolver
 - **SCSS processing**: Custom `scssTransformPlugin` compiles SFC SCSS within the Rolldown pipeline; standalone Sass CLI only compiles the shared-variable entry
 - **CSS merging**: Post-build merges Vue scoped-compiled per-chunk CSS with shared variables into a single `style.css`, avoiding duplicate styles and leaked raw `:deep()` selectors
 - **Type exports**: Unified `export *` barrel pattern with auto-generated `.d.ts`
@@ -35,7 +35,7 @@ bun run build
 ```
 dist/
 ├── index.js / index.cjs / index.d.ts     # Main entry
-├── C_Form.js / C_Form.cjs / C_Form.d.ts  # Subpath entries (76 components)
+├── C_Form.js / C_Form.cjs / C_Form.d.ts  # Subpath entries (78 components)
 ├── C_Form.base.css / C_Form.css         # Base/full style tiers
 ├── C_Table.base.css / C_Table.css       # Base/full style tiers
 ├── style.css                             # Merged full styles
@@ -44,13 +44,13 @@ dist/
 
 ## Consumer environment matrix
 
-| Profile                                        | Coverage                                                    | Native Node ESM                                                         |
-| ---------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `minimum`: Vue 3.5.3 / Naive UI 2.35.0         | Clean install, browser bundle, ESM/CJS types and CJS SSR    | Legacy Naive CommonJS distribution does not expose native named imports |
-| Locally verified: Vue 3.5.42 / Naive UI 2.45.3 | Full checks, production browser interaction and ESM/CJS SSR | Verified with Node 20.20.2                                              |
-| `latest`                                       | Clean install and strict native ESM/CJS SSR checks          | Reported by each run                                                    |
+| Profile          | Peers                                         | Coverage                                                                                              |
+| ---------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Locally verified | Vue 3.5.42, Element Plus 2.14.9, Node 24.19.0 | Packaged ESM/CJS imports and declaration consumption, SSR, build budgets, and Chromium interactions   |
+| `minimum`        | Vue 3.5.3, Element Plus 2.14.9                | Optional fresh registry installation profile with browser bundling, both declaration formats, and SSR |
+| `latest`         | Current registry peer versions                | Optional fresh registry installation profile with the same consumer checks                            |
 
-Both declaration formats remain checked with minimum peers. Browser bundling does not mean that the full interactive browser suite ran against old dependencies; interaction checks use the locally verified profile. The peer range remains available to browser and CJS consumers, with explicit coverage in CI names and logs.
+Local consumer checks link the installed peers into a separate project and unpack the distribution tarball. Fresh installations run through `bun run check:consumer-contracts minimum` or `bun run check:consumer-contracts latest`.
 
 ### TypeScript build and consumption
 
@@ -84,7 +84,7 @@ bun run lint:eslint      # Audit the existing ESLint rule backlog
 bun run verify           # Type, test, export, and build verification
 ```
 
-Consumer budgets include Vue and Naive UI. Entry measurements are independent and cannot be added to estimate one application's size. `C_Form/base` renders one input; `C_Table/base` renders one row and column. Search, actions, trees, organization charts, pickers and workflows also have minimal consumer scenarios. Base CSS excludes built-in rich-text editor styles. Dynamic JS is built and checked but excluded from initial bytes; DataPicker, UserPicker and AntV also have first-open increment gates. This measures transfer size, not browser interaction performance. Both `verify` and the pre-publish lifecycle include this gate.
+Consumer budgets include Vue and Element Plus. Entry measurements are independent and cannot be added to estimate one application's size. `C_Form/base` renders one input; `C_Table/base` renders one row and column. Search, actions, trees, organization charts, pickers and workflows also have minimal consumer scenarios. Base CSS excludes built-in rich-text editor styles. Dynamic JS is built and checked but excluded from initial bytes; DataPicker, UserPicker and AntV also have first-open increment gates. This measures transfer size, not browser interaction performance. Both `verify` and the pre-publish lifecycle include this gate.
 
 ### Project Structure
 
@@ -131,17 +131,18 @@ naive-ui-components/
 
 ### Publishing
 
+Sync the version in the package manifest, both READMEs and the changelog. Run the dependency audit and verify the committed release before packing it.
+
 ```bash
-bun run changeset       # Record changes and release level
-bun run version         # Update package version and CHANGELOG
-bun run verify          # Run all pre-publish checks
-bun run test:browser    # Run browser regressions against the distributable build
-bun run test:performance # Check organization charts, table interactions, and editing
-npm pack --dry-run      # Review the files npm will ship
-bun run release         # Publish pending Changesets releases
+npm whoami
+bun run check:element-plus
+bun run check:audit
+bun run verify
+bun pm pack --ignore-scripts --filename ./robot-element-plus.tgz
+npm publish ./robot-element-plus.tgz --access public --tag latest
 ```
 
-After versioning, update the repository version in both READMEs to match `package.json`. The `verify` script checks this match and exercises the package from ESM, CJS, and TypeScript consumer projects. Changesets generates the changelog locally. Use `npm whoami` to confirm your publishing identity, then check the npm version and `latest` tag after publishing.
+Check the published version, integrity and `latest` dist-tag on npm. Git release tags for this package use `element-plus-v<version>`, such as `element-plus-v0.43.8`.
 
 ## Documentation assets
 
@@ -149,4 +150,4 @@ Brand sources and exported PNGs are in [`assets/`](./assets/). See the [asset gu
 
 ## Architecture boundaries
 
-See [architecture and isolation](./architecture.en.md) for dependency direction, app-level ownership and future Element Plus adaptation.
+See [architecture and isolation](./architecture.en.md) for dependency direction, app-level ownership.

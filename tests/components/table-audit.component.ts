@@ -4,7 +4,7 @@
  */
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NTag } from 'naive-ui'
+import { ElTag } from 'element-plus'
 import { h } from 'vue'
 import Sortable, { type SortableEvent } from 'sortablejs'
 import C_Table from '../../src/components/C_Table/index.vue'
@@ -32,8 +32,8 @@ test('editable status cells share the read-only formatter and status presentatio
     },
   })
   await flushPromises()
-  expect(wrapper.getComponent(NTag).text()).toBe('已完成')
-  expect(wrapper.getComponent(NTag).props('type')).toBe('success')
+  expect(wrapper.getComponent(ElTag).text()).toBe('已完成')
+  expect(wrapper.getComponent(ElTag).props('type')).toBe('success')
   expect(wrapper.find('.cell-edit-icon').exists()).toBe(true)
   await wrapper.setProps({
     columns: [
@@ -45,7 +45,7 @@ test('editable status cells share the read-only formatter and status presentatio
       },
     ],
   })
-  expect(wrapper.findComponent(NTag).exists()).toBe(false)
+  expect(wrapper.findComponent(ElTag).exists()).toBe(false)
   expect(wrapper.get('mark').text()).toBe('业务渲染')
 })
 
@@ -69,7 +69,7 @@ test('auxiliary headers cannot start or receive a drag and error recovery reconn
     },
   })
   await flushPromises()
-  const header = wrapper.get('.n-data-table-thead tr').element as HTMLElement
+  const header = wrapper.get('.c-table-surface__head tr').element as HTMLElement
   await vi.waitFor(() => expect(Sortable.get(header)).toBeTruthy())
   const sortable = Sortable.get(header)!
   const cells = [...header.children] as HTMLElement[]
@@ -100,7 +100,8 @@ test('auxiliary headers cannot start or receive a drag and error recovery reconn
   expect(Sortable.get(header)).toBeFalsy()
   await wrapper.setProps({ config })
   await flushPromises()
-  const current = wrapper.get('.n-data-table-thead tr').element as HTMLElement
+  const current = wrapper.get('.c-table-surface__head tr')
+    .element as HTMLElement
   expect(current).not.toBe(header)
   await vi.waitFor(() => expect(Sortable.get(current)).toBeTruthy())
   wrapper.unmount()
@@ -120,7 +121,7 @@ test('a replaced column configuration cancels the old gesture without rolling ba
     },
   })
   await flushPromises()
-  const header = wrapper.get('.n-data-table-thead tr').element as HTMLElement
+  const header = wrapper.get('.c-table-surface__head tr').element as HTMLElement
   await vi.waitFor(() => expect(Sortable.get(header)).toBeTruthy())
   const sortable = Sortable.get(header)!
   const cells = [...header.children] as HTMLElement[]
@@ -165,7 +166,7 @@ test('dragging a business header cannot move an auxiliary column placed between 
     },
   })
   await flushPromises()
-  const header = wrapper.get('.n-data-table-thead tr').element as HTMLElement
+  const header = wrapper.get('.c-table-surface__head tr').element as HTMLElement
   await vi.waitFor(() => expect(Sortable.get(header)).toBeTruthy())
   const sortable = Sortable.get(header)!
   const original = [...header.children] as HTMLElement[]
@@ -203,7 +204,7 @@ test('column drag keeps its instance for content updates and applies animation a
     },
   })
   await flushPromises()
-  const header = wrapper.get('.n-data-table-thead tr').element as HTMLElement
+  const header = wrapper.get('.c-table-surface__head tr').element as HTMLElement
   await vi.waitFor(() => expect(Sortable.get(header)).toBeTruthy())
   const first = Sortable.get(header)!
   expect(first.option('animation')).toBe(120)
@@ -239,7 +240,7 @@ test('unmount before queued column initialization leaves no sortable instance', 
       config: { toolbar: { show: false }, pagination: false, columnDrag: true },
     },
   })
-  const header = wrapper.get('.n-data-table-thead tr').element as HTMLElement
+  const header = wrapper.get('.c-table-surface__head tr').element as HTMLElement
   wrapper.unmount()
   await flushPromises()
   expect(Sortable.get(header)).toBeFalsy()
@@ -265,7 +266,7 @@ test('column drag maps actual headers to business columns and restores DOM befor
     },
   })
   await flushPromises()
-  const header = wrapper.get('.n-data-table-thead tr').element as HTMLElement
+  const header = wrapper.get('.c-table-surface__head tr').element as HTMLElement
   await vi.waitFor(() => expect(Sortable.get(header)).toBeTruthy())
   const sortable = Sortable.get(header)!
   const original = [...header.children] as HTMLElement[]
@@ -325,7 +326,7 @@ test('decorative canvas gap cannot be dragged or corrupt a business drop before 
     },
   })
   await flushPromises()
-  const header = wrapper.get('.n-data-table-thead tr').element as HTMLElement
+  const header = wrapper.get('.c-table-surface__head tr').element as HTMLElement
   await vi.waitFor(() => expect(Sortable.get(header)).toBeTruthy())
   const sortable = Sortable.get(header)!
   const gap = wrapper.get('th.c-table-layout-gap').element as HTMLElement

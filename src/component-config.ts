@@ -1,4 +1,4 @@
-/** 组件内部 Vue/Naive 适配入口；公开 /config 由 public-config.ts 维护。 */
+/** 组件内部 Vue/Element Plus 适配入口；公开 /config 由 public-config.ts 维护。 */
 export type {
   ConfirmOptions,
   ComponentFeedback,
@@ -12,4 +12,4 @@ export {
 } from './context'
 export type { TableGlobalConfig } from './context'
 export { useComponentLocale } from './composables/useComponentLocale'
-export { useComponentFeedback } from './adapters/naive/feedback'
+export { useComponentFeedback } from './adapters/element-plus/feedback'

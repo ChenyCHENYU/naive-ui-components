@@ -27,11 +27,12 @@
 ```typescript
 import { createApp } from 'vue'
 import App from './App.vue'
-import NaiveUIComponents from '@robot-admin/naive-ui-components'
-import '@robot-admin/naive-ui-components/style.css'
+import RobotElementPlusComponents from '@robot-admin/element-plus-components'
+import 'element-plus/dist/index.css'
+import '@robot-admin/element-plus-components/style.css'
 
 const app = createApp(App)
-app.use(NaiveUIComponents)
+app.use(RobotElementPlusComponents)
 app.mount('#app')
 ```
 
@@ -41,8 +42,8 @@ app.mount('#app')
 
 ```vue
 <script setup lang="ts">
-  import { C_Icon, C_Table, C_Form } from '@robot-admin/naive-ui-components'
-  import '@robot-admin/naive-ui-components/style.css'
+  import { C_Icon, C_Table, C_Form } from '@robot-admin/element-plus-components'
+  import '@robot-admin/element-plus-components/style.css'
 </script>
 ```
 
@@ -52,13 +53,13 @@ app.mount('#app')
 
 ```vue
 <script setup lang="ts">
-  import { C_Form } from '@robot-admin/naive-ui-components/C_Form'
-  import { C_Table } from '@robot-admin/naive-ui-components/C_Table'
-  import { C_Icon } from '@robot-admin/naive-ui-components/C_Icon'
-  import { createMenuOptions } from '@robot-admin/naive-ui-components/C_Menu'
-  import '@robot-admin/naive-ui-components/C_Form/base.css'
-  import '@robot-admin/naive-ui-components/C_Table/base.css'
-  import '@robot-admin/naive-ui-components/C_Icon/style.css'
+  import { C_Form } from '@robot-admin/element-plus-components/C_Form'
+  import { C_Table } from '@robot-admin/element-plus-components/C_Table'
+  import { C_Icon } from '@robot-admin/element-plus-components/C_Icon'
+  import { createMenuOptions } from '@robot-admin/element-plus-components/C_Menu'
+  import '@robot-admin/element-plus-components/C_Form/base.css'
+  import '@robot-admin/element-plus-components/C_Table/base.css'
+  import '@robot-admin/element-plus-components/C_Icon/style.css'
 </script>
 ```
 
@@ -66,13 +67,13 @@ app.mount('#app')
 
 ### 按需配置语言与反馈
 
-独立 `/config` 入口提供共享注入键、协议类型、色板、主题工厂及 `useComponentFeedback()`。主题和默认反馈使用 Naive UI 的公开接口，原生 CJS 导入会加载 Naive UI。按需使用的组件和根入口使用相同的注入键。
+独立 `/config` 入口提供共享注入键、协议类型、色板、主题工厂及 `useComponentFeedback()`。主题通过工作区的 Element Plus CSS 变量继承。需要默认反馈时按需加载 Element Plus 的弹窗和消息控件。按需使用的组件和根入口使用相同的注入键。
 
 ```ts
 import {
   COMPONENT_LOCALE_KEY,
   COMPONENT_FEEDBACK_KEY,
-} from '@robot-admin/naive-ui-components/config'
+} from '@robot-admin/element-plus-components/config'
 
 app.provide(COMPONENT_LOCALE_KEY, { locale: 'en-US' })
 app.provide(COMPONENT_FEEDBACK_KEY, {
@@ -81,7 +82,7 @@ app.provide(COMPONENT_FEEDBACK_KEY, {
 })
 ```
 
-在组件 `setup` 中获取 `confirm`，业务函数用 `if (await confirm({ title, content }))` 判断是否执行。使用内置 Naive 反馈时，取消、外部关闭和调用组件卸载都会结束等待。
+在组件 `setup` 中获取 `confirm`，业务函数用 `if (await confirm({ title, content }))` 判断是否执行。使用内置反馈时，取消、外部关闭和调用组件卸载都会结束等待。
 
 默认中文，内置支持 `zh-CN` / `en-US`，自定义 `messages` 或 `t` 沿用现有协议。需要动态切换时提供响应式对象或 `locale` getter。Tree、Transfer、SplitPane、Chat、NotificationCenter、Theme、Language、Skeleton、Timeline、Upload、AvatarGroup、City、GlobalSearch、Guide、Login 的内置文案与已有 Form/Table/Search/Breadcrumb 一起使用该上下文；DataPicker 的局部语言也传给内嵌分类树。业务标题、菜单名称和显式传入的文案由宿主管理，上传文件名和服务端错误保持原文。
 
@@ -95,7 +96,7 @@ import {
   defineActions,
   serializeSearch,
   useFormModalEditor,
-} from '@robot-admin/naive-ui-components/workflows'
+} from '@robot-admin/element-plus-components/workflows'
 ```
 
 `defineFormOptions` 和 `defineFormConfig` 也可从这里导入。组合入口提供数据源、配置、查询序列化和编辑会话。模板的组件及样式使用 Resolver 或组件子路径。
@@ -103,9 +104,9 @@ import {
 ### Composables 单独使用
 
 ```typescript
-import { useTableManager } from '@robot-admin/naive-ui-components/C_Table'
-import { useFormState } from '@robot-admin/naive-ui-components/C_Form'
-import { usePlayerCore } from '@robot-admin/naive-ui-components/C_VideoPlayer'
+import { useTableManager } from '@robot-admin/element-plus-components/C_Table'
+import { useFormState } from '@robot-admin/element-plus-components/C_Form'
+import { usePlayerCore } from '@robot-admin/element-plus-components/C_VideoPlayer'
 ```
 
 ### 自动按需导入（推荐）
@@ -114,10 +115,10 @@ Resolver 默认从组件子路径加载，避免只使用少量组件时把整�
 
 ```typescript
 import Components from 'unplugin-vue-components/vite'
-import { RobotNaiveUiResolver } from '@robot-admin/naive-ui-components/resolver'
+import { RobotElementPlusResolver } from '@robot-admin/element-plus-components/resolver'
 
 Components({
-  resolvers: [RobotNaiveUiResolver({ importStyle: true })],
+  resolvers: [RobotElementPlusResolver({ importStyle: true })],
 })
 ```
 
@@ -130,8 +131,8 @@ Components({
 也可以手动选择样式层级：
 
 ```typescript
-import '@robot-admin/naive-ui-components/C_Form/base.css'
-import '@robot-admin/naive-ui-components/C_Table/base.css'
+import '@robot-admin/element-plus-components/C_Form/base.css'
+import '@robot-admin/element-plus-components/C_Table/base.css'
 // 完整模式也可显式使用 C_Form/full.css、C_Table/full.css
 ```
 
@@ -147,13 +148,13 @@ import '@robot-admin/naive-ui-components/C_Table/base.css'
   import {
     C_Cron,
     type CronConfig,
-  } from '@robot-admin/naive-ui-components/C_Cron'
+  } from '@robot-admin/element-plus-components/C_Cron'
   import {
     C_FormulaEditor,
     type FormulaEditorConfig,
-  } from '@robot-admin/naive-ui-components/C_FormulaEditor'
-  import '@robot-admin/naive-ui-components/C_Cron/style.css'
-  import '@robot-admin/naive-ui-components/C_FormulaEditor/style.css'
+  } from '@robot-admin/element-plus-components/C_FormulaEditor'
+  import '@robot-admin/element-plus-components/C_Cron/style.css'
+  import '@robot-admin/element-plus-components/C_FormulaEditor/style.css'
 
   const expression = ref('0 30 8 * * ?')
   const cronConfig: CronConfig = { previewCount: 5 }
@@ -189,8 +190,8 @@ Cron 支持秒到星期的六个数字字段、范围、间隔、列表及日/�
   import {
     C_Guide,
     type GuideStep,
-  } from '@robot-admin/naive-ui-components/C_Guide'
-  import '@robot-admin/naive-ui-components/C_Guide/style.css'
+  } from '@robot-admin/element-plus-components/C_Guide'
+  import '@robot-admin/element-plus-components/C_Guide/style.css'
 
   const steps: GuideStep[] = [
     {
@@ -209,7 +210,7 @@ Cron 支持秒到星期的六个数字字段、范围、间隔、列表及日/�
 </template>
 ```
 
-在 `NConfigProvider` 内会自动跟随亮暗主题和主色。目标支持选择器、元素或解析函数；默认跳过不可见目标，不传目标可展示居中步骤。引擎在打开时加载。启用 `persistence` 后，只有完成引导才记住状态；点击入口仍可重看。每一步默认显示“跳过引导”，跳过会发出 `skip` 和 `close` 事件，不记录为完成；可用 `showSkipButton` 和 `skipBtnText` 控制入口与文案。通过 `GuideExpose` 可调用 `startGuide(force?)`、`stopGuide()`、`isCompleted()` 和 `resetCompleted()`，宿主可在路由切换时主动停止。
+在主题作用域内会自动跟随亮暗主题和主色。目标支持选择器、元素或解析函数；默认跳过不可见目标，不传目标可展示居中步骤。引擎在打开时加载。启用 `persistence` 后，只有完成引导才记住状态；点击入口仍可重看。每一步默认显示“跳过引导”，跳过会发出 `skip` 和 `close` 事件，不记录为完成；可用 `showSkipButton` 和 `skipBtnText` 控制入口与文案。通过 `GuideExpose` 可调用 `startGuide(force?)`、`stopGuide()`、`isCompleted()` 和 `resetCompleted()`，宿主可在路由切换时主动停止。
 
 ## C_Form / C_Table 推荐用法
 
@@ -231,7 +232,7 @@ Cron 支持秒到星期的六个数字字段、范围、间隔、列表及日/�
     defineFormConfig,
     defineFormOptions,
     useCForm,
-  } from '@robot-admin/naive-ui-components/C_Form'
+  } from '@robot-admin/element-plus-components/C_Form'
 
   interface UserForm {
     name: string
@@ -282,7 +283,7 @@ Cron 支持秒到星期的六个数字字段、范围、间隔、列表及日/�
 </template>
 ```
 
-表单已内置 `@robot-admin/form-validate`，使用侧无需另写类型适配，也不用重复安装验证依赖。`rules` / `rulesWhen` 直接接受 Naive UI 原生规则、验证库的 `NaiveRule` 和框架无关的 `RuleSpec`，可以混用；`required: true` 同样复用验证库的空值判断，`0` 和 `false` 不会被误判为空。
+表单已内置 `@robot-admin/form-validate`，使用侧无需另写类型适配，也不用重复安装验证依赖。`rules` / `rulesWhen` 直接接受 Element Plus 原生规则、验证库的 `ElementRule` 和框架无关的 `RuleSpec`，可以混用；`required: true` 同样复用验证库的空值判断，`0` 和 `false` 不会被误判为空。
 
 ```ts
 import {
@@ -290,7 +291,7 @@ import {
   PRESET_RULES,
   NAIVE_COMBOS,
   SPEC_RULES,
-} from '@robot-admin/naive-ui-components/C_Form'
+} from '@robot-admin/element-plus-components/C_Form'
 
 const fields = defineFormOptions([
   {
@@ -322,7 +323,7 @@ const fields = defineFormOptions([
 新增和编辑使用 `C_FormModal`。已有 Headless CRUD 的页面可以直接传入结构化 `editor`。只有保存回调时，使用组件库提供的 `useFormModalEditor`。
 
 ```ts
-import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+import { useFormModalEditor } from '@robot-admin/element-plus-components/C_FormModal'
 
 const { editor, open } = useFormModalEditor(saveRecord)
 // 将 editor 传给 C_FormModal，维护动作调用 open(record, '编辑记录')
@@ -332,13 +333,13 @@ const { editor, open } = useFormModalEditor(saveRecord)
 
 ```vue
 <script setup lang="ts">
-  import { C_FormModal } from '@robot-admin/naive-ui-components/C_FormModal'
-  import type { FormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
-  import { NCheckbox } from 'naive-ui'
+  import { C_FormModal } from '@robot-admin/element-plus-components/C_FormModal'
+  import type { FormModalEditor } from '@robot-admin/element-plus-components/C_FormModal'
+  import { ElCheckbox } from 'element-plus'
   import {
     defineFormConfig,
     defineFormOptions,
-  } from '@robot-admin/naive-ui-components/C_Form'
+  } from '@robot-admin/element-plus-components/C_Form'
 
   interface UserForm {
     name: string
@@ -360,11 +361,11 @@ const { editor, open } = useFormModalEditor(saveRecord)
     :config="formConfig"
   >
     <template #after-form="{ model, disabled, update }">
-      <NCheckbox
-        :checked="model.notify"
+      <ElCheckbox
+        :model-value="model.notify"
         :disabled="disabled"
-        @update:checked="notify => update({ notify })"
-        >保存后发送通知</NCheckbox
+        @update:model-value="notify => update({ notify: notify === true })"
+        >保存后发送通知</ElCheckbox
       >
     </template>
   </C_FormModal>
@@ -388,7 +389,7 @@ const { editor, open } = useFormModalEditor(saveRecord)
     defineTableColumns,
     defineTableConfig,
     useTableQuery,
-  } from '@robot-admin/naive-ui-components/C_Table'
+  } from '@robot-admin/element-plus-components/C_Table'
 
   interface UserRow {
     id: string
@@ -440,7 +441,7 @@ const { editor, open } = useFormModalEditor(saveRecord)
   import {
     C_Table,
     type TableColumn,
-  } from '@robot-admin/naive-ui-components/C_Table'
+  } from '@robot-admin/element-plus-components/C_Table'
   import { getReport } from './api'
 
   const report = shallowRef<{
@@ -481,7 +482,10 @@ const { editor, open } = useFormModalEditor(saveRecord)
 ```vue
 <script setup lang="ts">
   import { ref } from 'vue'
-  import { C_Tabs, defineTabs } from '@robot-admin/naive-ui-components/C_Tabs'
+  import {
+    C_Tabs,
+    defineTabs,
+  } from '@robot-admin/element-plus-components/C_Tabs'
 
   const activeView = ref('basic')
   const views = defineTabs([
@@ -513,8 +517,8 @@ const { editor, open } = useFormModalEditor(saveRecord)
 页面级和表格级按钮统一使用 `C_ActionBar`，无需再维护另一套 Toolbar。操作栏默认采用带图标的 `tiny` 紧凑按钮和 `6px` 间距；`add`、`refresh`、`export`、`columns`、`settings` 等语义 key 会自动补齐一致的文案、图标与按钮类型，自定义动作未传图标时使用中性操作图标。`show`、`disabled`、`loading` 可直接传布尔值、`Ref` 或 getter，异步操作默认防重复点击并自动展示 loading。`C_Table` 可在 `toolbar.actions` / `toolbar.rightActions` 中直接复用同一份动作配置，同时保留原有左右插槽；需要更大按钮时，通过 `actionBar.size` 或单个动作的 `size` 覆盖：
 
 ```ts
-import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
-import { defineTableConfig } from '@robot-admin/naive-ui-components/C_Table'
+import { defineActions } from '@robot-admin/element-plus-components/C_ActionBar'
+import { defineTableConfig } from '@robot-admin/element-plus-components/C_Table'
 
 const actions = defineActions([
   { key: 'add', onClick: openCreate },
@@ -556,7 +560,7 @@ const config = defineTableConfig({
 
 `C_ActionBar` 的 `config.showDivider` 默认关闭。开启后，`dividerType: 'vertical'` 使用按钮间竖线，`'horizontal'` 使用 20px 短横线；两者均不改变按钮排列，也不在每组末尾添加分割线。
 
-`C_Table` 继续由当前 Naive UI 表格实现负责；需要 MachTable 时应由业务入口完整渲染 MachTable 及其原生配置，避免在两套列定义、事件和实例 API 之间做隐式转换。二者只共享 `C_ActionBar` 这类框架无关的页面动作模型，不互相污染。
+`C_Table` 继续由包内表格渲染层和 Element Plus 控件负责；需要 MachTable 时应由业务入口完整渲染 MachTable 及其原生配置，避免在两套列定义、事件和实例 API 之间做隐式转换。二者只共享 `C_ActionBar` 这类框架无关的页面动作模型，不互相污染。
 
 ## 常用组件约定
 
@@ -656,13 +660,13 @@ const filters: SearchFormItem[] = [
   import {
     C_FormSearch,
     type SearchFormItem,
-  } from '@robot-admin/naive-ui-components/C_FormSearch'
+  } from '@robot-admin/element-plus-components/C_FormSearch'
   import {
     C_Table,
     useTableQuery,
-  } from '@robot-admin/naive-ui-components/C_Table'
-  import '@robot-admin/naive-ui-components/C_FormSearch/style.css'
-  import '@robot-admin/naive-ui-components/C_Table/base.css'
+  } from '@robot-admin/element-plus-components/C_Table'
+  import '@robot-admin/element-plus-components/C_FormSearch/style.css'
+  import '@robot-admin/element-plus-components/C_Table/base.css'
 
   const initialQuery = { keyword: '' }
   const filters = ref({ ...initialQuery })
@@ -724,8 +728,8 @@ const actions = defineActions([
     C_Map,
     type MapExpose,
     type MapMarker,
-  } from '@robot-admin/naive-ui-components/C_Map'
-  import '@robot-admin/naive-ui-components/C_Map/style.css'
+  } from '@robot-admin/element-plus-components/C_Map'
+  import '@robot-admin/element-plus-components/C_Map/style.css'
 
   const mapRef = ref<MapExpose>()
   const markers: MapMarker[] = [
@@ -834,7 +838,7 @@ const actions = defineActions([
 ```
 
 ```ts
-import { createPageLoading } from '@robot-admin/naive-ui-components/C_PageLoading'
+import { createPageLoading } from '@robot-admin/element-plus-components/C_PageLoading'
 const loading = createPageLoading({ delay: 160 })
 const id = loading.start()
 // 路由完成、取消或失败后
@@ -939,7 +943,7 @@ Draggable 默认只在自身排序。需要跨列表拖动时，在相关实例�
 `BarcodeProps`、`CascadeProps`、`ProgressProps`、`StepsProps`、`CodeProps`、`EditorProps`、`MarkdownProps` 与组件共用同一份声明，可从根入口或各组件子路径导入。提取公共配置时直接使用 `satisfies`，不必从组件实例反推类型，也不需要配置工厂：
 
 ```typescript
-import type { CodeProps } from '@robot-admin/naive-ui-components/C_Code'
+import type { CodeProps } from '@robot-admin/element-plus-components/C_Code'
 const code = {
   code: 'const value = 1',
   language: 'typescript',

@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { h, ref } from 'vue'
-import { NSelect, NInputNumber, NDatePicker } from 'naive-ui'
+import LocalSelect from '../../src/components/C_Select/index.vue'
+import { ElInputNumber, ElDatePicker } from 'element-plus'
 import C_Density from '../../src/components/C_Density/index.vue'
 import {
   C_FilterBuilder,
@@ -58,8 +59,8 @@ describe('C_FilterBuilder', () => {
     })
     const clickButton = async (label: string, group = 0) => {
       const buttons = wrapper
-        .findAll('fieldset')[group]
-        .findAll(':scope > .c-filter-builder__actions button')
+        .findAll('fieldset')
+        [group].findAll(':scope > .c-filter-builder__actions button')
         .filter(button => button.text() === label)
       await buttons[0].trigger('click')
     }
@@ -72,18 +73,18 @@ describe('C_FilterBuilder', () => {
     ).toHaveLength(1)
     const selects = (label: string) =>
       wrapper
-        .findAllComponents(NSelect)
-        .filter(select => select.attributes('aria-label') === label)
-    selects('Match conditions')[1].vm.$emit('update:value', 'or')
+        .findAllComponents(LocalSelect)
+        .filter(select => select.find(`[aria-label="${label}"]`).exists())
+    selects('Match conditions')[1].vm.$emit('update:modelValue', 'or')
     await wrapper.vm.$nextTick()
     await clickButton('Add condition', 1)
     const fieldSelect = selects('Field')[1]
-    expect(fieldSelect.props('size')).toBe('small')
-    fieldSelect.vm.$emit('update:value', 'amount')
+    expect(fieldSelect.props()).toMatchObject({ size: 'small' })
+    fieldSelect.vm.$emit('update:modelValue', 'amount')
     await wrapper.vm.$nextTick()
-    const numeric = wrapper.getComponent(NInputNumber)
-    expect(numeric.props('value')).toBeNull()
-    numeric.vm.$emit('update:value', 0)
+    const numeric = wrapper.getComponent(ElInputNumber)
+    expect(numeric.props('modelValue')).toBeNull()
+    numeric.vm.$emit('update:modelValue', 0)
     await wrapper.vm.$nextTick()
     expect(validateFilter(filter.value, fields)).toEqual([])
     expect(filter.value).toMatchObject({
@@ -105,19 +106,21 @@ describe('C_FilterBuilder', () => {
       ],
     })
     expect(initial.children).toEqual([])
-    expect(selects('Operator')[1].props('options')).toEqual([
-      { value: 'gte', label: 'At least' },
-      { value: 'isEmpty', label: 'Is empty' },
-    ])
-    selects('Operator')[1].vm.$emit('update:value', 'isEmpty')
+    expect(selects('Operator')[1].props()).toMatchObject({
+      options: [
+        { value: 'gte', label: 'At least' },
+        { value: 'isEmpty', label: 'Is empty' },
+      ],
+    })
+    selects('Operator')[1].vm.$emit('update:modelValue', 'isEmpty')
     await wrapper.vm.$nextTick()
-    expect(wrapper.findComponent(NInputNumber).exists()).toBe(false)
+    expect(wrapper.findComponent(ElInputNumber).exists()).toBe(false)
     expect(filter.value.children[1]).toMatchObject({
       children: [{ operator: 'isEmpty', value: null }],
     })
-    fieldSelect.vm.$emit('update:value', 'overdue')
+    fieldSelect.vm.$emit('update:modelValue', 'overdue')
     await wrapper.vm.$nextTick()
-    selects('Condition value')[0].vm.$emit('update:value', 'false')
+    selects('Condition value')[0].vm.$emit('update:modelValue', 'false')
     await wrapper.vm.$nextTick()
     expect(filter.value.children[1]).toMatchObject({
       children: [{ operator: 'eq', field: 'overdue', value: false }],
@@ -158,7 +161,7 @@ describe('C_FilterBuilder', () => {
     })
     expect(wrapper.text()).toContain('Select an available field')
     expect(wrapper.text()).toContain('Enter a valid condition value')
-    expect(wrapper.getComponent(NDatePicker).props('formattedValue')).toBeNull()
+    expect(wrapper.getComponent(ElDatePicker).props('modelValue')).toBeNull()
     await wrapper.get('button[aria-label="Remove condition"]').trigger('click')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     expect(model.children[1].value).toBe('2026-02-30')

@@ -1,5 +1,4 @@
 import { mount } from '@vue/test-utils'
-import { NTree } from 'naive-ui'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { expect, test } from 'vitest'
 import Density from '../../src/components/C_Density/index.vue'
@@ -35,8 +34,10 @@ test('树使用区域密度，同时保留实例显式覆盖', async () => {
   )
   const heights = () =>
     wrapper
-      .findAllComponents(NTree)
-      .map(instance => instance.props('themeOverrides')?.nodeHeight)
+      .findAll<HTMLElement>('.c-tree-surface')
+      .map(instance =>
+        instance.element.style.getPropertyValue('--c-tree-row-height')
+      )
   expect(heights()).toEqual(['28px', '34px'])
   density.value = 'comfortable'
   await nextTick()

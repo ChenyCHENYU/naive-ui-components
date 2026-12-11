@@ -285,7 +285,7 @@ export interface FormSearchEmits<T extends object = SearchFormParams> {
 /** 公开实例的顶层 Ref 已由 Vue 解包。 */
 export interface FormSearchExpose<T extends object = SearchFormParams> {
   visibleFields: Extract<keyof T, string>[]
-  formRef: FormInst | null
+  formRef: FormInstance | null
   formParams: T
   /** 仅成功的 onSearch 更新；没有执行时为 null，重置草稿不伪造查询成功。 */
   appliedParams: T | null
@@ -297,7 +297,7 @@ export interface FormSearchExpose<T extends object = SearchFormParams> {
   applyPreset: (values: Partial<T>) => boolean
   changeFoldState: () => void
 }
-import type { FormInst, FormItemRule } from 'naive-ui'
-import type { ComponentFeedback, ComponentLocale } from '../../component-config'
+import type { FormInstance, FormItemRule } from 'element-plus'
+import type { ComponentFeedback, ComponentLocale } from '../../core/contracts'
 import type { ComponentDensity } from '../../core/density'
 import type { VNodeChild } from 'vue'

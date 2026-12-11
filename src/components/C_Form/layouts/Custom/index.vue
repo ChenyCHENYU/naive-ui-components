@@ -9,7 +9,7 @@
 <template>
   <div class="custom-layout">
     <!-- 顶部工具栏 -->
-    <NCard
+    <LayoutCard
       :bordered="false"
       class="toolbar-card"
     >
@@ -17,22 +17,22 @@
         <!-- 模式切换 -->
         <div class="mode-section">
           <span class="section-label">自定义模式:</span>
-          <NButtonGroup>
-            <NButton
+          <ElButtonGroup>
+            <ElButton
               :type="isDesignMode ? 'primary' : 'default'"
               @click="isDesignMode = true"
-              :size="controlSize ?? 'small'"
+              :size="nativeSize(controlSize) ?? 'small'"
             >
               🎨 设计模式
-            </NButton>
-            <NButton
+            </ElButton>
+            <ElButton
               :type="!isDesignMode ? 'primary' : 'default'"
               @click="isDesignMode = false"
-              :size="controlSize ?? 'small'"
+              :size="nativeSize(controlSize) ?? 'small'"
             >
               📝 填写模式
-            </NButton>
-          </NButtonGroup>
+            </ElButton>
+          </ElButtonGroup>
         </div>
 
         <!-- 统计信息 -->
@@ -50,36 +50,36 @@
         <!-- 操作按钮 -->
         <div class="actions-section">
           <template v-if="isDesignMode">
-            <NButton
-              secondary
+            <ElButton
+              plain
               @click="handleSaveLayout"
-              :size="controlSize ?? 'small'"
+              :size="nativeSize(controlSize) ?? 'small'"
             >
               💾 保存布局
-            </NButton>
-            <NButton
-              secondary
+            </ElButton>
+            <ElButton
+              plain
               @click="handleResetLayout"
-              :size="controlSize ?? 'small'"
+              :size="nativeSize(controlSize) ?? 'small'"
             >
               🔄 重置布局
-            </NButton>
+            </ElButton>
           </template>
           <template v-else>
-            <NButton
-              secondary
+            <ElButton
+              plain
               @click="handleExportData"
-              :size="controlSize ?? 'small'"
+              :size="nativeSize(controlSize) ?? 'small'"
             >
               📊 导出数据
-            </NButton>
+            </ElButton>
           </template>
         </div>
       </div>
-    </NCard>
+    </LayoutCard>
 
     <!-- 设计模式工具面板 -->
-    <NCard
+    <LayoutCard
       v-if="isDesignMode"
       class="design-panel"
       title="🎨 设计工具"
@@ -87,27 +87,27 @@
       <div class="design-tools">
         <div class="tool-group">
           <span class="group-label">添加区域:</span>
-          <NButton
+          <ElButton
             @click="addArea('horizontal')"
-            :size="controlSize ?? 'small'"
+            :size="nativeSize(controlSize) ?? 'small'"
           >
             ➡️ 水平区域
-          </NButton>
-          <NButton
+          </ElButton>
+          <ElButton
             @click="addArea('vertical')"
-            :size="controlSize ?? 'small'"
+            :size="nativeSize(controlSize) ?? 'small'"
           >
             ⬇️ 垂直区域
-          </NButton>
-          <NButton
+          </ElButton>
+          <ElButton
             @click="addArea('grid')"
-            :size="controlSize ?? 'small'"
+            :size="nativeSize(controlSize) ?? 'small'"
           >
             ⚏ 网格区域
-          </NButton>
+          </ElButton>
         </div>
       </div>
-    </NCard>
+    </LayoutCard>
 
     <!-- 主画布区域 -->
     <div
@@ -139,10 +139,10 @@
           >
             <div class="area-header">
               <div class="area-info">
-                <NInput
+                <ElInput
                   v-if="editingTitleId === area.id"
-                  v-model:value="area.title"
-                  :size="controlSize ?? 'small'"
+                  v-model="area.title"
+                  :size="nativeSize(controlSize) ?? 'small'"
                   @blur="editingTitleId = ''"
                   @keyup.enter="editingTitleId = ''"
                   class="title-input"
@@ -154,20 +154,20 @@
                 >
                   {{ area.title }}
                 </span>
-                <NTag :size="controlSize ?? 'small'"
-                  >{{ area.fields.length }} 字段</NTag
+                <ElTag :size="nativeSize(controlSize) ?? 'small'"
+                  >{{ area.fields.length }} 字段</ElTag
                 >
               </div>
               <div class="area-controls">
-                <NButton
+                <ElButton
                   text
                   @click="deleteArea(area.id)"
-                  size="tiny"
-                  type="error"
+                  size="small"
+                  type="danger"
                   title="删除区域"
                 >
                   🗑️
-                </NButton>
+                </ElButton>
               </div>
             </div>
 
@@ -193,15 +193,15 @@
                   <span class="field-type">{{
                     getFieldTypeName(field.type)
                   }}</span>
-                  <NButton
+                  <ElButton
                     text
-                    size="tiny"
-                    type="error"
+                    size="small"
+                    type="danger"
                     @click="removeFieldFromArea(area.id, field.id)"
                     title="移出字段"
                   >
                     ✕
-                  </NButton>
+                  </ElButton>
                 </div>
               </div>
             </VueDraggable>
@@ -216,7 +216,7 @@
         </div>
 
         <!-- 字段池（可拖出） -->
-        <NCard
+        <LayoutCard
           class="field-pool"
           title="📦 可用字段"
         >
@@ -242,7 +242,7 @@
               }}</span>
             </div>
           </VueDraggable>
-        </NCard>
+        </LayoutCard>
       </template>
 
       <!-- 填写模式 -->
@@ -251,16 +251,16 @@
           v-if="customAreas.length === 0"
           class="empty-layout"
         >
-          <NEmpty description="尚未设计布局">
-            <template #extra>
-              <NButton
+          <ElEmpty description="尚未设计布局">
+            <template #default>
+              <ElButton
                 @click="isDesignMode = true"
                 type="primary"
               >
                 🎨 开始设计
-              </NButton>
+              </ElButton>
             </template>
-          </NEmpty>
+          </ElEmpty>
         </div>
 
         <div
@@ -274,7 +274,7 @@
               class="form-area"
               :class="`area-${area.type}`"
             >
-              <NCard
+              <LayoutCard
                 v-if="area.fields.length > 0"
                 :title="area.title"
               >
@@ -288,22 +288,21 @@
                     :is="getFormItemForField(field)"
                   />
                 </div>
-              </NCard>
-              <NEmpty
+              </LayoutCard>
+              <ElEmpty
                 v-else
                 description="此区域暂无字段"
-                :size="controlSize ?? 'small'"
               >
-                <template #extra>
-                  <NButton
+                <template #default>
+                  <ElButton
                     @click="isDesignMode = true"
-                    :size="controlSize ?? 'small'"
-                    secondary
+                    :size="nativeSize(controlSize) ?? 'small'"
+                    plain
                   >
                     🎨 添加字段
-                  </NButton>
+                  </ElButton>
                 </template>
-              </NEmpty>
+              </ElEmpty>
             </div>
           </div>
         </div>
@@ -313,6 +312,15 @@
 </template>
 
 <script setup lang="ts">
+  import {
+    ElButton,
+    ElButtonGroup,
+    ElEmpty,
+    ElInput,
+    ElTag,
+  } from 'element-plus'
+  import LayoutCard from '../LayoutCard.vue'
+  import { nativeSize } from '../../../../adapters/element-plus/fieldProps'
   import { ref, computed, watch, watchEffect, type VNode } from 'vue'
   import { VueDraggable } from 'vue-draggable-plus'
   import type { FormOption } from '../../types'

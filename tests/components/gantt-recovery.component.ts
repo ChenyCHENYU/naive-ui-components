@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { NConfigProvider, darkTheme } from 'naive-ui'
+import { ElementThemeScope } from './elementThemeScope'
 import { defineComponent, h, ref } from 'vue'
 import type { GanttConstructorOptions } from '@visactor/vtable-gantt'
 import GanttView from '../../src/components/C_VtableGantt/index.vue'
@@ -231,29 +231,29 @@ test.each(['basic', 'project', 'timeline', 'official', 'milestone'] as const)(
       defineComponent({
         setup: () => () =>
           h(
-            NConfigProvider,
+            ElementThemeScope,
             {
-              theme: dark.value ? darkTheme : null,
-              themeOverrides: {
-                common: {
-                  cardColor: dark.value ? '#19242f' : '#fdfbfa',
-                  actionColor: dark.value ? '#24313d' : '#f4f1ee',
-                  borderColor: dark.value ? '#607080' : '#d1c8c1',
-                  bodyColor: dark.value ? '#121a22' : '#f8f5f2',
-                  textColor3: dark.value ? '#a1b2c3' : '#665544',
-                  hoverColor: dark.value ? '#354657' : '#eee4d9',
-                },
+              mode: dark.value ? 'dark' : 'light',
+              colors: {
+                bgCard: dark.value ? '#19242f' : '#fdfbfa',
+                bgMuted: dark.value ? '#24313d' : '#f4f1ee',
+                border: dark.value ? '#607080' : '#d1c8c1',
+                bgBody: dark.value ? '#121a22' : '#f8f5f2',
+                text3: dark.value ? '#a1b2c3' : '#665544',
+                bgHover: dark.value ? '#354657' : '#eee4d9',
               },
             },
             {
               default: () => h(GanttView, { preset, showToolbar: false }),
             }
           ),
-      })
+      }),
+      { attachTo: document.body }
     )
     await vi.waitFor(() => expect(state.instances).toHaveLength(1))
     const instance = state.instances[0]
     dark.value = true
+    await vi.waitFor(() => expect(instance.updateOption).toHaveBeenCalled())
     await flushPromises()
     expect(state.instances).toHaveLength(1)
     expect(instance.updateOption).toHaveBeenCalledOnce()
@@ -308,15 +308,15 @@ test('Canvas task table follows Provider colors while explicit SDK styles and sh
     selection: theme.selectionStyle.cellBorderColor,
   }))
   const common = ref({
-    cardColor: '#fdfbfa',
-    actionColor: '#f1edea',
-    hoverColor: '#eae1d7',
-    popoverColor: '#fffefd',
-    textColor1: '#292018',
-    textColor2: '#67574a',
-    textColor3: '#88796c',
-    borderColor: '#cfc0b1',
-    primaryColor: '#96601d',
+    bgCard: '#fdfbfa',
+    bgMuted: '#f1edea',
+    bgHover: '#eae1d7',
+    bgSurface: '#fffefd',
+    text1: '#292018',
+    text2: '#67574a',
+    text3: '#88796c',
+    border: '#cfc0b1',
+    primary: '#96601d',
   })
   const options = {
     underlayBackgroundColor: '#091827',
@@ -348,8 +348,10 @@ test('Canvas task table follows Provider colors while explicit SDK styles and sh
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
-          { themeOverrides: { common: common.value } },
+          ElementThemeScope,
+          {
+            colors: common.value,
+          },
           {
             default: () =>
               h(GanttView, {
@@ -358,7 +360,8 @@ test('Canvas task table follows Provider colors while explicit SDK styles and sh
               }),
           }
         ),
-    })
+    }),
+    { attachTo: document.body }
   )
   await vi.waitFor(() => expect(state.instances).toHaveLength(1))
   const instance = state.instances[0]
@@ -378,16 +381,17 @@ test('Canvas task table follows Provider colors while explicit SDK styles and sh
   instance.scrollTop = 80
   instance.scrollLeft = 120
   common.value = {
-    cardColor: '#202a34',
-    actionColor: '#26323d',
-    hoverColor: '#344859',
-    popoverColor: '#2d3b47',
-    textColor1: '#f2f5f8',
-    textColor2: '#c1ceda',
-    textColor3: '#95aabd',
-    borderColor: '#4f6578',
-    primaryColor: '#a8d8ff',
+    bgCard: '#202a34',
+    bgMuted: '#26323d',
+    bgHover: '#344859',
+    bgSurface: '#2d3b47',
+    text1: '#f2f5f8',
+    text2: '#c1ceda',
+    text3: '#95aabd',
+    border: '#4f6578',
+    primary: '#a8d8ff',
   }
+  await vi.waitFor(() => expect(instance.updateOption).toHaveBeenCalled())
   await flushPromises()
   expect(state.instances).toHaveLength(1)
   expect(instance.updateOption).toHaveBeenCalledOnce()

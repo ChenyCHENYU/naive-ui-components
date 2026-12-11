@@ -37,7 +37,7 @@ test('upload status and total progress follow application language while legacy 
     global: { provide: { [COMPONENT_LOCALE_KEY as symbol]: locale } },
   })
   expect(
-    wrapper.findAll('.file-list__meta .n-tag').map(tag => tag.text())
+    wrapper.findAll('.file-list__meta .el-tag').map(tag => tag.text())
   ).toEqual([
     'Waiting to upload',
     'Validating file…',
@@ -54,7 +54,7 @@ test('upload status and total progress follow application language while legacy 
   locale.locale = 'zh-CN'
   await nextTick()
   expect(
-    wrapper.findAll('.file-list__meta .n-tag').map(tag => tag.text())
+    wrapper.findAll('.file-list__meta .el-tag').map(tag => tag.text())
   ).toEqual(statuses.map(status => STATUS_TEXT[status]))
   expect(wrapper.get('.c-upload__total-label').text()).toContain('总进度')
   expect(STATUS_TEXT.error).toBe('上传失败')
@@ -163,7 +163,7 @@ test('upload message additions, deletions and translator removal restore the cur
     props: { defaultFileList: [file('error')] },
     global: { provide: { [COMPONENT_LOCALE_KEY as symbol]: locale } },
   })
-  const status = () => wrapper.get('.file-list__meta .n-tag').text()
+  const status = () => wrapper.get('.file-list__meta .el-tag').text()
   expect(status()).toBe('Upload failed')
   messages['upload.status.error'] = 'Custom failure'
   messages['upload.retry'] = 'Retry this file'

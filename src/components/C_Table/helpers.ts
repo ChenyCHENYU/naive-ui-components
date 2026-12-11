@@ -1,5 +1,5 @@
 import type { TableConfig } from './composables/useTableConfig'
-import type { DataTableRowKey } from 'naive-ui'
+import type { DataTableRowKey } from './tableSurfaceTypes'
 import type { StrictTableColumn, TableRowKeyIssue } from './types'
 
 /** DOM 标记保留键的原始类型，避免数字 1 与字符串 "1" 混为同一行。 */

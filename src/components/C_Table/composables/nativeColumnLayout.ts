@@ -1,4 +1,7 @@
-import type { DataTableColumn, DataTableCreateSummary } from 'naive-ui'
+import type {
+  DataTableColumn,
+  DataTableCreateSummary,
+} from '../tableSurfaceTypes'
 
 export interface NativeGap {
   index: number

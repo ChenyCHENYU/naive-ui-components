@@ -8,7 +8,6 @@ import {
   watch,
   type Ref,
 } from 'vue'
-import type { DataTableRowKey } from 'naive-ui'
 import { useDataResource } from '../../composables/useDataResource'
 import type { TableInstance, TableConfig } from '../C_Table'
 import { cloneData, isDataEqual } from '../../utils/data'
@@ -445,7 +444,7 @@ export function useDataPicker<T extends object, TFilters extends object>(
       return selectionPage.table
   }
 
-  function selectPage(_keys: DataTableRowKey[], selectedRows: T[]): boolean {
+  function selectPage(_keys: DataPickerValue[], selectedRows: T[]): boolean {
     if (
       restoringSelection ||
       confirming.value ||

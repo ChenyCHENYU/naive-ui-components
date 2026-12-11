@@ -10,7 +10,7 @@ import {
   nextTick,
   type Ref,
 } from 'vue'
-import { type TreeInst, type TreeProps as NaiveTreeProps } from 'naive-ui'
+import type { TreeSurfaceExpose, TreeSurfaceProps } from '../surfaceTypes'
 import { presetConfigs } from '../data'
 import { indexTreeNodes } from '../treeKeys'
 import { useTreeSearch } from './useTreeSearch'
@@ -37,7 +37,7 @@ type EmitFn<T extends object> = <E extends keyof TreeEmits<T>>(
   ...args: TreeEmits<T>[E]
 ) => void
 
-/** State coordination only; checking, filtering, keyboard and loading stay native. */
+/** Coordinates controlled keys, search and lazy loading independently of rendering. */
 export function useTreeOperations<T extends object = TreeNodeData>(
   props: TreeProps<T>,
   emit: EmitFn<T>,
@@ -477,82 +477,59 @@ export function useTreeOperations<T extends object = TreeNodeData>(
       }
     }
   })
-  // Older native virtual lists omit the empty slot; only probe for an empty result.
-  // The actual filtered tree and expansion still belong to NTree.
-  const hasVisibleNodes = computed(() => {
-    if (!treeData.value.length) return false
-    if (props.searchSource) return true
-    const pattern = currentSearchPattern.value
-    if (
-      !native.value.virtualScroll ||
-      !pattern ||
-      native.value.showIrrelevantNodes !== false
-    )
-      return true
-    const normalized = pattern.toLowerCase()
-    const filter =
-      native.value.filter ??
-      ((_pattern: string, node: T) => {
-        const label: unknown = Reflect.get(node, labelField.value)
-        return (
-          typeof label === 'string' && label.toLowerCase().includes(normalized)
-        )
-      })
-    for (const node of index.value.nodes.values())
-      if (filter(pattern, node)) return true
-    return false
-  })
-  const treeRef = shallowRef<TreeInst>()
+  const treeRef = shallowRef<TreeSurfaceExpose<T>>()
   // 保留实例覆盖区域的优先级，按钮尺寸和树节点高度从同一值派生。
   const scopedDensity = useComponentDensity(() => props.density)
   const density = computed(() => resolveComponentDensity(scopedDensity.value))
-  // 业务节点无需 Naive 的字符串索引签名；仅在原生渲染器边界适配一次。
-  const treeBindings = computed<NaiveTreeProps>(
-    () =>
-      ({
-        ...native.value,
-        data: treeData.value,
-        getChildren,
-        virtualScroll: Boolean(
-          native.value.virtualScroll && hasVisibleNodes.value
-        ),
-        keyField: keyField.value,
-        labelField: labelField.value,
-        childrenField: childrenField.value,
-        draggable: mergedConfig.value.draggable,
-        showLine: mergedConfig.value.showLine,
-        blockLine: native.value.blockLine ?? true,
-        blockNode: native.value.blockNode ?? true,
-        pattern: props.searchSource ? '' : currentSearchPattern.value,
-        expandedKeys: expandedKeys.value,
-        selectedKeys: selectedKeys.value,
-        checkedKeys: checkedKeys.value,
-        renderPrefix,
-        renderLabel,
-        renderSuffix,
-        themeOverrides: {
-          nodeHeight:
-            density.value.density === 'compact'
-              ? '28px'
-              : density.value.density === 'comfortable'
-                ? '40px'
-                : '34px',
-          nodeWrapperPadding: '0',
-          ...native.value.themeOverrides,
-        },
-        onLoad: handleLoad.value,
-        onUpdateExpandedKeys: undefined,
-        onUpdateSelectedKeys: undefined,
-        onUpdateCheckedKeys: undefined,
-        'onUpdate:expandedKeys': handleExpandedKeysChange,
-        'onUpdate:selectedKeys': handleSelectedKeysChange,
-        'onUpdate:checkedKeys': handleCheckedKeysChange,
-        onDrop: (info: DropInfo<T>) => {
-          emit('node-drop', info)
-          callNative('onDrop', [info])
-        },
-      }) as unknown as NaiveTreeProps
-  )
+  const treeBindings = computed<TreeSurfaceProps<T>>(() => ({
+    ...native.value,
+    data: treeData.value,
+    getChildren,
+    virtualScroll: Boolean(native.value.virtualScroll),
+    keyField: keyField.value,
+    labelField: labelField.value,
+    childrenField: childrenField.value,
+    draggable: mergedConfig.value.draggable,
+    showLine: mergedConfig.value.showLine,
+    blockLine: native.value.blockLine ?? true,
+    blockNode: native.value.blockNode ?? true,
+    pattern: props.searchSource ? '' : currentSearchPattern.value,
+    expandedKeys: expandedKeys.value,
+    selectedKeys: selectedKeys.value,
+    checkedKeys: checkedKeys.value,
+    renderPrefix,
+    renderLabel,
+    renderSuffix,
+    themeOverrides: {
+      nodeHeight:
+        density.value.density === 'compact'
+          ? '28px'
+          : density.value.density === 'comfortable'
+            ? '40px'
+            : '34px',
+      nodeWrapperPadding: '0',
+      ...native.value.themeOverrides,
+    },
+    onLoad: handleLoad.value,
+    onUpdateExpandedKeys: undefined,
+    onUpdateSelectedKeys: undefined,
+    onUpdateCheckedKeys: undefined,
+    'onUpdate:expandedKeys': handleExpandedKeysChange,
+    'onUpdate:selectedKeys': handleSelectedKeysChange,
+    'onUpdate:checkedKeys': handleCheckedKeysChange,
+    onUpdateIndeterminateKeys: undefined,
+    'onUpdate:indeterminateKeys': (
+      keys: TreeKey[],
+      options: Array<T | null>
+    ) => {
+      callNative('onUpdateIndeterminateKeys', [keys, options])
+      callNative('onUpdate:indeterminateKeys', [keys, options])
+    },
+    onDrop: (info: DropInfo<T>) => {
+      emit('node-drop', info)
+      callNative('onDrop', [info])
+    },
+  }))
   const toggleExpandAll = () =>
     isAllExpanded.value ? collapseAll() : expandAll()
   const expandAll = () => {
@@ -655,7 +632,7 @@ export function useTreeOperations<T extends object = TreeNodeData>(
     getCheckedData: () => {
       const result = treeRef.value?.getCheckedData()
       return result
-        ? { keys: result.keys, options: result.options as Array<T | null> }
+        ? { keys: result.keys, options: result.options }
         : {
             keys: [...checkedKeys.value],
             options: optionsFor(checkedKeys.value),
@@ -664,13 +641,15 @@ export function useTreeOperations<T extends object = TreeNodeData>(
     getIndeterminateData: () => {
       const result = treeRef.value?.getIndeterminateData()
       return result
-        ? { keys: result.keys, options: result.options as Array<T | null> }
+        ? { keys: result.keys, options: result.options }
         : { keys: [], options: [] }
     },
-    scrollTo: (...args: unknown[]) => {
-      const scroll = treeRef.value?.scrollTo as
-        ((...values: unknown[]) => void) | undefined
-      scroll?.(...args)
+    scrollTo: (
+      value: Parameters<TreeExpose<T>['scrollTo']>[0] | number,
+      y?: number
+    ) => {
+      if (typeof value === 'number') treeRef.value?.scrollTo(value, y ?? 0)
+      else treeRef.value?.scrollTo(value)
     },
     locate,
     locateMatch: search.locateMatch,

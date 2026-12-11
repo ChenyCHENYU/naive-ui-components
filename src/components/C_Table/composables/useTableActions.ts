@@ -5,7 +5,13 @@
  */
 
 import { h, getCurrentScope, onScopeDispose, type VNodeChild } from 'vue'
-import { NButton, NSpace, NDropdown, type DataTableRowKey } from 'naive-ui'
+import { ElButton, ElSpace } from 'element-plus'
+import OptionMenu from '../../../adapters/element-plus/OptionMenu.vue'
+import {
+  elementButton,
+  elementSize,
+} from '../../../adapters/element-plus/controls'
+import type { DataTableRowKey } from '../tableSurfaceTypes'
 import type {
   DataRecord,
   ApiFunction,
@@ -17,7 +23,10 @@ import type {
 import { renderActionIcon } from '../../C_ActionBar/actionIcon'
 import { resolveActionPreset } from '../../C_ActionBar/presets'
 import { useActionTask } from '../../../composables/useActionTask'
-import { useComponentFeedback, useComponentLocale } from '../../../component-config'
+import {
+  useComponentFeedback,
+  useComponentLocale,
+} from '../../../component-config'
 
 /** Request-core reports action failures as values rather than rejected promises. */
 const actionResultError = (result: unknown): unknown =>
@@ -83,11 +92,11 @@ export function useTableActions<T extends object = DataRecord>(
     loading = false
   ) =>
     h(
-      NButton,
+      ElButton,
       {
-        size: config.value.controlSize ?? 'small',
-        type,
-        quaternary: true,
+        size: elementSize(config.value.controlSize ?? 'small'),
+        type: elementButton(type),
+        text: true,
         title,
         'aria-label': title,
         onClick,
@@ -346,13 +355,13 @@ export function useTableActions<T extends object = DataRecord>(
       .map(action => {
         const entry = resolveRowAction(action, row, index)
         return h(
-          NButton,
+          ElButton,
           {
             key: entry.key,
             class: 'c-table-inline-action',
             text: true,
-            size: config.value.controlSize ?? 'small',
-            type: entry.type,
+            size: elementSize(config.value.controlSize ?? 'small'),
+            type: elementButton(entry.type),
             title: action.tooltip ?? entry.label,
             loading: entry.loading,
             disabled: entry.disabled,
@@ -363,8 +372,7 @@ export function useTableActions<T extends object = DataRecord>(
             },
           },
           {
-            default: () => entry.label,
-            icon: () => renderActionIcon(entry.icon, 14),
+            default: () => [renderActionIcon(entry.icon, 14), entry.label],
           }
         )
       })
@@ -376,15 +384,16 @@ export function useTableActions<T extends object = DataRecord>(
     if (!entries.length) return null
 
     return h(
-      NDropdown,
+      OptionMenu,
       {
+        trigger: 'click',
         options: entries.map(({ key, label, icon, disabled }) => ({
           key,
           label,
           disabled,
           icon: () => renderActionIcon(icon, 14),
         })),
-        onSelect: (key: string) =>
+        onSelect: (key: DataTableRowKey) =>
           entries.find(entry => entry.key === key)?.run(),
       },
       () =>
@@ -413,7 +422,9 @@ export function useTableActions<T extends object = DataRecord>(
       isRowEditMode &&
       tableManager.editStates.rowEdit.isEditingRow(rowKeyValue)
     ) {
-      return h(NSpace, { size: 8 }, () => renderRowEditButtons(rowKeyValue))
+      return h(ElSpace, { size: 8, wrap: true }, () =>
+        renderRowEditButtons(rowKeyValue)
+      )
     }
 
     const hasCustomEditAction = isValidApiFunction(actions.value?.edit)
@@ -428,7 +439,7 @@ export function useTableActions<T extends object = DataRecord>(
     const dropdown = renderCustomDropdown(row, index)
     if (dropdown) allButtons.push(dropdown)
 
-    return h(NSpace, { size: 8 }, () => allButtons)
+    return h(ElSpace, { size: 8, wrap: true }, () => allButtons)
   }
 
   return { renderActions, isActionEnabled }

@@ -29,7 +29,7 @@ $radius: var(--c-board-radius, var(--c-radius, var(--c-theme-radius)));
     border: 1px solid $border;
     border-radius: var(
       --c-board-radius,
-      var(--c-radius-panel, var(--c-radius, var(--c-theme-radius)))
+      var(--c-radius-panel, var(--c-theme-radius-panel, var(--c-theme-radius)))
     );
     background: var(
       --c-board-column,

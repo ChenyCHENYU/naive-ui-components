@@ -6,23 +6,21 @@ import {
   watch,
   nextTick,
   onUnmounted,
-  type ComputedRef,
   type Ref,
   type CSSProperties,
 } from 'vue'
+import {
+  resolveElementVisualColor,
+  useElementOverlayTheme,
+} from '../../../adapters/element-plus/theme'
 import { useComponentTheme } from '../../../composables/useComponentTheme'
 
 /**
  * 获取主题相关的颜色配置
  */
 function getThemeColors(variables: CSSProperties, container?: HTMLElement) {
-  const style = container && getComputedStyle(container)
   const color = (role: 'bg-body' | 'border' | 'bg-muted') =>
-    String(
-      style?.getPropertyValue(`--c-${role}`).trim() ||
-        variables[`--c-${role}`] ||
-        variables[`--c-theme-${role}`]
-    )
+    resolveElementVisualColor(variables, role, container)
   return {
     background: color('bg-body'),
     gridPrimary: color('border'),
@@ -79,21 +77,16 @@ function getContainerSize(container: HTMLElement | undefined) {
 /**
  * 创建和管理 AntV X6 图表实例的组合式 API
  */
-export function useGraphBase(
-  containerRef: Ref<HTMLElement | undefined>,
-  isDarkRef?: Ref<boolean> | ComputedRef<boolean>
-) {
-  const componentTheme = useComponentTheme(() =>
-    isDarkRef === undefined ? undefined : isDarkRef.value ? 'dark' : 'light'
+export function useGraphBase(containerRef: Ref<HTMLElement | undefined>) {
+  const componentTheme = useComponentTheme()
+  const visualTheme = useElementOverlayTheme(
+    () => componentTheme.value,
+    () => Boolean(containerRef.value)
   )
   // SVG 网格被编码为图片，需要实色；节点默认值仍使用 CSS 变量，保留导入 attrs 的所有权。
   const colors = computed(() =>
-    getThemeColors(componentTheme.value, containerRef.value)
+    getThemeColors(visualTheme.value, containerRef.value)
   )
-  const themeOptions = computed(() => {
-    const { background, grid } = getDefaultOptions(colors.value)
-    return { background, grid }
-  })
   let initVersion = 0
   let zoomToFitTimer: ReturnType<typeof setTimeout> | undefined
   let disposed = false
@@ -169,7 +162,15 @@ export function useGraphBase(
   }
 
   // 监听主题变化
-  watch(colors, updateTheme, { flush: 'post' })
+  watch(
+    [
+      () => colors.value.background,
+      () => colors.value.gridPrimary,
+      () => colors.value.gridSecondary,
+    ],
+    updateTheme,
+    { flush: 'post' }
+  )
 
   /**
    * 销毁当前图表实例
@@ -248,6 +249,5 @@ export function useGraphBase(
     zoom,
     resizeGraph,
     updateTheme,
-    themeOptions,
   }
 }

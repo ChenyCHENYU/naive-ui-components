@@ -25,12 +25,14 @@
       aria-live="polite"
       aria-label="地图加载中"
     >
-      <NSpin size="large" />
+      <LoadingGlyph :size="34" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import LoadingGlyph from '../C_Loading/index.vue'
+
   import type {
     LatLngTuple,
     LeafletMouseEvent,
@@ -38,7 +40,7 @@
     Marker as LeafletMarker,
   } from 'leaflet'
   import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
-  import { NSpin } from 'naive-ui'
+
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { DEFAULT_MAP_CONFIG } from './data'
   import { loadAMapApi } from './amapLoader'

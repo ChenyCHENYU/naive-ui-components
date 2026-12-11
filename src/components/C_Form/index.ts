@@ -7,6 +7,7 @@ export type {
   FormOption,
   FormModel,
   FormInstance,
+  FormTreeOption,
   FormActionSlotProps,
   FormTabActionsSlotProps,
   FormStepActionsSlotProps,
@@ -37,7 +38,13 @@ export type {
   CustomLayoutConfig,
 } from './types'
 
-export { PRESET_RULES, NAIVE_COMBOS, SPEC_RULES } from './utils/formValidation'
+export {
+  ELEMENT_COMBOS,
+  ELEMENT_RULES,
+  PRESET_RULES,
+  NAIVE_COMBOS,
+  SPEC_RULES,
+} from './utils/formValidation'
 export type { FormValidationRule, RuleSpec } from './utils/formValidation'
 
 export { defineFormConfig, defineFormOptions, useCForm } from './helpers'

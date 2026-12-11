@@ -38,21 +38,20 @@
                 >{{ entry.text ?? placeholder }}</slot
               >
             </span>
-            <NButton
+            <ElButton
               v-if="entry.field.copyable && entry.text !== undefined"
-              quaternary
+              class="c-descriptions__copy"
+              text
               circle
-              size="tiny"
+              size="small"
               :aria-label="t('descriptions.copy', { field: entry.field.label })"
               @click="copy(entry)"
             >
-              <template #icon>
-                <span
-                  class="i-mdi:content-copy"
-                  aria-hidden="true"
-                />
-              </template>
-            </NButton>
+              <span
+                class="i-mdi:content-copy"
+                aria-hidden="true"
+              />
+            </ElButton>
           </dd>
         </div>
       </dl>
@@ -74,9 +73,9 @@
 
 <script setup lang="ts" generic="T extends object">
   import { computed, shallowRef, watch } from 'vue'
-  import { NButton } from 'naive-ui'
+  import { ElButton } from 'element-plus'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { useComponentDensity } from '../../composables/useComponentDensity'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
   import { useScopedComponentLocale } from '../_shared/useScopedComponentLocale'
   import { CHINESE, ENGLISH } from './locale'
   import type { DescriptionEntry, DescriptionsProps } from './types'
@@ -86,7 +85,7 @@
   defineSlots<{ value?: (entry: DescriptionEntry<T>) => unknown }>()
 
   const density = useComponentDensity(() => props.density)
-  const theme = useComponentTheme()
+  const theme = useElementComponentTheme()
   const { t } = useScopedComponentLocale(CHINESE, ENGLISH, () => props.locale)
   const placeholder = computed(() => props.emptyText ?? '—')
   const panelStyle = computed(() => ({

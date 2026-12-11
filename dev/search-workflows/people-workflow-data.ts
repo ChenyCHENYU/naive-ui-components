@@ -1,12 +1,12 @@
 import { computed, ref } from 'vue'
-import type { UserPickerSource } from '@robot-admin/naive-ui-components/C_UserPicker'
+import type { UserPickerSource } from '@robot-admin/element-plus-components/C_UserPicker'
 import type {
   Department,
   User,
   WorkflowConditionField,
   WorkflowData,
   WorkflowPeopleOptions,
-} from '@robot-admin/naive-ui-components/C_WorkFlow'
+} from '@robot-admin/element-plus-components/C_WorkFlow'
 
 export interface Collaborator {
   userNo: string

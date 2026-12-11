@@ -1,5 +1,5 @@
 import { h } from 'vue'
-import { NAvatar, NText } from 'naive-ui'
+import { ElAvatar, ElText } from 'element-plus'
 import type { TableColumn } from '../C_Table/types'
 import type { DataPickerSourceInput } from '../C_DataPicker/types'
 import type { UserPickerFields } from './types'
@@ -31,9 +31,9 @@ export function createPersonColumns<T extends object, F extends object>(
       render: row =>
         h('div', { class: 'c-user-picker__person' }, [
           h(
-            NAvatar,
+            ElAvatar,
             {
-              round: true,
+              shape: 'circle',
               size: 32,
               src: personField(row, fields?.avatar) || undefined,
             },
@@ -63,9 +63,9 @@ export function createPersonColumns<T extends object, F extends object>(
       render: row => {
         const reason = disabledReason?.(row)
         return h(
-          NText,
+          ElText,
           {
-            type: reason ? 'error' : undefined,
+            type: reason ? 'danger' : undefined,
             title: reason,
           },
           () => reason || personField(row, fields?.status)

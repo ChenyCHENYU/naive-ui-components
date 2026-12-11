@@ -11,7 +11,7 @@ import {
   type Ref,
   type ComputedRef,
 } from 'vue'
-import type { DataTableRowKey } from 'naive-ui'
+import type { DataTableRowKey } from '../tableSurfaceTypes'
 import type Sortable from 'sortablejs'
 import type { SortableEvent } from 'sortablejs'
 import type { DataRecord } from '../types'
@@ -155,7 +155,7 @@ export function useRowDrag<T extends object = DataRecord>(
       const connectBody = () => {
         if (disposed || version !== initVersion) return
         const tbody = wrapperEl.querySelector<HTMLElement>(
-          '.n-data-table-tbody'
+          '.c-table-surface__body'
         )
         if (tbody === boundBody) return
         destroyInstance()

@@ -1,14 +1,13 @@
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import { NConfigProvider } from 'naive-ui'
   import {
     createComponentTheme,
     COMPONENT_COLOR_PALETTES,
     type ComponentColorMode,
-  } from '@robot-admin/naive-ui-components/config'
-  import { C_Density } from '@robot-admin/naive-ui-components/C_Density'
-  import { C_Select } from '@robot-admin/naive-ui-components/C_Select'
-  import { C_City } from '@robot-admin/naive-ui-components/C_City'
+  } from '@robot-admin/element-plus-components/config'
+  import { C_Density } from '@robot-admin/element-plus-components/C_Density'
+  import { C_Select } from '@robot-admin/element-plus-components/C_Select'
+  import { C_City } from '@robot-admin/element-plus-components/C_City'
   const mode = ref<ComponentColorMode>('light')
   const theme = computed(() =>
     createComponentTheme({
@@ -26,7 +25,10 @@
 </script>
 
 <template>
-  <NConfigProvider v-bind="theme">
+  <section
+    :data-theme="theme.mode"
+    :style="theme.style"
+  >
     <C_Density density="compact">
       <C_Select
         v-model="value"
@@ -34,5 +36,5 @@
       />
       <C_City v-model="city" />
     </C_Density>
-  </NConfigProvider>
+  </section>
 </template>

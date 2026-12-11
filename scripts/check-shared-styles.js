@@ -20,7 +20,11 @@ export async function checkSharedStyleConsumer(directory = packageRoot) {
   try {
     const scope = path.join(consumer, 'node_modules', '@robot-admin')
     fs.mkdirSync(scope, { recursive: true })
-    fs.symlinkSync(directory, path.join(scope, 'naive-ui-components'), 'dir')
+    fs.symlinkSync(
+      directory,
+      path.join(scope, 'element-plus-components'),
+      'dir'
+    )
     const entry = 'virtual:published-component-styles'
     const components = [
       'C_Form',
@@ -39,7 +43,8 @@ export async function checkSharedStyleConsumer(directory = packageRoot) {
     ]
     const source = components
       .map(
-        name => `import '@robot-admin/naive-ui-components/${name}/style.css';`
+        name =>
+          `import '@robot-admin/element-plus-components/${name}/style.css';`
       )
       .join('\n')
     const result = await build({

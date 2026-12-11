@@ -11,7 +11,7 @@
     C_AntV,
     type BPMNDiagramData,
     type DiagramData,
-  } from '@robot-admin/naive-ui-components/C_AntV'
+  } from '@robot-admin/element-plus-components/C_AntV'
 
   const diagram: BPMNDiagramData = {
     nodes: [],

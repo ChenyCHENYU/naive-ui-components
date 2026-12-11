@@ -1,14 +1,15 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { h, nextTick } from 'vue'
 import {
-  NButton,
-  NDatePicker,
-  NForm,
-  NInput,
-  NInputNumber,
-  NSelect,
-} from 'naive-ui'
+  ElButton,
+  ElDatePicker,
+  ElForm,
+  ElInput,
+  ElInputNumber,
+  ElSelectV2,
+} from 'element-plus'
+import { C_Select } from '../../src/components/C_Select'
 import FormSearchComponent from '../../src/components/C_FormSearch/index.vue'
 import type {
   SearchFieldContext,
@@ -217,9 +218,9 @@ test('updating one select preserves the option array of another select', async (
       ],
     },
   })
-  const [line, available] = wrapper.findAllComponents(NSelect)
+  const [line, available] = wrapper.findAllComponents(ElSelectV2)
   const options = available.props('options')
-  line.vm.$emit('update:value', 2)
+  line.vm.$emit('update:modelValue', 2)
   await nextTick()
   expect(wrapper.vm.formParams.line).toBe(2)
   expect(available.props('options')).toBe(options)
@@ -293,8 +294,8 @@ test('fixed scope remains locked and reset-safe, and a late response cannot appl
       config: { onSearch: () => request.promise },
     },
   })
-  const [tenant] = wrapper.findAllComponents(NInput)
-  tenant.vm.$emit('update:value', 'unsafe')
+  const [tenant] = wrapper.findAllComponents(ElInput)
+  tenant.vm.$emit('update:modelValue', 'unsafe')
   expect(wrapper.vm.formParams.tenant).toBe('001')
   wrapper.vm.cleanFn()
   expect(wrapper.vm.formParams.tenant).toBe('001')
@@ -386,7 +387,7 @@ test('schema option updates preserve a local draft without producing echo loops 
   await nextTick()
   expect(wrapper.vm.formParams.keyword).toBe('draft')
   expect(wrapper.vm.appliedParams).toEqual({ keyword: 'draft', enabled: false })
-  expect(wrapper.getComponent(NSelect).text()).toContain('新标签')
+  expect(wrapper.getComponent(ElSelectV2).text()).toContain('新标签')
   expect(wrapper.emitted('update:modelValue')?.length).toBe(updates)
   wrapper.unmount()
 })
@@ -404,24 +405,24 @@ test('new numeric, partial range and formatted date/month controls preserve mode
       config: { density: 'compact' },
     },
   })
-  const numbers = wrapper.findAllComponents(NInputNumber)
+  const numbers = wrapper.findAllComponents(ElInputNumber)
   expect(numbers).toHaveLength(3)
-  expect(numbers[0].props('value')).toBe(0)
-  expect(numbers[0].props('showButton')).toBe(false)
-  numbers[1].vm.$emit('update:value', 0)
+  expect(numbers[0].props('modelValue')).toBe(0)
+  expect(numbers[0].props('controls')).toBe(false)
+  numbers[1].vm.$emit('update:modelValue', 0)
   expect(wrapper.vm.formParams.bounds).toEqual([0, null])
-  numbers[2].vm.$emit('update:value', 10)
+  numbers[2].vm.$emit('update:modelValue', 10)
   expect(wrapper.vm.formParams.bounds).toEqual([0, 10])
   await vi.waitFor(() =>
-    expect(wrapper.findAllComponents(NDatePicker)).toHaveLength(2)
+    expect(wrapper.findAllComponents(ElDatePicker)).toHaveLength(2)
   )
-  const dates = wrapper.findAllComponents(NDatePicker)
+  const dates = wrapper.findAllComponents(ElDatePicker)
   expect(dates.map(date => date.props('type'))).toEqual(['date', 'month'])
-  dates[0].vm.$emit('update:formattedValue', '2026-10-28', null)
-  dates[1].vm.$emit('update:formattedValue', '2026-10', null)
+  dates[0].vm.$emit('update:modelValue', new Date(2026, 9, 28))
+  dates[1].vm.$emit('update:modelValue', new Date(2026, 9, 1))
   expect(wrapper.vm.formParams.date).toBe('2026-10-28')
   expect(wrapper.vm.formParams.month).toBe('2026-10')
-  dates[0].vm.$emit('update:formattedValue', null, null)
+  dates[0].vm.$emit('update:modelValue', null)
   expect(wrapper.vm.formParams.date).toBeNull()
   wrapper.vm.cleanFn()
   expect(wrapper.vm.formParams).toEqual({
@@ -514,11 +515,11 @@ test('controlled options preserve boolean codes and refresh without replacing th
       },
     ],
   })
-  const select = wrapper.getComponent(NSelect)
+  const select = wrapper.getComponent(ElSelectV2)
   expect(select.text()).toContain('停用')
   expect(wrapper.vm.formParams.keyword).toBe('draft')
   const next = select.props('options')![1]
-  select.vm.$emit('update:value', next.value, next)
+  select.vm.$emit('update:modelValue', next.value, next)
   expect(wrapper.vm.formParams.enabled).toBe(true)
   await wrapper.setProps({
     formItemList: [
@@ -537,7 +538,7 @@ test('controlled options preserve boolean codes and refresh without replacing th
 
 test('folded and hidden active conditions remain counted, including zero and false', async () => {
   const wrapper = mount(Search, {
-    global: { stubs: { teleport: true } },
+    attachTo: document.body,
     props: {
       modelValue: { keyword: '', zero: 0, enabled: false, hidden: 'scope' },
       formItemList: [
@@ -560,8 +561,12 @@ test('folded and hidden active conditions remain counted, including zero and fal
   const trigger = wrapper.get('button[aria-label="查看隐藏条件（3 项）"]')
   expect(trigger.attributes('type')).toBe('button')
   await trigger.trigger('click')
-  expect(trigger.attributes('aria-expanded')).toBe('true')
-  const panel = wrapper.get('[role="region"][aria-label="隐藏条件"]')
+  await vi.waitFor(() =>
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+  )
+  const panel = new DOMWrapper(document.body).get(
+    '[role="region"][aria-label="隐藏条件"]'
+  )
   expect(panel.attributes('id')).toBe(trigger.attributes('aria-controls'))
   expect(panel.findAll('li').map(row => row.text())).toEqual([
     '库存已折叠',
@@ -642,7 +647,7 @@ test('grid layout responds to the panel container and clamps spans without remou
   expect(fields.element.nextElementSibling).toBe(actions.element)
   expect(actions.text()).toContain('进阶查询')
   expect(actions.get('[role="status"]').text()).toBe('1 项隐藏条件生效')
-  const { uid } = wrapper.getComponent(NInput).vm.$
+  const { uid } = wrapper.getComponent(ElInput).vm.$
   await resize(900)
   expect(fields.attributes('style')).toContain('repeat(4, minmax(0, 1fr))')
   expect(fields.attributes('style')).toContain('column-gap: 32px')
@@ -654,8 +659,8 @@ test('grid layout responds to the panel container and clamps spans without remou
   expect(
     wrapper.findAll('.form-search-item-box')[1].attributes('style')
   ).toContain('span 2')
-  expect(wrapper.getComponent(NForm).props('labelPlacement')).toBe('left')
-  expect(wrapper.getComponent(NForm).props('labelWidth')).toBe(80)
+  expect(wrapper.getComponent(ElForm).props('labelPosition')).toBe('left')
+  expect(wrapper.getComponent(ElForm).props('labelWidth')).toBe(80)
   await resize(740)
   expect(fields.attributes('style')).toContain('repeat(3, minmax(0, 1fr))')
   await resize(280)
@@ -663,7 +668,7 @@ test('grid layout responds to the panel container and clamps spans without remou
   expect(
     wrapper.findAll('.form-search-item-box')[1].attributes('style')
   ).toContain('span 1')
-  expect(wrapper.getComponent(NInput).vm.$.uid).toBe(uid)
+  expect(wrapper.getComponent(ElInput).vm.$.uid).toBe(uid)
   wrapper.unmount()
   expect(observer.disconnect).toHaveBeenCalled()
 })
@@ -676,7 +681,7 @@ test('left labels share a width in grid mode while explicit widths still win', a
       config: { layout: 'grid', labelPlacement: 'left' },
     },
   })
-  const form = wrapper.getComponent(NForm)
+  const form = wrapper.getComponent(ElForm)
   expect(form.props('labelWidth')).toBe('auto')
   expect(wrapper.classes()).not.toContain('custom-card')
   await wrapper.setProps({
@@ -684,7 +689,7 @@ test('left labels share a width in grid mode while explicit widths still win', a
   })
   expect(form.props('labelWidth')).toBe(96)
   await wrapper.setProps({ config: { labelPlacement: 'left' } })
-  expect(form.props('labelWidth')).toBeUndefined()
+  expect(form.props('labelWidth')).toBe('')
 })
 
 test('a legacy custom field named actions retains its own scoped slot', () => {
@@ -742,6 +747,7 @@ test('fixed context changes away and back still invalidate an earlier in-flight 
 test('controlled option failures stay local and retry only when clicked', async () => {
   const retry = vi.fn()
   const wrapper = mount(Search, {
+    attachTo: document.body,
     props: {
       modelValue: { enabled: false },
       formItemList: [
@@ -750,17 +756,17 @@ test('controlled option failures stay local and retry only when clicked', async 
           prop: 'enabled',
           list: [],
           optionsState: { error: new Error('offline'), retry },
-          attrs: { show: true },
+          attrs: { show: true, teleported: false },
         },
       ],
     },
   })
   await flushPromises()
-  const select = wrapper.getComponent(NSelect)
-  expect(select.props('status')).toBe('error')
+  const select = wrapper.getComponent(C_Select)
+  expect(Reflect.get(select.props(), 'status')).toBe('error')
   expect(retry).not.toHaveBeenCalled()
   const button = wrapper
-    .findAllComponents(NButton)
+    .findAllComponents(ElButton)
     .find(item => item.text() === '重试')
   expect(button).toBeDefined()
   await button!.trigger('click')
@@ -775,7 +781,7 @@ test('controlled option failures stay local and retry only when clicked', async 
       },
     ],
   })
-  expect(select.props('status')).toBeUndefined()
+  expect(Reflect.get(select.props(), 'status')).toBeUndefined()
   expect(wrapper.vm.formParams.enabled).toBe(false)
   wrapper.unmount()
 })

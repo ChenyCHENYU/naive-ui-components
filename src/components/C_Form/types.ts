@@ -17,11 +17,10 @@ import type {
   DeepReadonly,
 } from 'vue'
 import type {
-  FormInst,
+  FormInstance as ElementFormInstance,
   FormItemRule,
-  TreeSelectOption,
-  UploadFileInfo,
-} from 'naive-ui'
+  UploadFile,
+} from 'element-plus'
 import type { FormValidationRule } from './utils/formValidation'
 
 export type MaybePromise<T> = T | Promise<T>
@@ -481,11 +480,21 @@ interface FormOptionBase<T extends object, O extends object = OptionItem> {
 
 /** 树选择沿用原生节点；空模型与索引模型继续使用动态字段契约。 */
 type FormOptionControl<T extends object> = keyof T extends never
-  ? FormOptionBase<T, OptionItem | TreeSelectOption>
+  ? FormOptionBase<T, OptionItem | FormTreeOption>
   : string extends keyof T
-    ? FormOptionBase<T, OptionItem | TreeSelectOption>
+    ? FormOptionBase<T, OptionItem | FormTreeOption>
     : | FormOptionBase<T>
-      | (FormOptionBase<T, TreeSelectOption> & { type: 'treeSelect' })
+      | (FormOptionBase<T, FormTreeOption> & { type: 'treeSelect' })
+
+/** 树选项允许通过字段映射读取业务记录，并保留节点自身的数据。 */
+export interface FormTreeOption {
+  key?: string | number
+  value?: string | number | boolean
+  label?: string
+  disabled?: boolean
+  children?: FormTreeOption[]
+  [field: string]: unknown
+}
 
 /** 字段名与初值、联动返回值关联；未声明业务模型时保持动态表单的宽松契约。 */
 export type FormOption<T extends object = FormRecord> = FormOptionControl<T> &
@@ -517,15 +526,15 @@ export interface LayoutProps {
  */
 export interface SubmitEventPayload<T extends object = FormRecord> {
   model: FormModel<T>
-  form: FormInst
+  form: ElementFormInstance
 }
 
 /**
  * 文件上传相关事件参数
  */
 export interface UploadEventPayload {
-  file: UploadFileInfo
-  fileList: UploadFileInfo[]
+  file: UploadFile
+  fileList: UploadFile[]
   event?: Event
 }
 
@@ -558,7 +567,7 @@ export interface FormInstance<T extends object = FormRecord> {
     fields: Partial<FormModel<T>>,
     shouldValidate?: boolean
   ): Promise<void>
-  formRef: FormInst | null
+  formRef: ElementFormInstance | null
   formModel: FormModel<T>
   initialize(): void
   layoutType: LayoutType
@@ -589,7 +598,7 @@ export interface FormInstance<T extends object = FormRecord> {
 
 /** C_Form 默认操作区插槽参数。 */
 export interface FormActionSlotProps<T extends object = FormRecord> {
-  form: FormInst | null
+  form: ElementFormInstance | null
   model: FormModel<T>
   validate: FormInstance<T>['validate']
   validateField: FormInstance<T>['validateField']

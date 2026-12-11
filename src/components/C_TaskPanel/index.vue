@@ -30,10 +30,9 @@
     >
       {{ t('taskPanel.loading') }}
     </p>
-    <NEmpty
+    <ElEmpty
       v-else-if="!tasks.length"
       :description="t('taskPanel.empty')"
-      size="small"
     />
 
     <ul
@@ -49,13 +48,13 @@
       >
         <div class="c-task-panel__row">
           <span class="c-task-panel__title">{{ row.task.title }}</span>
-          <NTag
+          <ElTag
             size="small"
             round
-            :type="statusTone[row.task.status]"
+            :type="elementTag(statusTone[row.task.status])"
           >
             {{ t(`taskPanel.status.${row.task.status}`) }}
-          </NTag>
+          </ElTag>
         </div>
 
         <div
@@ -109,7 +108,7 @@
           "
           class="c-task-panel__actions"
         >
-          <NButton
+          <ElButton
             v-if="row.task.downloadable"
             size="small"
             :aria-label="t('taskPanel.downloadTask', { title: row.task.title })"
@@ -117,8 +116,8 @@
             @click="emit('download', row.task)"
           >
             {{ t('taskPanel.download') }}
-          </NButton>
-          <NButton
+          </ElButton>
+          <ElButton
             v-if="row.canRetry"
             size="small"
             :aria-label="t('taskPanel.retryTask', { title: row.task.title })"
@@ -126,8 +125,8 @@
             @click="retry(row.task, $event)"
           >
             {{ t('taskPanel.retry') }}
-          </NButton>
-          <NButton
+          </ElButton>
+          <ElButton
             v-if="row.task.results?.length"
             size="small"
             :aria-label="t('taskPanel.taskResults', { title: row.task.title })"
@@ -136,7 +135,7 @@
               expandedKey =
                 expandedKey === row.task.key ? undefined : row.task.key
             "
-            >{{ t('taskPanel.details') }}</NButton
+            >{{ t('taskPanel.details') }}</ElButton
           >
         </div>
 
@@ -155,11 +154,11 @@
       class="c-task-panel__pagination"
       :aria-label="t('taskPanel.pageNavigation')"
     >
-      <NButton
+      <ElButton
         size="small"
         :disabled="currentPage === 1"
         @click="page = currentPage - 1"
-        >{{ t('taskPanel.previous') }}</NButton
+        >{{ t('taskPanel.previous') }}</ElButton
       >
       <span
         class="c-task-panel__muted"
@@ -168,19 +167,22 @@
           t('taskPanel.page', { page: currentPage, total: pageCount })
         }}</span
       >
-      <NButton
+      <ElButton
         size="small"
         :disabled="currentPage === pageCount"
         @click="page = currentPage + 1"
-        >{{ t('taskPanel.next') }}</NButton
+        >{{ t('taskPanel.next') }}</ElButton
       >
     </nav>
   </section>
 </template>
 
 <script setup lang="ts" generic="T extends TaskPanelTask">
+  import { ElButton, ElEmpty, ElTag } from 'element-plus'
+  import { elementTag } from '../../adapters/element-plus/controls'
+
   import { computed, defineAsyncComponent, h, ref, watch } from 'vue'
-  import { NButton, NEmpty, NTag } from 'naive-ui'
+
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { useScopedComponentLocale } from '../_shared/useScopedComponentLocale'
   import { CHINESE, ENGLISH } from './locale'

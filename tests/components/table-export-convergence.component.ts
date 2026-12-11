@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NDataTable, NDatePicker, NPagination } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
+import { ElDatePicker, ElPagination } from 'element-plus'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type {
   DataRecord,
@@ -30,10 +31,13 @@ const dateChunk = vi.hoisted(() => {
   })
   return { ready, resolve: () => resolve() }
 })
-vi.mock('../../src/internal/naive-fields/date-picker', async importOriginal => {
-  await dateChunk.ready
-  return importOriginal()
-})
+vi.mock(
+  '../../src/components/C_Table/components/dateEditor',
+  async importOriginal => {
+    await dateChunk.ready
+    return importOriginal()
+  }
+)
 
 interface Row {
   id: number
@@ -86,15 +90,25 @@ describe('table export scope and asynchronous ownership', () => {
       await flushPromises()
       expect(
         wrapper
-          .getComponent(NDataTable)
-          .vm.getCurrentPageData()
+          .getComponent(TableSurface)
+          .props('data')
           .map(row => row.id)
       ).toEqual([1, 2])
       if (scope === 'selected') {
-        await wrapper.findAll('.n-checkbox')[1].trigger('click')
-        wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+        await wrapper
+          .findAll<HTMLInputElement>('.el-checkbox input')[1]
+          .setValue(
+            !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+              .checked
+          )
+        wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
         await flushPromises()
-        await wrapper.findAll('.n-checkbox')[2].trigger('click')
+        await wrapper
+          .findAll<HTMLInputElement>('.el-checkbox input')[2]
+          .setValue(
+            !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[2].element
+              .checked
+          )
         expect(api.getSelectedRows().map(row => row.id)).toEqual([1, 4])
       }
       await api.exportData()
@@ -102,7 +116,7 @@ describe('table export scope and asynchronous ownership', () => {
         expected
       )
       if (scope === 'page') {
-        wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+        wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
         await flushPromises()
         await api.exportData()
         expect(exporter.run.mock.calls.at(-1)![0].map(row => row.id)).toEqual([
@@ -298,7 +312,7 @@ describe('table export scope and asynchronous ownership', () => {
   )
 })
 
-test('a cold date editor loads the actual Naive picker and saves its updated value', async () => {
+test('a cold date editor loads the actual Element Plus picker and saves its updated value', async () => {
   const original = Date.UTC(2026, 0, 1)
   const updated = Date.UTC(2026, 0, 2)
   const data = [{ id: 1, dueAt: original }]
@@ -315,19 +329,19 @@ test('a cold date editor loads the actual Naive picker and saves its updated val
     },
   })
   const api = wrapper.vm as unknown as TableInstance<(typeof data)[number]>
-  expect(wrapper.findComponent(NDatePicker).exists()).toBe(false)
+  expect(wrapper.findComponent(ElDatePicker).exists()).toBe(false)
   api.startEdit(1, 'dueAt')
   await flushPromises()
-  expect(wrapper.findComponent(NDatePicker).exists()).toBe(false)
+  expect(wrapper.findComponent(ElDatePicker).exists()).toBe(false)
   dateChunk.resolve()
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NDatePicker).exists()).toBe(true)
+    expect(wrapper.findComponent(ElDatePicker).exists()).toBe(true)
   )
-  const picker = wrapper.getComponent(NDatePicker)
-  expect(picker.props('value')).toBe(original)
-  picker.vm.$emit('update:value', updated)
+  const picker = wrapper.getComponent(ElDatePicker)
+  expect(picker.props('modelValue')).toEqual(new Date(original))
+  picker.vm.$emit('update:modelValue', new Date(updated))
   await flushPromises()
-  expect(picker.props('value')).toBe(updated)
+  expect(picker.props('modelValue')).toEqual(new Date(updated))
   await api.saveEdit()
   expect(onSave).toHaveBeenCalledTimes(1)
   expect(onSave.mock.calls[0][0].dueAt).toBe(updated)
@@ -364,12 +378,11 @@ test.each(['cell', 'modal'] as const)(
     api.startEdit(1, mode === 'cell' ? 'dueAt' : undefined)
     dateChunk.resolve()
     await vi.waitFor(() =>
-      expect(wrapper.findComponent(NDatePicker).exists()).toBe(true)
+      expect(wrapper.findComponent(ElDatePicker).exists()).toBe(true)
     )
-    const picker = wrapper.getComponent(NDatePicker)
-    expect(picker.props('value')).toBeUndefined()
-    expect(picker.props('formattedValue')).toBe('2026-01-01')
-    picker.vm.$emit('update:formattedValue', '2026-01-02', Date.UTC(2026, 0, 2))
+    const picker = wrapper.getComponent(ElDatePicker)
+    expect(picker.props('modelValue')).toEqual(new Date(2026, 0, 1))
+    picker.vm.$emit('update:modelValue', new Date(2026, 0, 2))
     await flushPromises()
     await api.saveEdit()
     expect(onSave.mock.calls[0][0].dueAt).toBe('2026-01-02')

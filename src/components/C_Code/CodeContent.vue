@@ -1,16 +1,6 @@
 <template>
   <div class="c-code-renderer">
-    <NCode
-      v-if="hljs || nativeProvider"
-      :code="text"
-      :language="language"
-      :hljs="hljs"
-      :show-line-numbers="showLineNumbers"
-      :word-wrap="wordWrap"
-      :trim="false"
-    />
     <div
-      v-else
       class="c-code-plain"
       :class="{ 'c-code-plain--wrap': wordWrap }"
     >
@@ -19,27 +9,41 @@
         class="c-code-plain__numbers"
         aria-hidden="true"
         >{{ lineNumbers }}</pre>
-      <pre class="c-code-plain__source"><code>{{ text }}</code></pre>
+      <pre
+        class="c-code-plain__source"
+      ><template v-if="highlighted"><!-- eslint-disable-next-line vue/no-v-html -- highlighter output is sanitized -->
+        <code class="hljs" v-html="highlighted" />
+      </template><code v-else>{{ text }}</code></pre>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
   import { computed } from 'vue'
-  import { NCode } from 'naive-ui'
+  import DOMPurify from 'dompurify'
   import type { HLJSApi } from 'highlight.js'
 
   const props = defineProps<{
     code: string
     language: string
     hljs?: Pick<HLJSApi, 'highlight' | 'getLanguage'>
-    nativeProvider: boolean
     showLineNumbers: boolean
     wordWrap: boolean
     trim: boolean
   }>()
   const text = computed(() => (props.trim ? props.code.trim() : props.code))
-  // 原生纯文本回退不启动 Naive 高亮 hook，也不把外部代码转成 HTML。
+  const highlighted = computed(() => {
+    if (!DOMPurify.isSupported || !props.hljs?.getLanguage(props.language))
+      return undefined
+    const { value } = props.hljs.highlight(text.value, {
+      language: props.language,
+      ignoreIllegals: true,
+    })
+    return DOMPurify.sanitize(value, {
+      ALLOWED_TAGS: ['span'],
+      ALLOWED_ATTR: ['class'],
+    })
+  })
   const lineNumbers = computed(() =>
     Array.from(
       {

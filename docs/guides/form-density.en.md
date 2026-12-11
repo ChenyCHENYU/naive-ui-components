@@ -10,7 +10,7 @@
 
 ```ts
 import { ref } from 'vue'
-import type { ComponentDensity } from '@robot-admin/naive-ui-components/C_Form'
+import type { ComponentDensity } from '@robot-admin/element-plus-components/C_Form'
 
 const density = ref<ComponentDensity>('compact')
 ```
@@ -25,7 +25,7 @@ Validation feedback can grow beyond its minimum height. Changing density preserv
 
 Omitting `density` retains existing field and layout spacing and the default `medium` size; action areas no longer reserve an unused validation row. Explicit `C_Form` `config.size`, `C_FormSearch` `size`, field `attrs.size`, and individual layout gaps take precedence over the preset.
 
-Responsive grids constrain horizontal gaps to the available container width, preventing accumulated gaps across 24 tracks from overflowing narrow modals. Wide screens retain the configured gap, vertical spacing stays independent, and Naive UI continues to calculate offsets. Set `grid.responsive: false` to preserve fixed spacing.
+Responsive grids constrain horizontal gaps to the available container width, preventing accumulated gaps across 24 tracks from overflowing narrow modals. Wide screens retain the configured gap, vertical spacing stays independent, and the CSS grid retains field offsets. Set `grid.responsive: false` to preserve fixed spacing.
 
 Existing native `size` passthrough on `C_Form` retains its final-override priority and synchronizes fields and buttons. Prefer `config` for new integrations.
 
@@ -37,13 +37,13 @@ const fields = [
 ]
 ```
 
-All eight form layouts support density: default, inline, grid, card, tabs, steps, dynamic, and custom. Naive UI step indicators support only `small` and `medium`, so comfortable step indicators use `medium` while fields and action buttons use `large`. Custom renderers and business slots own their styling; controls with a different size contract, such as `Rate`, retain that contract.
+All eight form layouts support density: default, inline, grid, card, tabs, steps, dynamic, and custom. Step indicators use the layout’s `small` or `medium` size. Comfortable fields and action buttons use `large`. Custom renderers and business slots own their styling; controls with a different size contract, such as `Rate`, retain that contract.
 
 Density presets are plain data and preserve lazy loading of layouts and fields.
 
 `C_FormModal` defaults to `compact` and inherits application form density. Compact modals use `small` fields and `tiny` footer buttons, matching compact action bars. Explicit `config.size` still controls both fields and buttons; explicit `default` / `comfortable` density uses its corresponding size. Table editor modals inherit table density as well.
 
-Compact modals leave 10px between the header and first field and 12px on either side. Bottom spacing does not constrain real validation feedback. Viewport limits keep the header and footer visible while long content scrolls. Native Card section styles affect only the modal shell, preserving nested cards and slots without adding per-field measurements or watchers.
+Compact modals leave 10px between the header and first field and 12px on either side. Bottom spacing does not constrain real validation feedback. Viewport limits keep the header and footer visible while long content scrolls. Element Plus dialog section styles affect only the modal shell, preserving nested cards and slots without adding per-field measurements or watchers.
 
 `C_Table` editor dialogs share these section styles and viewport limits. `edit.modalWidth` is in pixels and defaults to 600. A configured width of 700 remains 700px on desktop and is capped at the viewport width minus 24px on narrow screens. Fields collapse from two columns to one as needed. Invalid numeric widths fall back to the default; saving, cancellation and validation retain their existing edit-session behavior.
 
@@ -52,16 +52,16 @@ Compact modals leave 10px between the header and first field and 12px on either 
 Provide defaults once during application startup. Local `config.density` takes precedence; search inherits only density, not form layout, callbacks or size.
 
 ```ts
-import { FORM_GLOBAL_CONFIG_KEY } from '@robot-admin/naive-ui-components/config'
+import { FORM_GLOBAL_CONFIG_KEY } from '@robot-admin/element-plus-components/config'
 
 app.provide(FORM_GLOBAL_CONFIG_KEY, { density: 'compact' })
 ```
 
-Compact search fields default to 208px and fill the available width on narrow screens; explicit field `attrs.style.width` takes precedence. Compact numeric fields hide step buttons by default while preserving keyboard Up / Down, step, precision and limits. Set `attrs: { showButton: true }` when buttons are useful. Naive UI still owns number handling and themes; the text input avoids browser-native number spinners. Field `attrs.inputProps` can override accessible names and numeric semantics.
+Compact search fields default to 208px and fill the available width on narrow screens; explicit field `attrs.style.width` takes precedence. Compact numeric fields hide step buttons by default while preserving keyboard Up / Down, step, precision and limits. Set `attrs: { controls: true }` to show them. Element Plus handles number parsing and keyboard steps. Set `attrs.ariaLabel` or `attrs.inputmode` when a field needs a specific accessible name or keyboard layout.
 
 ## Arrange fields by container width
 
-Opt into `config.grid.minItemWidth` to budget the entire field, including its label. Default spans adapt to the actual split pane or dialog width. Explicit spans stay intact while they fit, and expand only when necessary, up to a full row. Existing `cols`, `offset`, `suffix`, and Naive UI wrapping remain in charge.
+Opt into `config.grid.minItemWidth` to budget the entire field, including its label. Default spans adapt to the actual split pane or dialog width. Explicit spans stay intact while they fit, and expand only when necessary, up to a full row. Grid placement honors `cols`, `offset`, and the final field’s `suffix` setting.
 
 ```ts
 const config = {

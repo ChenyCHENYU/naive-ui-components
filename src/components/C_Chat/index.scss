@@ -232,3 +232,9 @@
 :deep(.c-chat__contact-list.v-vl) {
   min-height: 0;
 }
+
+/* The input grows without scheduling a post-unmount native textarea resize. */
+.c-chat :deep(.el-textarea__inner) {
+  field-sizing: content;
+  max-block-size: calc(4lh + 12px);
+}

@@ -1,8 +1,8 @@
-import type { TreeSelectOption } from 'naive-ui'
 import {
   C_Form,
   useCForm,
   type FormOption,
+  type FormTreeOption,
   type OptionItem,
 } from '../../src/components/C_Form'
 import type { SearchFormItem } from '../../src/components/C_FormSearch'
@@ -13,7 +13,7 @@ interface Model {
   enabled: boolean | null
 }
 
-const tree: TreeSelectOption[] = [
+const tree: FormTreeOption[] = [
   { key: 0, label: '总部', children: [{ key: 1, label: '研发' }] },
 ]
 const legacy: OptionItem[] = [{ value: 0, label: '总部' }]

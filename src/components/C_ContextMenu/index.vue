@@ -40,6 +40,7 @@
 </template>
 
 <script setup lang="ts">
+  import { useElementOverlayTheme } from '../../adapters/element-plus/theme'
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import {
     computed,
@@ -78,6 +79,10 @@
 
   // ===== 状态 =====
   const visible = ref(false)
+  const overlayTheme = useElementOverlayTheme(
+    () => themeStyle.value,
+    () => visible.value
+  )
   const position = ref({ x: 0, y: 0 })
   const menuRef = ref<HTMLElement>()
   let previousFocus: HTMLElement | SVGElement | null = null
@@ -150,7 +155,7 @@
 
   // ===== 菜单定位样式 =====
   const menuStyle = computed(() => ({
-    ...themeStyle.value,
+    ...overlayTheme.value,
     left: `${position.value.x}px`,
     top: `${position.value.y}px`,
     minWidth: `${props.minWidth}px`,

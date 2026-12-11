@@ -35,7 +35,7 @@
     type TreeExpose,
     type TreeKey,
     type TreeSearchSource,
-  } from '@robot-admin/naive-ui-components/C_Tree'
+  } from '@robot-admin/element-plus-components/C_Tree'
 
   interface Department {
     id: number

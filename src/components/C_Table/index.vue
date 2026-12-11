@@ -100,33 +100,29 @@
       <span class="batch-info">{{
         t('table.selectedCount', { count: batchSelectedCount })
       }}</span>
-      <NSpace :size="8">
-        <NButton
+      <ElSpace :size="8">
+        <ElButton
           v-for="action in resolved.batchActions.actions || []"
           :key="action.key"
-          :type="(action.type as any) || 'default'"
-          :size="resolved.controlSize"
+          :type="elementButton(action.type as ButtonType | undefined)"
+          :size="elementSize(resolved.controlSize)"
           :loading="batchTasks.isRunning(action.key)"
           :disabled="batchTasks.isRunning(action.key)"
           @click="handleBatchAction(action)"
         >
-          <template
+          <C_Icon
             v-if="action.icon"
-            #icon
-          >
-            <C_Icon
-              :name="action.icon"
-              size="14"
-            />
-          </template>
+            :name="action.icon"
+            size="14"
+          />
           {{ action.label }}
-        </NButton>
-        <NButton
-          :size="resolved.controlSize"
+        </ElButton>
+        <ElButton
+          :size="elementSize(resolved.controlSize)"
           @click="clearBatchSelection"
-          >{{ t('table.cancelSelection') }}</NButton
+          >{{ t('table.cancelSelection') }}</ElButton
         >
-      </NSpace>
+      </ElSpace>
     </div>
 
     <!-- 错误状态 -->
@@ -146,14 +142,14 @@
           <p class="error-message">{{
             resolved.error.message || t('table.loadFailed')
           }}</p>
-          <NButton
+          <ElButton
             v-if="resolved.error.onRetry"
             type="primary"
-            :size="resolved.controlSize"
+            :size="elementSize(resolved.controlSize)"
             @click="resolved.error.onRetry"
           >
             {{ t('common.retry') }}
-          </NButton>
+          </ElButton>
         </div>
       </slot>
     </div>
@@ -166,7 +162,7 @@
     >
 
     <!-- 表格主体 -->
-    <NDataTable
+    <TableSurface
       v-if="!resolved.error?.show"
       :key="nativeTableVersion"
       ref="tableRef"
@@ -175,15 +171,15 @@
         ...$attrs,
         tableLayout: ($attrs.tableLayout ??
           $attrs['table-layout'] ??
-          computedTableProps.tableLayout) as DataTableProps['tableLayout'],
+          computedTableProps.tableLayout) as TableLayout,
         themeOverrides: nativeThemeOverrides,
         onUnstableColumnResize: onNativeColumnResize,
       }"
       :flex-height="flexHeight"
       :columns="nativeLayout.columns"
+      :viewport-size="columnViewport"
       :data="viewport.tableData.value"
       :pagination="viewport.nativePagination.value"
-      :remote="viewport.tableRemote.value"
       @update:sorter="viewport.handleSorterChange"
       @update:filters="viewport.handleFilterChange"
       @update:page-size="viewport.handleNativePageSizeChange"
@@ -210,9 +206,6 @@
         resolved.treeEnabled ? resolved.treeChildrenKey : undefined
       "
       :indent="resolved.treeEnabled ? resolved.treeIndent : undefined"
-      :default-expand-all="
-        resolved.treeEnabled ? resolved.treeDefaultExpandAll : undefined
-      "
       style="width: 100%"
     >
       <template #loading>
@@ -224,70 +217,80 @@
       >
         <slot name="empty" />
       </template>
-    </NDataTable>
+    </TableSurface>
 
     <!-- 分页 -->
-    <NPagination
+    <TablePagination
       v-if="viewport.managedPagination.value"
-      v-bind="viewport.managedPagination.value"
+      :pagination="viewport.managedPagination.value"
       class="pagination-wrapper"
     />
 
     <!-- 编辑弹窗 -->
-    <NModal
+    <ElDialog
       v-if="resolved.editMode === 'modal' || resolved.editMode === 'both'"
-      v-model:show="modalVisible"
+      v-model="modalVisible"
       :title="resolved.modalTitle"
       :aria-label="resolved.modalTitle"
-      :style="{ ...componentTheme, ...modalStyles.shell }"
-      :header-style="modalStyles.header"
-      :content-style="modalStyles.content"
-      :footer-style="modalStyles.footer"
-      footer-class="c-table-edit-modal__footer"
-      preset="card"
-      :mask-closable="false"
-      :close-on-esc="false"
+      :style="{ ...modalTheme, ...modalStyles.shell }"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
       class="c-table-edit-modal"
-      :closable="false"
+      append-to-body
+      align-center
+      destroy-on-close
+      :show-close="false"
     >
-      <C_Form
-        v-if="modalVisible && formOptions.length"
-        ref="editFormRef"
-        :key="formKey"
-        v-model="localEditingData"
-        :options="formOptions"
-        :renderers="formRenderers"
-        :config="{
-          layout: 'grid',
-          density: resolved.density,
-          grid: {
-            cols: 2,
-            minItemWidth: 240,
-            ...(resolved.density ? {} : { xGap: 16, yGap: 16 }),
-          },
-          showActions: false,
-        }"
-      />
+      <div :style="modalStyles.content">
+        <C_Form
+          v-if="modalVisible && formOptions.length"
+          ref="editFormRef"
+          :key="formKey"
+          v-model="localEditingData"
+          :options="formOptions"
+          :renderers="formRenderers"
+          :config="{
+            layout: 'grid',
+            density: resolved.density,
+            grid: {
+              cols: 2,
+              minItemWidth: 240,
+              ...(resolved.density ? {} : { xGap: 16, yGap: 16 }),
+            },
+            showActions: false,
+          }"
+        />
+      </div>
+      <template #header>
+        <div :style="modalStyles.header">{{ resolved.modalTitle }}</div>
+      </template>
       <template #footer>
-        <NSpace justify="end">
-          <NButton
-            :size="resolved.density ? resolved.controlSize : 'medium'"
+        <ElSpace
+          :style="modalStyles.footer"
+          class="c-table-edit-modal__footer"
+        >
+          <ElButton
+            :size="
+              elementSize(resolved.density ? resolved.controlSize : 'medium')
+            "
             :disabled="modalSubmitLoading"
             @click="handleModalCancel"
-            >{{ t('common.cancel') }}</NButton
+            >{{ t('common.cancel') }}</ElButton
           >
-          <NButton
+          <ElButton
             type="primary"
-            :size="resolved.density ? resolved.controlSize : 'medium'"
+            :size="
+              elementSize(resolved.density ? resolved.controlSize : 'medium')
+            "
             :disabled="!editFormRef || modalSubmitLoading"
             :loading="modalSubmitLoading"
             @click="handleModalSave"
           >
             {{ t('common.save') }}
-          </NButton>
-        </NSpace>
+          </ElButton>
+        </ElSpace>
       </template>
-    </NModal>
+    </ElDialog>
 
     <!-- 动态行确认删除弹窗 -->
     <component
@@ -300,7 +303,7 @@
       v-if="settingsOpened"
       v-model:show="showSettingsPanel"
       :title="t('table.columnSettings')"
-      :theme="componentTheme"
+      :theme="settingsTheme"
       :columns="reactiveColumns"
       @change="onColumnSettingsChange"
       @reset="resetColumnSettings"
@@ -329,18 +332,24 @@
   } from './composables/nativeColumnLayout'
   import type { SortableEvent } from 'sortablejs'
   import type Sortable from 'sortablejs'
+  import { ElButton, ElDialog, ElSpace } from 'element-plus'
+  import TableSurface from './components/TableSurface'
+  import TablePagination from './components/TablePagination'
   import {
-    type DataTableRowKey,
-    type DataTableInst,
-    type DataTableProps,
-    NDataTable,
-    NPagination,
-    NModal,
-    NSpace,
-    NButton,
-  } from 'naive-ui'
+    elementButton,
+    elementSize,
+  } from '../../adapters/element-plus/controls'
+  import type {
+    DataTableRowKey,
+    DataTableInst,
+    DataTableCreateSummary,
+    TableLayout,
+    TableResize,
+    TableThemeOverrides,
+  } from './tableSurfaceTypes'
   import type {
     BuiltInTableColumn,
+    ButtonType,
     TableColumn,
     TableEmits,
     TableInstance,
@@ -386,6 +395,7 @@
     useComponentFeedback,
     useComponentLocale,
   } from '../../component-config'
+  import { useElementOverlayTheme } from '../../adapters/element-plus/theme'
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { C_Loading } from '../C_Loading'
   import {
@@ -398,7 +408,7 @@
   defineOptions({ name: 'C_Table', inheritAttrs: false })
   const componentTheme = useComponentTheme()
   // 密度只定义 small 几何；实例显式 themeOverrides 保持更高优先级。
-  const compactTableTheme: DataTableProps['themeOverrides'] = {
+  const compactTableTheme: TableThemeOverrides = {
     tdPaddingSmall: '2px 8px',
     thPaddingSmall: '4px 8px',
   }
@@ -521,18 +531,16 @@
       (rowCheckable?.(row) ?? true) &&
       !columnRules.some(disabled => disabled?.(row))
   })
-  const nativeThemeOverrides = computed<DataTableProps['themeOverrides']>(
-    () => {
-      const overrides = (attrs.themeOverrides ??
-        attrs['theme-overrides']) as DataTableProps['themeOverrides']
-      if (
-        resolved.value.density !== 'compact' ||
-        (attrs.size ?? resolved.value.size) !== 'small'
-      )
-        return overrides
-      return { ...compactTableTheme, ...overrides }
-    }
-  )
+  const nativeThemeOverrides = computed<TableThemeOverrides>(() => {
+    const overrides = (attrs.themeOverrides ??
+      attrs['theme-overrides']) as TableThemeOverrides
+    if (
+      resolved.value.density !== 'compact' ||
+      (attrs.size ?? resolved.value.size) !== 'small'
+    )
+      return overrides
+    return { ...compactTableTheme, ...overrides }
+  })
   const modalStyles = computed(() =>
     resolveFormModalStyles(resolved.value.modalWidth, resolved.value.density)
   )
@@ -695,7 +703,7 @@
     getFont: (header = false) => {
       const root = tableWrapperRef.value
       const target = header
-        ? (root?.querySelector('.n-data-table-th') ?? root)
+        ? (root?.querySelector('.c-table-surface__heading') ?? root)
         : root
       return target
         ? getComputedStyle(target).font || '600 13px sans-serif'
@@ -1061,7 +1069,7 @@
     const summary = resolved.value.summaryRender ?? attrs.summary
     return nativeSummary(
       typeof summary === 'function'
-        ? (summary as NonNullable<DataTableProps['summary']>)
+        ? (summary as DataTableCreateSummary)
         : undefined,
       summaryGap.value
     )
@@ -1094,7 +1102,7 @@
       const { default: Sortable } = await import('sortablejs')
       if (version !== columnDragVersion || !tableWrapperRef.value) return
       const headerRow = tableWrapperRef.value.querySelector(
-        '.n-data-table-thead tr'
+        '.c-table-surface__head tr'
       )
       if (
         !headerRow ||
@@ -1262,6 +1270,15 @@
     },
   })
 
+  const modalTheme = useElementOverlayTheme(
+    () => componentTheme.value,
+    () => modalVisible.value
+  )
+  const settingsTheme = useElementOverlayTheme(
+    () => componentTheme.value,
+    () => showSettingsPanel.value
+  )
+
   const formKey = computed(
     () =>
       `edit-form-${tableManager.editStates.modalEdit.editingRowKey.value ?? 'new'}`
@@ -1361,9 +1378,12 @@
     if (nativeResizedWidths.size) renewNativeTable()
     emit('column-change', columnState.reactiveColumns.value)
   }
-  const onNativeColumnResize: NonNullable<
-    DataTableProps['onUnstableColumnResize']
-  > = (width, limitedWidth, column, getWidth) => {
+  const onNativeColumnResize: TableResize = (
+    width,
+    limitedWidth,
+    column,
+    getWidth
+  ) => {
     if (columnByKey.value.has(column.key)) {
       nativeResizedWidths.set(column.key, limitedWidth)
       columnState.rememberColumnWidth(column.key, limitedWidth)
@@ -1375,7 +1395,7 @@
         callback(width, limitedWidth, column, getWidth)
     }
   }
-  // Naive UI caches dragged widths by key. A different report gets its own table cache.
+  // A different report gets its own table geometry and saved preferences.
   watch(
     [() => resolved.value.persistKey, () => globalConfig.persistPrefix],
     () => {
@@ -1484,7 +1504,7 @@
     getManager: () => tableManager.stateManager,
     // 虚拟行可能尚未测量。按行起点定位，避免估算的底边刚好落在未渲染区域。
     scrollTo: (options: { key: DataTableRowKey }) =>
-      tableRef.value?.scrollTo({ ...options, debounce: false }),
+      tableRef.value?.scrollTo(options),
     /** 导出数据 */
     exportData: handleExport,
     /** 跨页选择 */

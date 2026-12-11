@@ -1,19 +1,43 @@
 /* 所有主题变量限定在组件根内，不给宿主写全局 token。 */
 .c-orgchart {
-  // 保留原有覆盖入口，Naive 主题仅提供回退值。
-  --c-orgchart-line-color: var(--c-orgchart-theme-border);
-  --c-orgchart-node-bg: var(--c-orgchart-theme-card);
-  --c-orgchart-node-border: var(--c-orgchart-theme-border);
-  --c-orgchart-label-color: var(--c-orgchart-theme-text);
-  --c-orgchart-subtitle-color: var(--c-orgchart-theme-text-tertiary);
+  // 图表级覆盖优先于组件语义主题，其余继承当前 Element 主题。
+  --c-orgchart-line-color: var(
+    --c-orgchart-theme-border,
+    var(--c-border, var(--c-theme-border))
+  );
+  --c-orgchart-node-bg: var(
+    --c-orgchart-theme-card,
+    var(--c-bg-card, var(--c-theme-bg-card))
+  );
+  --c-orgchart-node-border: var(
+    --c-orgchart-theme-border,
+    var(--c-border, var(--c-theme-border))
+  );
+  --c-orgchart-label-color: var(
+    --c-orgchart-theme-text,
+    var(--c-text-1, var(--c-theme-text-1))
+  );
+  --c-orgchart-subtitle-color: var(
+    --c-orgchart-theme-text-tertiary,
+    var(--c-text-3, var(--c-theme-text-3))
+  );
   --c-orgchart-toggle-bg: var(--c-orgchart-node-bg);
-  --c-orgchart-toggle-color: var(--c-orgchart-theme-text-secondary);
+  --c-orgchart-toggle-color: var(
+    --c-orgchart-theme-text-secondary,
+    var(--c-text-2, var(--c-theme-text-2))
+  );
   --c-orgchart-controls-bg: var(--c-orgchart-node-bg);
   --c-orgchart-node-shadow: rgb(0 0 0 / 6%);
   --c-orgchart-node-hover-shadow: rgb(0 0 0 / 12%);
   --c-orgchart-controls-shadow: rgb(0 0 0 / 10%);
-  --c-orgchart-primary: var(--c-orgchart-theme-primary);
-  --c-orgchart-font-family: var(--c-orgchart-theme-font-family);
+  --c-orgchart-primary: var(
+    --c-orgchart-theme-primary,
+    var(--c-primary, var(--c-theme-primary))
+  );
+  --c-orgchart-font-family: var(
+    --c-orgchart-theme-font-family,
+    var(--el-font-family, inherit)
+  );
   --c-orgchart-avatar-size: 36px;
 
   position: relative;

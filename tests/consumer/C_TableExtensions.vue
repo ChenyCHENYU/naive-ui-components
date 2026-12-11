@@ -6,8 +6,8 @@
     createTableSelectEditor,
     createTableAutoCompleteEditor,
     type TableColumn,
-  } from '@robot-admin/naive-ui-components/C_Table'
-  import type { OptionSource } from '@robot-admin/naive-ui-components/C_Select'
+  } from '@robot-admin/element-plus-components/C_Table'
+  import type { OptionSource } from '@robot-admin/element-plus-components/C_Select'
   interface Row {
     id: number
     qty: number

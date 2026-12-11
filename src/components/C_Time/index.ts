@@ -43,5 +43,6 @@ export type {
   TimeExpose,
   TimeModelValue,
   TimeRangeValue,
+  TimePickerPassThrough,
 } from './types'
 export { useTimeSelection } from './composables/useTimeSelection'

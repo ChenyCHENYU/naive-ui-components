@@ -162,8 +162,8 @@
 </template>
 
 <script setup lang="ts">
-  import { useComponentTheme } from '../../composables/useComponentTheme'
-  import { useComponentLocale } from '../../component-config'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
+  import { useComponentLocale } from '../../composables/useComponentLocale'
   import { ref, computed, nextTick, toRef, useId, watch } from 'vue'
   import { useSplitMotion } from './composables/useSplitMotion'
   import { useSplitResize } from './composables/useSplitResize'
@@ -176,7 +176,7 @@
   } from './types'
 
   defineOptions({ name: 'C_SplitPane' })
-  const themeStyle = useComponentTheme()
+  const themeStyle = useElementComponentTheme()
 
   const { t } = useComponentLocale()
   const props = withDefaults(defineProps<SplitPaneProps>(), {

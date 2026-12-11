@@ -1,13 +1,13 @@
 <script setup lang="ts">
   import { ref, shallowRef } from 'vue'
-  import { NModal } from 'naive-ui'
-  import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
+  import { ElButton, ElDialog } from 'element-plus'
+  import type { FormOption } from '@robot-admin/element-plus-components/C_Form'
   import {
     C_FormModal,
     type FormModalBeforeCloseContext,
     type FormModalEditor,
-  } from '@robot-admin/naive-ui-components/C_FormModal'
-  import '@robot-admin/naive-ui-components/C_FormModal/style.css'
+  } from '@robot-admin/element-plus-components/C_FormModal'
+  import '@robot-admin/element-plus-components/C_FormModal/style.css'
 
   interface Draft {
     note: string
@@ -73,18 +73,23 @@
       :options="options"
       :before-close="beforeClose"
     />
-    <NModal
-      :show="Boolean(confirm)"
-      preset="dialog"
-      type="warning"
+    <ElDialog
+      :model-value="Boolean(confirm)"
       title="放弃未保存修改？"
-      aria-label="放弃未保存修改？"
-      content="关闭后，本次发运备注的修改会丢失。"
-      negative-text="继续编辑"
-      positive-text="放弃修改"
-      @negative-click="confirm?.(false)"
-      @positive-click="confirm?.(true)"
-      @update:show="!$event && confirm?.(false)"
-    />
+      width="420px"
+      append-to-body
+      align-center
+      :before-close="() => confirm?.(false)"
+    >
+      <p>关闭后，本次发运备注的修改会丢失。</p>
+      <template #footer>
+        <ElButton @click="confirm?.(false)">继续编辑</ElButton>
+        <ElButton
+          type="warning"
+          @click="confirm?.(true)"
+          >放弃修改</ElButton
+        >
+      </template>
+    </ElDialog>
   </section>
 </template>

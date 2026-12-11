@@ -10,7 +10,7 @@
 
 ```ts
 import { ref } from 'vue'
-import type { ComponentDensity } from '@robot-admin/naive-ui-components/C_Form'
+import type { ComponentDensity } from '@robot-admin/element-plus-components/C_Form'
 
 const density = ref<ComponentDensity>('compact')
 ```
@@ -27,7 +27,7 @@ const density = ref<ComponentDensity>('compact')
 
 已有项目未配置 `density` 时保留原来的字段、布局间距和默认 `medium` 尺寸；无校验职责的操作区不再保留空反馈行。显式配置的控件尺寸、字段尺寸和布局间距继续优先，不需要迁移旧用法。
 
-响应式网格会根据容器宽度约束横向间距，避免 24 栅格的累计间距撑破窄弹窗；宽屏仍使用配置值，纵向间距独立，偏移继续交给 Naive UI 处理。`grid.responsive: false` 可保留固定的间距行为。
+响应式网格会根据容器宽度约束横向间距，避免 24 栅格的累计间距撑破窄弹窗；宽屏仍使用配置值，纵向间距独立，CSS Grid 保留字段偏移。`grid.responsive: false` 可保留固定的间距行为。
 
 已有 `C_Form` 原生 `size` 透传继续按原有末尾覆盖顺序生效，并同步字段与操作按钮；新接入推荐统一使用 `config`。
 
@@ -54,13 +54,13 @@ const largeFields = { density: 'compact', size: 'large' } as const
 />
 ```
 
-`C_Form` 的默认、内联、网格、卡片、标签页、步骤、动态和自定义布局均支持密度。步骤指示器只支持 Naive UI 原生的 `small`/`medium`；`comfortable` 下指示器使用 `medium`，字段和操作按钮使用 `large`。自定义渲染器和业务插槽由使用侧控制自身样式；密度不会强改业务内容或 `Rate` 等使用不同尺寸协议的组件。
+`C_Form` 的默认、内联、网格、卡片、标签页、步骤、动态和自定义布局均支持密度。步骤指示器支持 `small` 和 `medium`。舒展密度下，字段和操作按钮使用 `large`。自定义渲染器和业务插槽由使用侧控制自身样式；密度不会强改业务内容或 `Rate` 等使用不同尺寸协议的组件。
 
 卡片、网格等布局仍按需加载。密度预设仅为纯数据，不引入额外 UI 依赖。
 
 `C_FormModal` 默认使用 `compact`，也继承应用级表单密度；紧凑弹窗的字段为 `small`，页脚按钮为 `tiny`，与紧凑操作栏一致。显式 `config.size` 仍同时控制字段和按钮；显式 `default` / `comfortable` 密度使用对应尺寸。表格编辑弹窗也会继承表格密度。
 
-紧凑弹窗在标题底部与首行字段之间保留 10px，内容两侧为 12px；末行保留底部留白，不压缩实际校验提示。弹窗宽高受视口约束，长表单仅内容区滚动，标题和页脚保持可见。外壳使用原生 Card 分区样式，不修改内嵌业务卡片或插槽的间距，也不增加逐字段测量或监听。
+紧凑弹窗在标题底部与首行字段之间保留 10px，内容两侧为 12px；末行保留底部留白，不压缩实际校验提示。弹窗宽高受视口约束，长表单仅内容区滚动，标题和页脚保持可见。外壳使用 Element Plus Dialog 的分区样式，不修改内嵌业务卡片或插槽的间距，也不增加逐字段测量或监听。
 
 `C_Table` 的编辑弹窗共用这套分区与视口约束。`edit.modalWidth` 单位为 px，默认 600；如配置 700，桌面以 700px 居中，窄屏最多为视口宽度减 24px。表单按容器宽度从两列收为单列，数值宽度必须为有限正数，无效数值使用默认宽度。保存、取消及校验职责保持在表格原有编辑会话中。
 
@@ -69,16 +69,16 @@ const largeFields = { density: 'compact', size: 'large' } as const
 在应用启动时提供一次即可，局部的 `config.density` 优先，搜索只继承密度，不继承表单布局、回调或尺寸。
 
 ```ts
-import { FORM_GLOBAL_CONFIG_KEY } from '@robot-admin/naive-ui-components/config'
+import { FORM_GLOBAL_CONFIG_KEY } from '@robot-admin/element-plus-components/config'
 
 app.provide(FORM_GLOBAL_CONFIG_KEY, { density: 'compact' })
 ```
 
-紧凑搜索的字段默认宽度为 208px，窄屏自动占满可用宽度；显式字段 `attrs.style.width` 仍可覆盖。紧凑数字字段默认隐藏增减按钮，保留键盘 ↑ / ↓、步长、精度及上下限；需要按钮的字段配置 `attrs: { showButton: true }`。控件继续使用 Naive UI 的数值处理与主题，输入为文本，不叠加浏览器原生数字箭头；`attrs.inputProps` 可覆盖可访问名称和数值语义。
+紧凑搜索的字段默认宽度为 208px，窄屏自动占满可用宽度；显式字段 `attrs.style.width` 仍可覆盖。紧凑数字字段默认隐藏增减按钮，保留键盘 ↑ / ↓、步长、精度及上下限；需要按钮的字段配置 `attrs: { controls: true }`。输入、数值校验和键盘步进由 Element Plus 处理。可通过 `attrs.ariaLabel` 和 `attrs.inputmode` 单独设置可访问名称和键盘布局。
 
 ## 按容器安排字段
 
-网格可显式设置 `config.grid.minItemWidth`，预算包含标签和控件整体，不是仅输入框宽度。根据当前分栏或弹窗容器的真实宽度调整默认跨度；已有显式 `span` 在宽度足够时保留，只有容纳不了该预算时才扩展，最多占满整行。`cols`、`offset`、`suffix` 与 Naive UI 换行规则不变。
+网格可显式设置 `config.grid.minItemWidth`，预算包含标签和控件整体，不是仅输入框宽度。根据当前分栏或弹窗容器的真实宽度调整默认跨度；已有显式 `span` 在宽度足够时保留，只有容纳不了该预算时才扩展，最多占满整行。网格遵循 `cols`、`offset` 和末项的 `suffix` 设置。
 
 ```ts
 const config = {

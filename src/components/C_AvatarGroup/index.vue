@@ -8,89 +8,88 @@
     :style="themeStyle"
     :class="{ 'is-rtl': props.direction === 'rtl' }"
   >
-    <NTooltip
+    <ElTooltip
       v-for="(item, idx) in visibleItems"
       :key="item.id"
       :disabled="!props.showTooltip"
+      :content="item.tooltip ?? item.name"
       placement="top"
     >
-      <template #trigger>
-        <component
-          :is="props.clickable ? 'button' : 'div'"
-          :type="props.clickable ? 'button' : undefined"
-          :aria-label="props.clickable ? item.name : undefined"
-          class="c-avatar-group__item"
-          :class="[`is-${props.shape}`, { 'is-clickable': props.clickable }]"
-          :style="itemStyle(idx)"
-          @click="props.clickable && emit('itemClick', item)"
+      <component
+        :is="props.clickable ? 'button' : 'div'"
+        :type="props.clickable ? 'button' : undefined"
+        :aria-label="props.clickable ? item.name : undefined"
+        class="c-avatar-group__item"
+        :class="[`is-${props.shape}`, { 'is-clickable': props.clickable }]"
+        :style="itemStyle(idx)"
+        @click="props.clickable && emit('itemClick', item)"
+      >
+        <img
+          v-if="item.src"
+          :src="item.src"
+          :alt="item.name"
+          class="c-avatar-group__img"
+        />
+        <div
+          v-else
+          class="c-avatar-group__initials"
+          :style="{
+            background: nameToColor(item.name),
+            fontSize: initialsFontSize,
+          }"
         >
-          <img
-            v-if="item.src"
-            :src="item.src"
-            :alt="item.name"
-            class="c-avatar-group__img"
-          />
-          <div
-            v-else
-            class="c-avatar-group__initials"
-            :style="{
-              background: nameToColor(item.name),
-              fontSize: initialsFontSize,
-            }"
-          >
-            {{ getInitials(item.name) }}
-          </div>
+          {{ getInitials(item.name) }}
+        </div>
 
-          <span
-            v-if="props.showStatus && item.status"
-            class="c-avatar-group__status"
-            :style="statusStyle(item.status)"
-          />
-        </component>
-      </template>
-      {{ item.tooltip ?? item.name }}
-    </NTooltip>
+        <span
+          v-if="props.showStatus && item.status"
+          class="c-avatar-group__status"
+          :style="statusStyle(item.status)"
+        />
+      </component>
+    </ElTooltip>
 
     <!-- 溢出 +N -->
-    <NTooltip
+    <ElTooltip
       v-if="overflowCount > 0"
       placement="top"
     >
-      <template #trigger>
-        <component
-          :is="props.overflowClickable ? 'button' : 'div'"
-          :type="props.overflowClickable ? 'button' : undefined"
-          :aria-label="
-            props.overflowClickable
-              ? t('avatarGroup.more', { count: overflowCount })
-              : undefined
-          "
-          class="c-avatar-group__overflow"
-          :class="[
-            `is-${props.shape}`,
-            { 'is-clickable': props.overflowClickable },
-          ]"
-          :style="overflowStyle"
-          @click="props.overflowClickable && emit('overflowClick', hiddenItems)"
-        >
-          +{{ overflowCount }}
-        </component>
-      </template>
-      <div style="max-width: 200px">
-        <div
-          v-for="h in hiddenItems"
-          :key="h.id"
-          style="line-height: 1.6"
-        >
-          {{ h.name }}
+      <component
+        :is="props.overflowClickable ? 'button' : 'div'"
+        :type="props.overflowClickable ? 'button' : undefined"
+        :aria-label="
+          props.overflowClickable
+            ? t('avatarGroup.more', { count: overflowCount })
+            : undefined
+        "
+        class="c-avatar-group__overflow"
+        :class="[
+          `is-${props.shape}`,
+          { 'is-clickable': props.overflowClickable },
+        ]"
+        :style="overflowStyle"
+        @click="props.overflowClickable && emit('overflowClick', hiddenItems)"
+      >
+        +{{ overflowCount }}
+      </component>
+      <template #content>
+        <div style="max-width: 200px">
+          <div
+            v-for="item in hiddenItems"
+            :key="item.id"
+            style="line-height: 1.6"
+          >
+            {{ item.name }}
+          </div>
         </div>
-      </div>
-    </NTooltip>
+      </template>
+    </ElTooltip>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { ElTooltip } from 'element-plus'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { computed } from 'vue'
   import { useAvatarGroupLocale } from './locale'
   import {
@@ -102,7 +101,7 @@
   } from './types'
 
   defineOptions({ name: 'C_AvatarGroup' })
-  const themeStyle = useComponentTheme()
+  const themeStyle = useElementComponentTheme()
   const { t } = useAvatarGroupLocale()
 
   const props = withDefaults(

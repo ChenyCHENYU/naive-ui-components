@@ -3,7 +3,7 @@
   import {
     C_Table,
     defineTableColumns,
-  } from '@robot-admin/naive-ui-components/C_Table'
+  } from '@robot-admin/element-plus-components/C_Table'
 
   interface Measurement {
     id: string

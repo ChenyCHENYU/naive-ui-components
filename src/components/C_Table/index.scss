@@ -23,14 +23,7 @@
 
 // Naive 没有 checked 行类；只观察本行直属选择单元格，展开子表不会点亮父行。
 // 内阴影不占列宽，也不使用固定列的 ::before/::after 或控件焦点层。
-.c-table-wrapper
-  :deep(
-    tr:has(
-        > .n-data-table-td--selection
-          > :is(.n-checkbox--checked, .n-radio--checked)
-      )
-      > :first-child
-  ) {
+.c-table-wrapper :deep(.c-table-surface__row.is-selected > :first-child) {
   box-shadow: inset var(--c-table-selected-marker-width, 2px) 0
     var(--c-primary, var(--c-theme-primary, #2080f0));
 }
@@ -83,7 +76,7 @@
   height: 100%;
   min-height: 0;
 
-  > :deep(.n-data-table),
+  > :deep(.c-table-surface),
   > .table-error-state {
     flex: 1;
     min-height: 0;
@@ -110,7 +103,7 @@
 }
 
 // ================= 合计行强调 =================
-.c-table-wrapper :deep(.n-data-table-tfoot) {
+.c-table-wrapper :deep(.c-table-surface__foot td) {
   background: var(--c-table-summary-bg);
   font-weight: var(--c-table-summary-font-weight);
 }
@@ -172,7 +165,7 @@
 }
 
 // ================= 4. 表格布局基础 =================
-:deep(.n-data-table) {
+:deep(.c-table-surface) {
   table-layout: auto !important;
   width: 100% !important;
   border-radius: var(--c-radius-panel, var(--c-theme-radius-panel, 8px));
@@ -180,12 +173,12 @@
 }
 
 // 确保表格容器允许横向滚动（固定列必需）
-:deep(.n-data-table-wrapper) {
+:deep(.c-table-surface__viewport) {
   overflow-x: auto !important;
 }
 
 // 每个表格根节点都重置变量，展开的子表不会继承父表宽度。
-.c-table-wrapper :deep(.n-data-table-table) {
+.c-table-wrapper :deep(.c-table-surface__table) {
   width: var(--c-table-native-width, 100%);
 }
 
@@ -198,10 +191,9 @@
 // 原生链接/按钮也在省略容器内收缩，避免只裁掉自定义渲染内容。
 .c-table-wrapper
   :deep(
-    .n-data-table-td
-      .n-ellipsis:not(.n-ellipsis--line-clamp)
-      > span
-      > :is(button, a):not(.n-button)
+    .c-table-surface__cell
+      .c-table-surface__ellipsis
+      > :is(button, a):not(.el-button)
   ) {
   display: inline-block;
   box-sizing: border-box;
@@ -241,7 +233,7 @@
 }
 
 // 操作按钮容器居中
-:deep(.c-table-actions-column .n-space) {
+:deep(.c-table-actions-column .el-space) {
   justify-content: center !important;
   align-items: center !important;
 }
@@ -362,29 +354,29 @@
   flex: 1 1 6rem !important;
   min-width: 0 !important;
   max-width: 100%;
-  .n-input {
+  .el-input {
     border: none !important;
     box-shadow: none !important;
     background: transparent !important;
 
-    &.n-input--focus {
+    &.el-input--focus {
       border: none !important;
       box-shadow: none !important;
     }
   }
 
-  .n-input-number {
+  .el-input-number {
     border: none !important;
     box-shadow: none !important;
     background: transparent !important;
   }
 
-  .n-select {
+  .el-select {
     border: none !important;
     box-shadow: none !important;
     background: transparent !important;
 
-    .n-base-selection {
+    .el-select__wrapper {
       border: none !important;
       box-shadow: none !important;
       background: transparent !important;
@@ -459,7 +451,7 @@
 // ================= 7. 操作按钮样式 =================
 
 // 通用按钮样式
-:deep(.n-button) {
+:deep(.el-button) {
   white-space: nowrap;
   font-size: var(--c-table-button-font-size, 12px) !important;
   flex-shrink: 0 !important;
@@ -468,19 +460,19 @@
   font-weight: 500;
 
   // 图标间距
-  .n-icon {
+  svg {
     margin-right: 4px !important;
   }
 
   // 行内文本动作沿用 Naive 的无内边距尺寸，避免窄操作列被额外 padding 撑出。
-  &.n-button--small-type:not(.c-table-inline-action) {
+  &.el-button--small:not(.c-table-inline-action) {
     padding: 4px 8px;
     height: 28px;
     line-height: 20px;
   }
 
   // 四元按钮样式
-  &.n-button--quaternary-type {
+  &.is-text {
     &:hover {
       transform: translateY(-1px);
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -489,57 +481,6 @@
     &:active {
       transform: translateY(0);
     }
-  }
-}
-
-// ================= 8. 按钮组间距优化 =================
-
-// 操作按钮组
-:deep(.n-space) {
-  &.n-space--horizontal {
-    .n-space-item:not(:last-child) {
-      margin-right: 6px !important;
-    }
-  }
-}
-
-// ================= 9. 模态框样式优化 =================
-
-// 编辑模态框
-:deep(.n-modal) {
-  .n-card {
-    border-radius: var(--c-radius-lg, var(--c-theme-radius-lg, 12px));
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-  }
-
-  .n-card__header {
-    padding: 20px 24px 16px;
-    font-weight: 600;
-    font-size: 16px;
-  }
-
-  .n-card__content {
-    padding: 0 24px 16px;
-  }
-
-  .n-card__action {
-    padding: 16px 24px 20px;
-    border-top: 1px solid var(--c-border, var(--c-theme-border, #e5e7eb));
-  }
-}
-
-// ================= 10. 描述列表样式 =================
-
-// 详情模态框描述列表
-:deep(.n-descriptions) {
-  .n-descriptions-item-label {
-    font-weight: 500;
-    color: var(--c-text-2, var(--c-theme-text-2, #525252));
-  }
-
-  .n-descriptions-item-content {
-    color: var(--c-text-1, var(--c-theme-text-1, #262626));
-    word-break: break-all;
   }
 }
 
@@ -552,13 +493,13 @@
   }
 
   // 按钮在移动端的优化
-  :deep(.n-button) {
+  :deep(.el-button) {
     font-size: 11px !important;
     &:not(.c-table-inline-action) {
       padding: 3px 6px;
     }
 
-    .n-icon {
+    svg {
       margin-right: 2px !important;
     }
   }
@@ -682,10 +623,134 @@
   }
 }
 
-// Naive 的 ellipsis 同时作用于表头和数据；这里只解除标题省略，数据继续保留原策略。
-.c-table-wrapper :deep(.n-data-table-th__ellipsis),
-.c-table-wrapper :deep(.n-data-table-th__title .n-ellipsis) {
-  overflow: visible;
-  text-overflow: clip;
-  max-width: none;
+.c-table-wrapper :deep(.c-table-surface) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  color: var(--el-text-color-regular, #475569);
+  font-size: var(--c-table-font-size, 13px);
+}
+.c-table-wrapper :deep(.c-table-surface__viewport) {
+  overflow: auto;
+  min-height: 0;
+}
+.c-table-wrapper :deep(.c-table-surface.is-flex > .c-table-surface__viewport) {
+  flex: 1;
+}
+.c-table-wrapper :deep(.c-table-surface__table) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.c-table-wrapper :deep(.c-table-surface__head) {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.c-table-wrapper :deep(.c-table-surface__heading),
+.c-table-wrapper :deep(.c-table-surface__cell),
+.c-table-wrapper :deep(.c-table-surface__foot td) {
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--el-border-color-lighter, #e4e7ed);
+}
+.c-table-wrapper :deep(.c-table-surface__heading) {
+  position: relative;
+  background: var(--c-table-header-bg, var(--el-fill-color-light, #f5f7fa));
+  color: var(--el-text-color-primary, #1e293b);
+  padding: var(--c-table-header-padding, 7px 10px);
+  white-space: nowrap;
+}
+.c-table-wrapper :deep(.c-table-surface__cell) {
+  padding: var(--c-table-cell-padding, 6px 10px);
+  background: var(
+    --c-table-row-bg,
+    var(--c-table-body-bg, var(--el-bg-color, white))
+  );
+}
+.c-table-wrapper :deep(.c-table-surface.is-bordered :is(th, td)) {
+  border-inline-end: 1px solid var(--el-border-color-lighter, #e4e7ed);
+}
+.c-table-wrapper :deep(.c-table-surface.is-single-line .c-table-surface__cell) {
+  white-space: nowrap;
+}
+.c-table-wrapper :deep(.c-table-surface__row.is-striped) {
+  --c-table-row-bg: var(--el-fill-color-lighter, #fafafa);
+}
+.c-table-wrapper
+  :deep(.c-table-surface__row:is(:hover, .is-selected, .c-table-row--active)) {
+  --c-table-row-bg: var(--el-fill-color-light, #f5f7fa);
+}
+.c-table-wrapper :deep(.c-table-surface__cell--selection .el-checkbox),
+.c-table-wrapper :deep(.c-table-surface__cell--selection .el-radio) {
+  height: auto;
+  margin: 0;
+  vertical-align: middle;
+}
+.c-table-wrapper :deep(.c-table-surface__ellipsis) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.c-table-wrapper :deep(.c-table-surface__sort),
+.c-table-wrapper :deep(.c-table-surface__icon) {
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+.c-table-wrapper :deep(.c-table-surface__sort.is-active),
+.c-table-wrapper :deep(.c-table-surface__icon.is-active) {
+  color: var(--el-color-primary);
+}
+.c-table-wrapper :deep(.c-table-surface__icon) {
+  min-width: 19px;
+  padding: 0 3px;
+}
+.c-table-wrapper :deep(.c-table-surface__expand-button) {
+  border: 1px solid var(--el-border-color);
+  border-radius: 4px;
+}
+.c-table-wrapper :deep(.c-table-surface__tree) {
+  display: inline-block;
+  min-width: 20px;
+}
+.c-table-wrapper :deep(.c-table-surface__resize) {
+  position: absolute;
+  inset-block: 20%;
+  inset-inline-end: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.c-table-wrapper :deep(.c-table-surface__resize::after) {
+  content: '';
+  position: absolute;
+  inset: 0 2px 0 auto;
+  border-inline-end: 1px solid var(--el-border-color);
+}
+.c-table-wrapper :deep(.c-table-surface__space > td) {
+  padding: 0;
+  border: 0;
+}
+.c-table-wrapper :deep(.c-table-surface__loading) {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--el-bg-color, white) 72%, transparent);
+}
+.c-table-wrapper :deep(.c-table-pagination) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 36px;
+  padding: 2px 8px;
+}
+
+.c-table-wrapper :deep(.c-table-pagination__page-size) {
+  width: 90px;
 }

@@ -1,27 +1,23 @@
 <template>
-  <NDrawer
-    :show="show"
-    width="min(420px, calc(100vw - 24px))"
-    placement="right"
-    @update:show="emit('update:show', $event)"
+  <ElDrawer
+    :model-value="show"
+    size="min(420px, calc(100vw - 24px))"
+    direction="rtl"
+    :title="title"
+    :style="theme"
+    @update:model-value="emit('update:show', $event)"
   >
-    <NDrawerContent
-      :title="title"
-      :style="theme"
-      closable
-    >
-      <ColumnSettings
-        :columns="columns"
-        @change="emit('change', $event)"
-        @reset="emit('reset')"
-      />
-    </NDrawerContent>
-  </NDrawer>
+    <ColumnSettings
+      :columns="columns"
+      @change="emit('change', $event)"
+      @reset="emit('reset')"
+    />
+  </ElDrawer>
 </template>
 
 <script setup lang="ts">
   import type { CSSProperties } from 'vue'
-  import { NDrawer, NDrawerContent } from 'naive-ui'
+  import { ElDrawer } from 'element-plus'
   import ColumnSettings from './index.vue'
 
   type SettingsColumns = InstanceType<

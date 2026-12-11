@@ -1,30 +1,31 @@
 <template>
-  <NDropdown
+  <ActionMenu
     v-if="entries.length"
-    trigger="click"
     :options="options"
     @select="select"
   >
-    <NButton
-      class="actions-overflow"
-      :size="size"
-      :theme-overrides="
-        size === 'small' ? SMALL_ACTION_BUTTON_THEME : undefined
-      "
-      :render-icon="renderMoreIcon"
+    <ElButton
+      :class="['actions-overflow', 'action-button', `action-button--${size}`]"
+      :size="toElementButtonSize(size)"
+      :auto-insert-space="false"
       aria-haspopup="menu"
     >
-      {{ t('common.more') }}
-    </NButton>
-  </NDropdown>
+      <span class="action-button__content">
+        <component :is="renderMoreIcon" />
+        {{ t('common.more') }}
+      </span>
+    </ElButton>
+  </ActionMenu>
 </template>
 
 <script setup lang="ts">
   import { computed, onBeforeUnmount, watch } from 'vue'
-  import { NButton, NDropdown } from 'naive-ui'
+  import { ElButton } from 'element-plus'
   import { useComponentLocale } from '../../composables/useComponentLocale'
   import { renderActionIcon } from './actionIcon'
-  import { SMALL_ACTION_BUTTON_THEME, SMALL_ACTION_ICON_SIZE } from './presets'
+  import { SMALL_ACTION_ICON_SIZE } from './presets'
+  import { toElementButtonSize } from './elementButton'
+  import ActionMenu from './ActionMenu.vue'
   import type { ActionButtonSize, ActionEntry } from './types'
 
   const props = defineProps<{
@@ -75,7 +76,7 @@
         key: entry.renderKey,
         label,
         disabled,
-        icon: () => renderActionIcon(icon, 14),
+        icon,
       }
     })
   )

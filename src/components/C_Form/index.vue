@@ -6,7 +6,7 @@
 -->
 
 <template>
-  <NForm
+  <ElForm
     ref="formRef"
     class="c-form"
     :class="densityEnabled && `c-form--${resolved.density}`"
@@ -14,12 +14,10 @@
     :model="formModel"
     :rules="formRules"
     :validate-on-rule-change="false"
-    :label-placement="resolved.labelPlacement"
+    :label-position="resolved.labelPlacement"
     :label-width="resolved.labelWidth"
-    :size="resolved.size"
-    :disabled="resolved.disabled"
-    :readonly="resolved.readonly"
     v-bind="$attrs"
+    :size="nativeSize(resolved.size)"
     @submit.prevent="submit"
   >
     <!-- 布局组件渲染 -->
@@ -70,10 +68,10 @@
           :submit="submit"
           :submitting="isSubmitting"
         >
-          <NButton
+          <ElButton
             v-if="slotProps.isLastStep && resolved.showActions"
             type="primary"
-            :size="resolved.size"
+            :size="nativeSize(resolved.size)"
             :loading="isSubmitting || !validationReady"
             :disabled="
               !validationReady ||
@@ -85,28 +83,27 @@
           >
             <template #icon><component :is="submitIcon" /></template>
             {{ resolved.submitText || t('common.submit') }}
-          </NButton>
+          </ElButton>
         </slot>
       </template>
     </component>
 
     <!-- 表单操作按钮区域（只在特定布局中显示） -->
-    <NFormItem
+    <ElFormItem
       v-if="showActions"
       class="c-form-actions"
-      :show-feedback="false"
+      label-width="0"
     >
       <slot
         name="action"
         v-bind="actionSlotProps"
       >
-        <NSpace
-          justify="end"
+        <ElSpace
           :size="densityEnabled ? densityTokens.gap : undefined"
-          style="width: 100%"
+          class="c-form-actions__space"
         >
-          <NButton
-            :size="resolved.size"
+          <ElButton
+            :size="nativeSize(resolved.size)"
             :disabled="
               !validationReady ||
               isSubmitting ||
@@ -117,14 +114,14 @@
           >
             <template #icon><component :is="resetIcon" /></template>
             {{ resolved.resetText || t('common.reset') }}
-          </NButton>
+          </ElButton>
           <slot
             name="action-extra"
             v-bind="actionSlotProps"
           />
-          <NButton
+          <ElButton
             type="primary"
-            :size="resolved.size"
+            :size="nativeSize(resolved.size)"
             :loading="isSubmitting || !validationReady"
             :disabled="
               !validationReady ||
@@ -136,11 +133,11 @@
           >
             <template #icon><component :is="submitIcon" /></template>
             {{ resolved.submitText || t('common.submit') }}
-          </NButton>
-        </NSpace>
+          </ElButton>
+        </ElSpace>
       </slot>
-    </NFormItem>
-  </NForm>
+    </ElFormItem>
+  </ElForm>
 </template>
 
 <script lang="ts" setup generic="T extends object = FormRecord">
@@ -154,7 +151,14 @@
     type CSSProperties,
     type Ref,
   } from 'vue'
-  import { type FormInst, NForm, NFormItem, NButton, NSpace } from 'naive-ui'
+  import {
+    type FormInstance as ElementFormInstance,
+    ElForm,
+    ElFormItem,
+    ElButton,
+    ElSpace,
+  } from 'element-plus'
+  import { nativeSize } from '../../adapters/element-plus/fieldProps'
   import { useComponentLocale } from '../../component-config'
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { resolveComponentDensity } from '../../core/density'
@@ -232,13 +236,11 @@
     mergeFormConfig(props.config as unknown as FormConfig, globalConfig)
   )
   const resolved = computed(() => {
-    // NForm 的原生 attrs 一直最后透传，尺寸同时同步给字段和操作按钮。
-    const { size } = nativeAttrs
+    // 同步显式传给原生表单的尺寸，包括 Element Plus 的 default。
+    const size = nativeSize(nativeAttrs.size)
     return resolveFormConfig({
       ...mergedConfig.value,
-      ...(size === 'small' || size === 'medium' || size === 'large'
-        ? { size }
-        : {}),
+      ...(size ? { size: size === 'default' ? 'medium' : size } : {}),
     })
   })
   const densityEnabled = computed(
@@ -265,7 +267,8 @@
 
   /* ================= 响应式状态 ================= */
 
-  const formRef: Ref<FormInst | null> = ref<FormInst | null>(null)
+  const formRef: Ref<ElementFormInstance | null> =
+    ref<ElementFormInstance | null>(null)
   const mountedLayout = ref<LayoutType | null>(null)
   const validationReady = computed(
     () =>

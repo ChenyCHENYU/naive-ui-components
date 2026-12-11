@@ -123,13 +123,15 @@
       >
         <C_Icon :name="volumeIcon" />
       </button>
-      <NSlider
-        v-model:value="volume"
+      <ElSlider
+        v-model="volume"
         :min="0"
         :max="100"
         :step="1"
         class="c-audio-player__volume-slider"
-        @update:value="handleVolumeChange"
+        @update:model-value="
+          typeof $event === 'number' && handleVolumeChange($event)
+        "
       />
     </div>
 
@@ -178,6 +180,8 @@
 </template>
 
 <script setup lang="ts">
+  import { ElSlider } from 'element-plus'
+
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import {
     computed,

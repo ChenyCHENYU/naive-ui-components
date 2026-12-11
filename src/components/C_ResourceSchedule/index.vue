@@ -10,17 +10,17 @@
         v-if="navigation && ticks.length"
         class="c-resource-schedule__navigation"
       >
-        <NButton
-          :size="size"
+        <ElButton
+          :size="buttonSize"
           :disabled="!canMove(-1)"
           @click="move(-1)"
-          >{{ t('previous') }}</NButton
+          >{{ t('previous') }}</ElButton
         >
-        <NButton
-          :size="size"
+        <ElButton
+          :size="buttonSize"
           :disabled="!canMove(1)"
           @click="move(1)"
-          >{{ t('next') }}</NButton
+          >{{ t('next') }}</ElButton
         >
       </div>
     </header>
@@ -158,9 +158,9 @@
   "
 >
   import { computed, shallowRef } from 'vue'
-  import { NButton } from 'naive-ui'
+  import { ElButton } from 'element-plus'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { useComponentDensity } from '../../composables/useComponentDensity'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
   import { resolveComponentDensity } from '../../core/density'
   import { useScopedComponentLocale } from '../_shared/useScopedComponentLocale'
   import {
@@ -198,7 +198,10 @@
     translate(`resourceSchedule.${key}`, params)
   const density = useComponentDensity(() => props.density)
   const size = computed(() => resolveComponentDensity(density.value).size)
-  const theme = useComponentTheme()
+  const buttonSize = computed(() =>
+    size.value === 'medium' ? 'default' : size.value
+  )
+  const theme = useElementComponentTheme()
   const timeFormatter = computed(() => {
     const options: Intl.DateTimeFormatOptions = {
       month: '2-digit',

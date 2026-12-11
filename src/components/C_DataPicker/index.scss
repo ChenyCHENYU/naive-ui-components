@@ -5,10 +5,16 @@
     margin-top: 8px;
     min-width: 0;
   }
+  &__reference {
+    min-width: 0;
+  }
   &__trigger {
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+  :deep(.c-data-picker__trigger .el-button + .el-button) {
+    margin-inline-start: 0;
   }
   &__value-tags {
     display: flex;
@@ -17,10 +23,10 @@
     gap: 4px;
     min-width: 0;
     max-width: 60%;
-    :deep(.n-tag) {
+    :deep(.el-tag) {
       max-width: 100%;
     }
-    :deep(.n-tag__content) {
+    :deep(.el-tag__content) {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -33,7 +39,7 @@
     flex: 1;
     min-width: 0;
   }
-  :deep(.c-data-picker__open .n-button__content) {
+  :deep(.c-data-picker__open > span) {
     display: flex;
     gap: 12px;
     width: 100%;

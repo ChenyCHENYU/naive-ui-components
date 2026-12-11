@@ -14,7 +14,7 @@
     C_Tabs,
     defineTabs,
     type TabsItem,
-  } from '@robot-admin/naive-ui-components/C_Tabs'
+  } from '@robot-admin/element-plus-components/C_Tabs'
 
   const activeTab = ref<string | number>('basic')
   const tabs = defineTabs([

@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { compileStyle } from '@vue/compiler-sfc'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NConfigProvider } from 'naive-ui'
 import { compileString } from 'sass'
 import { afterEach, expect, test } from 'vitest'
 import { defineComponent, h, ref, type CSSProperties } from 'vue'
-import { createComponentTheme } from '../../src/adapters/naive/theme'
+import { createComponentTheme } from '../../src/adapters/element-plus/theme'
+import { themeToken } from './elementThemeScope'
 import { C_FilterBuilder } from '../../src/components/C_FilterBuilder'
 import { C_ImportWizard } from '../../src/components/C_ImportWizard'
 import { C_ResourceSchedule } from '../../src/components/C_ResourceSchedule'
@@ -50,12 +50,6 @@ const inner = createComponentTheme({
   bgBody: '#253347',
   radius: 8,
 })
-// A native Provider can independently configure the outline of an unselected booking.
-inner.themeOverrides.common = {
-  ...inner.themeOverrides.common,
-  primaryColorSuppl: '#8c27b8',
-}
-
 const overrides = {
   '--c-border': '#772366',
   '--c-radius': '9px',
@@ -107,11 +101,24 @@ test('workbench surfaces resolve overrides locally and return to their own Provi
   const wrapper = mount(
     defineComponent({
       setup: () => () =>
-        h(NConfigProvider, outer, () => [
-          h('div', { class: 'local' }, workbench(local.value)),
+        h('section', { style: outer.style, 'data-theme': outer.mode }, [
+          h(
+            'div',
+            { class: 'local', style: { '--el-bg-color-page': '#f9fafe' } },
+            workbench(local.value)
+          ),
           h('div', { class: 'sibling' }, workbench()),
-          h(NConfigProvider, inner, () =>
-            h('div', { class: 'nested' }, workbench())
+          h(
+            'section',
+            { style: inner.style, 'data-theme': inner.mode },
+            h(
+              'div',
+              {
+                class: 'nested',
+                style: { '--el-color-primary-light-5': '#8c27b8' },
+              },
+              workbench()
+            )
           ),
         ]),
     }),
@@ -127,6 +134,26 @@ test('workbench surfaces resolve overrides locally and return to their own Provi
 
   const painted = (scope: string, selector: string) =>
     getComputedStyle(wrapper.get(`.${scope} ${selector}`).element)
+  // Happy DOM resolves CSS custom properties but does not evaluate nested
+  // max/calc in border-radius. Verify the actual rule and the resolved token.
+  function expectDerivedRadius(scope: string, selector: string, base: number) {
+    const { element } = wrapper.get(`.${scope} ${selector}`)
+    const rules = styles.flatMap(style => [...(style.sheet?.cssRules ?? [])])
+    expect(
+      rules.some(
+        rule =>
+          rule instanceof CSSStyleRule &&
+          element.matches(rule.selectorText) &&
+          rule.style
+            .getPropertyValue('border-radius')
+            .includes('--c-theme-radius-panel')
+      )
+    ).toBe(true)
+    expect(themeToken(element, '--c-theme-radius-panel')).toBe(
+      `max(8px, calc(${base}px + 4px))`
+    )
+  }
+
   expect(painted('local', '.c-filter-builder__group')).toMatchObject({
     borderColor: '#772366',
     borderRadius: '12px',
@@ -158,9 +185,10 @@ test('workbench surfaces resolve overrides locally and return to their own Provi
   expect(painted('nested', '.c-import-wizard').color).toBe('#d1c1b1')
   expect(painted('nested', '.c-task-board__column')).toMatchObject({
     borderColor: '#847368',
-    borderRadius: '8px',
     backgroundColor: '#354153',
   })
+  expectDerivedRadius('nested', '.c-task-board__column', 8)
+  expectDerivedRadius('nested', '.c-resource-schedule__viewport', 8)
   expect(painted('nested', '.c-resource-schedule__booking').borderColor).toBe(
     '#8c27b8'
   )
@@ -175,10 +203,10 @@ test('workbench surfaces resolve overrides locally and return to their own Provi
   )
   local.value = undefined
   await flushPromises()
-  expect(painted('local', '.c-filter-builder__group')).toMatchObject({
-    borderColor: '#455a6f',
-    borderRadius: '6px',
-  })
+  expect(painted('local', '.c-filter-builder__group').borderColor).toBe(
+    '#455a6f'
+  )
+  expectDerivedRadius('local', '.c-filter-builder__group', 6)
   expect(painted('local', '.c-import-wizard').color).toBe('#495967')
   expect(painted('nested', '.c-resource-schedule__booking').borderColor).toBe(
     '#8c27b8'

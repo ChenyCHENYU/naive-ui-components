@@ -15,50 +15,50 @@
       :options="calendarOptions"
     />
 
-    <NModal
+    <ControlledDialog
       v-if="showActionDialog"
       v-model:show="showActionDialog"
-      preset="dialog"
       :title="`事件操作 - ${selectedEvent?.title}`"
-      :style="{ ...themeStyle, width: 'min(400px, calc(100vw - 24px))' }"
+      :style="dialogTheme"
+      width="min(400px, calc(100vw - 24px))"
     >
       <div class="ml-10% mt-20px">
-        <NButton
+        <ElButton
           type="primary"
           @click="openEditModal"
           style="margin-right: 12px"
           size="small"
         >
           编辑
-        </NButton>
-        <NButton
-          type="error"
+        </ElButton>
+        <ElButton
+          type="danger"
           @click="deleteEvent"
           size="small"
         >
           删除
-        </NButton>
+        </ElButton>
       </div>
-    </NModal>
+    </ControlledDialog>
 
-    <NModal
+    <ControlledDialog
       v-model:show="showEditModal"
-      preset="dialog"
       :title="isEditing ? '编辑事件' : '添加事件'"
-      :style="{ ...themeStyle, width: 'min(480px, calc(100vw - 24px))' }"
+      :style="dialogTheme"
+      width="min(480px, calc(100vw - 24px))"
       positive-text="保存"
       negative-text="取消"
-      @positive-click="saveEvent"
+      :positive-click="saveEvent"
     >
       <div style="padding: 20px">
         <div style="margin-bottom: 16px">
           <label style="display: block; margin-bottom: 8px; font-weight: 500"
             >事件标题</label
           >
-          <NInput
-            v-model:value="editForm.title"
+          <ElInput
+            v-model="editForm.title"
             placeholder="请输入事件标题"
-            :input-props="{ 'aria-label': '事件标题' }"
+            v-bind="{ 'aria-label': '事件标题' }"
           />
         </div>
 
@@ -66,10 +66,15 @@
           <label style="display: block; margin-bottom: 8px; font-weight: 500"
             >开始日期</label
           >
-          <NDatePicker
-            v-model:value="editForm.date"
+          <ElDatePicker
+            :model-value="
+              editForm.date == null ? null : new Date(editForm.date)
+            "
+            @update:model-value="
+              value => (editForm.date = calendarTimestamp(value))
+            "
             type="date"
-            format="yyyy-MM-dd"
+            format="YYYY-MM-DD"
             style="width: 100%"
             aria-label="开始日期"
           />
@@ -79,21 +84,26 @@
           <label style="display: block; margin-bottom: 8px; font-weight: 500"
             >结束日期</label
           >
-          <NDatePicker
-            v-model:value="editForm.endDate"
+          <ElDatePicker
+            :model-value="
+              editForm.endDate == null ? null : new Date(editForm.endDate)
+            "
+            @update:model-value="
+              value => (editForm.endDate = calendarTimestamp(value))
+            "
             type="date"
-            format="yyyy-MM-dd"
+            format="YYYY-MM-DD"
             style="width: 100%"
             aria-label="结束日期"
           />
         </div>
 
-        <NCheckbox
-          v-model:checked="editForm.allDay"
+        <ElCheckbox
+          v-model="editForm.allDay"
           style="margin-bottom: 16px"
         >
           全天事件
-        </NCheckbox>
+        </ElCheckbox>
 
         <div
           v-if="!editForm.allDay"
@@ -103,20 +113,20 @@
             <label style="display: block; margin-bottom: 8px; font-weight: 500"
               >开始时间</label
             >
-            <NInput
-              v-model:value="editForm.startTime"
+            <ElInput
+              v-model="editForm.startTime"
               placeholder="09:00"
-              :input-props="{ 'aria-label': '开始时间（24 小时制）' }"
+              v-bind="{ 'aria-label': '开始时间（24 小时制）' }"
             />
           </div>
           <div>
             <label style="display: block; margin-bottom: 8px; font-weight: 500"
               >结束时间</label
             >
-            <NInput
-              v-model:value="editForm.endTime"
+            <ElInput
+              v-model="editForm.endTime"
               placeholder="10:00"
-              :input-props="{ 'aria-label': '结束时间（24 小时制）' }"
+              v-bind="{ 'aria-label': '结束时间（24 小时制）' }"
             />
           </div>
         </div>
@@ -148,13 +158,17 @@
           </div>
         </div>
       </div>
-    </NModal>
+    </ControlledDialog>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElCheckbox, ElDatePicker, ElInput } from 'element-plus'
+  import ControlledDialog from '../../adapters/element-plus/ControlledDialog.vue'
+
+  import { useElementOverlayTheme } from '../../adapters/element-plus/theme'
   import { useComponentTheme } from '../../composables/useComponentTheme'
-  import { NModal, NButton, NInput, NDatePicker, NCheckbox } from 'naive-ui'
+
   import FullCalendar from '@fullcalendar/vue3'
   import { useCalendarEvents } from './composables/useCalendarEvents'
   import type { CalendarProps, CalendarEmits, CalendarExpose } from './types'
@@ -187,6 +201,14 @@
     deleteEvent,
     expose,
   } = useCalendarEvents(props, emit)
+
+  const dialogTheme = useElementOverlayTheme(
+    () => themeStyle.value,
+    () => showActionDialog.value || showEditModal.value
+  )
+
+  const calendarTimestamp = (value: unknown) =>
+    value instanceof Date ? value.getTime() : null
 
   defineExpose<CalendarExpose>(expose)
 </script>

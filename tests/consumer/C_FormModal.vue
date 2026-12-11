@@ -23,12 +23,12 @@
 </template>
 
 <script setup lang="ts">
-  import { C_FormModal } from '@robot-admin/naive-ui-components'
+  import { C_FormModal } from '@robot-admin/element-plus-components'
   import {
     defineFormConfig,
     defineFormOptions,
     useFormModalEditor,
-  } from '@robot-admin/naive-ui-components/workflows'
+  } from '@robot-admin/element-plus-components/workflows'
 
   interface RecordForm {
     id: string

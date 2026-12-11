@@ -3,8 +3,6 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'node:url'
 import Vue from 'unplugin-vue/rolldown'
-import Components from 'unplugin-vue-components/rolldown'
-import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import * as sass from 'sass'
 import { componentUtilitiesPlugin } from './scripts/build/unocss-sfc.ts'
 import { createComponentStyleCollector } from './scripts/build/component-style-manifest.ts'
@@ -110,8 +108,7 @@ export default defineConfig({
     // ⚠️ 插件顺序关键（unplugin-vue 7.1.x 兼容）：
     // 1. scssPrePlugin：编译 SCSS → CSS（在 Vue 之前，避免 PostCSS 解析 SCSS 报错）
     // 2. Vue：编译模板 → 产生 resolveComponent()，处理 scoped 属性注入
-    // 3. Components：将 resolveComponent() 替换为 naive-ui 静态导入
-    // 4. cssPostPlugin：标记 moduleType: "css"（在 Vue 之后，防止被覆盖）
+    // 3. cssPostPlugin：标记 moduleType: "css"（在 Vue 之后，防止被覆盖）
     scssPrePlugin(),
     Vue({
       isProduction: true,
@@ -123,11 +120,6 @@ export default defineConfig({
           },
         },
       },
-    }),
-    Components({
-      resolvers: [NaiveUiResolver()],
-      // 库构建模式：不生成 dts / 不写入 components.d.ts
-      dts: false,
     }),
     cssPostPlugin(),
   ],

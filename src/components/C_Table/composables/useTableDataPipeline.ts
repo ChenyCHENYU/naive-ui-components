@@ -3,7 +3,7 @@ import type {
   DataTableBaseColumn,
   DataTableFilterState,
   DataTableSortState,
-} from 'naive-ui'
+} from '../tableSurfaceTypes'
 import type { DataRecord, TableColumn } from '../types'
 
 type SortState = DataTableSortState | DataTableSortState[] | null

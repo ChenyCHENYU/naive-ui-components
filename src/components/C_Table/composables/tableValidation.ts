@@ -1,6 +1,10 @@
 import type { RuleItem, ValidateError } from 'async-validator'
-import type { FormItemRule } from 'naive-ui'
-import type { DataRecord, NormalTableColumn, TableColumn } from '../types'
+import type {
+  DataRecord,
+  NormalTableColumn,
+  TableColumn,
+  TableFormRule,
+} from '../types'
 import { flattenTableColumns } from '../helpers'
 import { createRequiredFormRule } from '../../C_Form/utils/formValidation'
 
@@ -55,7 +59,7 @@ export function constrainTableEdit<T extends object>(
 export function resolveTableColumnRules(
   column: TableColumn,
   getSource?: () => DataRecord
-): FormItemRule[] {
+): TableFormRule[] {
   if (!isEditableDataColumn(column)) return []
   const rules = [...(column.editProps?.rules ?? [])]
   if (column.required && !rules.some(rule => rule.required)) {
@@ -84,8 +88,10 @@ export function resolveTableColumnRules(
             getSource?.() ?? source,
             options
           )
-          // Naive 同步校验允许无返回值；已使用 callback 的校验不再重复完成。
-          return result === undefined && !called ? true : result
+          // 两参数校验器允许无返回值；回调模式由校验器决定完成时机。
+          return result === undefined && !called && validate.length < 3
+            ? true
+            : result
         } catch (error) {
           return error instanceof Error ? error : new Error(String(error))
         }
@@ -118,9 +124,9 @@ export function resolveTableColumnRules(
   })
 }
 
-/** 与 Naive 表单使用同一校验引擎，完整处理类型、嵌套、转换及异步规则。 */
+/** 与表单使用同一校验引擎，完整处理类型、嵌套、转换及异步规则。 */
 export async function validateTableRule(
-  rule: FormItemRule,
+  rule: TableFormRule,
   value: unknown,
   label: string,
   source: DataRecord,

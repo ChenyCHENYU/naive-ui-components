@@ -1,33 +1,14 @@
+import {
+  ElButton,
+  ElDatePicker,
+  ElForm,
+  ElInput,
+  ElSelectV2,
+  ElRate,
+} from 'element-plus'
 import { afterEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { computed, defineComponent, h, KeepAlive, ref } from 'vue'
-import {
-  NAlert,
-  NBadge,
-  NButton,
-  NButtonGroup,
-  NCard,
-  NDatePicker,
-  NEmpty,
-  NForm,
-  NGrid,
-  NGridItem,
-  NInput,
-  NInputNumber,
-  NProgress,
-  NRadio,
-  NRadioGroup,
-  NRate,
-  NSelect,
-  NSlider,
-  NSpace,
-  NStep,
-  NSteps,
-  NSwitch,
-  NTabPane,
-  NTabs,
-  NTag,
-} from 'naive-ui'
 import C_Form from '../../src/components/C_Form/index.vue'
 import FormSearchComponent from '../../src/components/C_FormSearch/index.vue'
 import type { SearchFormParams } from '../../src/components/C_FormSearch/types'
@@ -37,30 +18,6 @@ import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
 import { FORM_GLOBAL_CONFIG_KEY } from '../../src/components/C_Form'
 import type { FormModalEditor } from '../../src/components/C_FormModal/types'
 import type { FormRecord, LayoutType } from '../../src/components/C_Form/types'
-
-const components = {
-  NAlert,
-  NBadge,
-  NButton,
-  NButtonGroup,
-  NCard,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NInput,
-  NInputNumber,
-  NProgress,
-  NRadio,
-  NRadioGroup,
-  NSlider,
-  NSpace,
-  NStep,
-  NSteps,
-  NSwitch,
-  NTabPane,
-  NTabs,
-  NTag,
-}
 
 // Vue Test Utils 的 mount/h 使用显式动态模型；业务推导由 consumer SFC 夹具覆盖。
 const C_FormSearch = FormSearchComponent<SearchFormParams>
@@ -111,45 +68,44 @@ test('form controls, upload trigger and actions follow density while field sizes
     },
   })
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NDatePicker).exists()).toBe(true)
+    expect(wrapper.findComponent(ElDatePicker).exists()).toBe(true)
   )
   await flushPromises()
-  expect(wrapper.findComponent(NForm).props('size')).toBe('small')
-  expect(wrapper.findAllComponents(NInput)[0].props('size')).toBe('small')
-  expect(wrapper.findAllComponents(NInput)[1].props('size')).toBe('large')
-  expect(wrapper.findComponent(NSelect).props('size')).toBe('small')
-  expect(wrapper.findComponent(NDatePicker).props('size')).toBe('small')
-  expect(wrapper.findComponent(NRate).props('size')).toBe(22)
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('small')
+  expect(wrapper.findAllComponents(ElInput)[0].props('size')).toBe('small')
+  expect(wrapper.findAllComponents(ElInput)[1].props('size')).toBe('large')
+  expect(wrapper.findComponent(ElSelectV2).props('size')).toBe('small')
+  expect(wrapper.findComponent(ElDatePicker).props('size')).toBe('small')
+  expect(wrapper.findComponent(ElRate).attributes('style')).toContain(
+    '--el-rate-icon-size: 22px'
+  )
   await vi.waitFor(() =>
     expect(
       wrapper
-        .findAllComponents(NButton)
+        .findAllComponents(ElButton)
         .some(button => button.text() === '选择文件')
     ).toBe(true)
   )
   const upload = wrapper
-    .findAllComponents(NButton)
+    .findAllComponents(ElButton)
     .find(button => button.text() === '选择文件')!
   expect(upload.props('size')).toBe('small')
   expect(
     wrapper
-      .findAllComponents(NButton)
+      .findAllComponents(ElButton)
       .every(button => button.props('size') === 'small')
   ).toBe(true)
   expect(wrapper.attributes('style')).toContain('--c-form-padding: 12px')
   expect(wrapper.attributes('style')).toContain('--c-form-item-gap: 2px')
   expect(
-    wrapper
-      .get('.c-form-actions')
-      .find('.n-form-item-feedback-wrapper')
-      .exists()
+    wrapper.get('.c-form-actions').find('.el-form-item__error').exists()
   ).toBe(false)
   await wrapper.setProps({ config: { density: 'comfortable' } })
-  expect(wrapper.findComponent(NForm).props('size')).toBe('large')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('large')
   expect(wrapper.attributes('style')).toContain('--c-form-item-gap: 28px')
   expect(
     wrapper
-      .findAllComponents(NButton)
+      .findAllComponents(ElButton)
       .every(button => button.props('size') === 'large')
   ).toBe(true)
 })
@@ -167,7 +123,6 @@ test.each<LayoutType>([
   '%s layout accepts reactive density without resetting a model',
   async layout => {
     const wrapper = mount(C_Form<FormRecord>, {
-      global: { components },
       props: {
         options: [{ type: 'input', prop: 'name', value: 'kept' }],
         config: { layout, density: 'compact' },
@@ -185,15 +140,21 @@ test.each<LayoutType>([
     )
     await wrapper.setProps({ config: { layout, density: 'comfortable' } })
     await flushPromises()
-    expect(wrapper.findComponent(NForm).props('size')).toBe('large')
+    expect(wrapper.findComponent(ElForm).props('size')).toBe('large')
     expect(wrapper.vm.getModel()).toEqual({ name: 'kept' })
     expect(wrapper.attributes('style')).toContain('--c-form-gap: 20px')
     if (layout === 'inline')
       expect(wrapper.get('.c-form-inline').attributes('style')).toContain(
         'gap: 20px 20px'
       )
-    if (layout === 'grid' || layout === 'dynamic')
-      expect(wrapper.findComponent(NGrid).props('xGap')).toBe(20)
+    if (layout === 'grid')
+      expect(
+        wrapper.get<HTMLElement>('.grid-container').element.style.columnGap
+      ).toBe('20px')
+    if (layout === 'dynamic')
+      expect(wrapper.get<HTMLElement>('.dynamic-grid').element.style.gap).toBe(
+        '20px'
+      )
     if (layout === 'card')
       expect(wrapper.get('.form-content').attributes('style')).toContain(
         'gap: 20px'
@@ -203,7 +164,6 @@ test.each<LayoutType>([
 
 test('form explicit grid gaps survive density changes and default instances stay independent', async () => {
   const compact = mount(C_Form<FormRecord>, {
-    global: { components },
     props: {
       options: [],
       config: {
@@ -216,19 +176,22 @@ test('form explicit grid gaps survive density changes and default instances stay
   })
   const standard = mount(C_Form<FormRecord>, { props: { options: [] } })
   await vi.waitFor(() =>
-    expect(compact.findComponent(NGrid).exists()).toBe(true)
+    expect(compact.find('.grid-container').exists()).toBe(true)
   )
-  expect(compact.findComponent(NGrid).props('xGap')).toBe(3)
-  expect(compact.findComponent(NGrid).props('yGap')).toBe(7)
-  expect(compact.findComponent(NForm).props('size')).toBe('large')
-  expect(standard.findComponent(NForm).props('size')).toBe('medium')
+  expect(
+    compact.get<HTMLElement>('.grid-container').element.style.columnGap
+  ).toBe('3px')
+  expect(compact.get<HTMLElement>('.grid-container').element.style.rowGap).toBe(
+    '7px'
+  )
+  expect(compact.findComponent(ElForm).props('size')).toBe('large')
+  expect(standard.findComponent(ElForm).props('size')).toBe('default')
   expect(standard.attributes('style') ?? '').not.toContain('--c-form-gap')
 })
 
 test('responsive grids cap numeric gaps while retaining column and offset contracts', async () => {
   const observers = controlGridResize()
   const wrapper = mount(GridLayout, {
-    global: { components },
     props: {
       formItems: [h('input')],
       options: [
@@ -237,38 +200,44 @@ test('responsive grids cap numeric gaps while retaining column and offset contra
       layoutConfig: { grid: { cols: 24, xGap: 18, yGap: 8 } },
     },
   })
-  const grid = () => wrapper.findComponent(NGrid)
-  const item = () => wrapper.findComponent(NGridItem)
+  const grid = () => wrapper.get<HTMLElement>('.grid-container').element.style
+  const gap = () => Number.parseFloat(grid().columnGap)
+  const item = () => wrapper.get<HTMLElement>('.grid-item').element.style
   const observer = observers.find(item => item.target === wrapper.element)!
-  expect(grid().props()).toMatchObject({ cols: 24, xGap: 18, yGap: 8 })
+  expect(grid().gridTemplateColumns).toBe('repeat(24, minmax(0, 1fr))')
+  expect(gap()).toBe(18)
+  expect(grid().rowGap).toBe('8px')
   observer.emit(334)
   await flushPromises()
-  expect(grid().props('xGap')).toBeCloseTo(334 / 24)
-  expect(item().props()).toMatchObject({ span: 12, offset: 2 })
-  expect(item().attributes('style')).not.toContain('cqw')
+  expect(gap()).toBeCloseTo(334 / 24)
+  expect(item().gridColumn).toBe('span 14 / span 14')
+  expect(item().marginInlineStart).toContain('calc(')
+  expect(item().cssText).not.toContain('cqw')
   observer.emit(0)
   observer.emit(Number.NaN)
   await flushPromises()
-  expect(grid().props('xGap')).toBeCloseTo(334 / 24)
+  expect(gap()).toBeCloseTo(334 / 24)
   await wrapper.setProps({
     layoutConfig: { grid: { cols: 48, xGap: 18, yGap: 8 } },
   })
-  expect(grid().props('xGap')).toBeCloseTo(334 / 48)
+  expect(gap()).toBeCloseTo(334 / 48)
   observer.emit(1200)
   await flushPromises()
-  expect(grid().props('xGap')).toBe(18)
+  expect(gap()).toBe(18)
   await wrapper.setProps({
     layoutConfig: { grid: { cols: 48, xGap: 0, yGap: 8 } },
   })
-  expect(grid().props('xGap')).toBe(0)
+  expect(gap()).toBe(0)
   await wrapper.setProps({
     layoutConfig: { grid: { cols: 12, xGap: 18, yGap: 8, responsive: false } },
   })
-  expect(grid().props()).toMatchObject({ cols: 12, xGap: 18, yGap: 8 })
+  expect(grid().gridTemplateColumns).toBe('repeat(12, minmax(0, 1fr))')
+  expect(gap()).toBe(18)
+  expect(grid().rowGap).toBe('8px')
   expect(observer.disconnect).toHaveBeenCalledOnce()
   observer.emit(100)
   await flushPromises()
-  expect(grid().props('xGap')).toBe(18)
+  expect(gap()).toBe(18)
 })
 
 test('grid width observation disconnects while inactive and ignores old callbacks after restore and disposal', async () => {
@@ -292,12 +261,16 @@ test('grid width observation disconnects while inactive and ignores old callback
           }
         ),
     }),
-    { global: { components } }
+    {}
   )
   const first = observers.find(item => item.target?.matches('.c-grid-layout'))!
   first.emit(334)
   await flushPromises()
-  expect(wrapper.findComponent(NGrid).props('xGap')).toBeCloseTo(334 / 24)
+  expect(
+    Number.parseFloat(
+      wrapper.get<HTMLElement>('.grid-container').element.style.columnGap
+    )
+  ).toBeCloseTo(334 / 24)
   const measure = vi.fn(() => 588)
   Object.defineProperty(first.target!, 'clientWidth', {
     configurable: true,
@@ -326,7 +299,11 @@ test('grid width observation disconnects while inactive and ignores old callback
   await flushPromises()
   first.emit(100)
   await flushPromises()
-  expect(wrapper.findComponent(NGrid).props('xGap')).toBe(18)
+  expect(
+    Number.parseFloat(
+      wrapper.get<HTMLElement>('.grid-container').element.style.columnGap
+    )
+  ).toBe(18)
   wrapper.unmount()
   expect(latest.disconnect).toHaveBeenCalledOnce()
   latest.emit(100)
@@ -337,41 +314,48 @@ test('grid measures its first mounted width even without ResizeObserver', async 
   vi.stubGlobal('ResizeObserver', undefined)
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(334)
   const wrapper = mount(GridLayout, {
-    global: { components },
     props: { formItems: [], layoutConfig: { grid: { cols: 24, xGap: 18 } } },
   })
   await flushPromises()
-  expect(wrapper.findComponent(NGrid).props('xGap')).toBeCloseTo(334 / 24)
+  expect(
+    Number.parseFloat(
+      wrapper.get<HTMLElement>('.grid-container').element.style.columnGap
+    )
+  ).toBeCloseTo(334 / 24)
 })
 
 test('native form size passthrough retains priority and reacts together with fields and actions', async () => {
-  const size = ref<'small' | 'large'>('large')
+  const size = ref<'small' | 'default' | 'large'>('large')
   const wrapper = mount(
     defineComponent({
       setup: () => () =>
         h(C_Form<FormRecord>, {
           options: [{ type: 'input', prop: 'name' }],
-          config: { density: 'compact', size: 'medium' },
+          config: { density: 'compact' },
           size: size.value,
         }),
     })
   )
-  expect(wrapper.findComponent(NForm).props('size')).toBe('large')
-  expect(wrapper.findComponent(NInput).props('size')).toBe('large')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('large')
+  expect(wrapper.findComponent(ElInput).props('size')).toBe('large')
   expect(
     wrapper
-      .findAllComponents(NButton)
+      .findAllComponents(ElButton)
       .every(button => button.props('size') === 'large')
   ).toBe(true)
   size.value = 'small'
   await flushPromises()
-  expect(wrapper.findComponent(NForm).props('size')).toBe('small')
-  expect(wrapper.findComponent(NInput).props('size')).toBe('small')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('small')
+  expect(wrapper.findComponent(ElInput).props('size')).toBe('small')
   expect(
     wrapper
-      .findAllComponents(NButton)
+      .findAllComponents(ElButton)
       .every(button => button.props('size') === 'small')
   ).toBe(true)
+  size.value = 'default'
+  await flushPromises()
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('default')
+  expect(wrapper.findComponent(ElInput).props('size')).toBe('default')
 })
 
 test('search density aligns every field and button, preserves draft and explicit overrides', async () => {
@@ -386,37 +370,37 @@ test('search density aligns every field and button, preserves draft and explicit
       config: { density: 'compact', foldThreshold: 2 },
     },
   })
-  expect(wrapper.findComponent(NForm).props('size')).toBe('small')
-  expect(wrapper.findComponent(NInput).props('size')).toBe('small')
-  expect(wrapper.findComponent(NSelect).props('size')).toBe('large')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('small')
+  expect(wrapper.findComponent(ElInput).props('size')).toBe('small')
+  expect(wrapper.findComponent(ElSelectV2).props('size')).toBe('large')
   const dateField = wrapper.findAll('.form-search-item-box')[2]
   expect(dateField.isVisible()).toBe(false)
-  expect(wrapper.findComponent(NDatePicker).exists()).toBe(false)
+  expect(wrapper.findComponent(ElDatePicker).exists()).toBe(false)
   await wrapper.get('[aria-label="展开搜索条件"]').trigger('click')
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NDatePicker).exists()).toBe(true)
+    expect(wrapper.findComponent(ElDatePicker).exists()).toBe(true)
   )
-  const datePickerInstance = wrapper.getComponent(NDatePicker).vm.$.uid
+  const datePickerInstance = wrapper.getComponent(ElDatePicker).vm.$.uid
   expect(dateField.isVisible()).toBe(true)
-  expect(wrapper.findComponent(NDatePicker).props('size')).toBe('small')
+  expect(wrapper.findComponent(ElDatePicker).props('size')).toBe('small')
   expect(
     wrapper
-      .findAllComponents(NButton)
+      .findAllComponents(ElButton)
       .every(button => button.props('size') === 'small')
   ).toBe(true)
-  await wrapper.findComponent(NInput).get('input').setValue('unsynced draft')
+  await wrapper.findComponent(ElInput).get('input').setValue('unsynced draft')
   await wrapper.setProps({
     config: { density: 'comfortable', foldThreshold: 2 },
   })
   expect(wrapper.vm.formParams.name).toBe('unsynced draft')
-  expect(wrapper.getComponent(NDatePicker).vm.$.uid).toBe(datePickerInstance)
-  expect(wrapper.findComponent(NDatePicker).props('size')).toBe('large')
+  expect(wrapper.getComponent(ElDatePicker).vm.$.uid).toBe(datePickerInstance)
+  expect(wrapper.findComponent(ElDatePicker).props('size')).toBe('large')
   expect(wrapper.attributes('style')).toContain('--c-search-padding: 28px')
   await wrapper.setProps({ size: 'small' })
-  expect(wrapper.findComponent(NForm).props('size')).toBe('small')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('small')
   expect(
     wrapper
-      .findAllComponents(NButton)
+      .findAllComponents(ElButton)
       .every(button => button.props('size') === 'small')
   ).toBe(true)
 })
@@ -428,13 +412,13 @@ test('short and empty searches keep actions; a neighboring default instance reta
   const standard = mount(C_FormSearch, {
     props: { formItemList: [{ type: 'input', prop: 'name' }] },
   })
-  expect(compact.findAllComponents(NButton)).toHaveLength(2)
+  expect(compact.findAllComponents(ElButton)).toHaveLength(2)
   expect(compact.find('[aria-expanded]').exists()).toBe(false)
-  expect(standard.findComponent(NForm).props('size')).toBe('medium')
+  expect(standard.findComponent(ElForm).props('size')).toBe('default')
   expect(
     standard
-      .findAllComponents(NButton)
-      .every(button => button.props('size') === 'medium')
+      .findAllComponents(ElButton)
+      .every(button => button.props('size') === 'default')
   ).toBe(true)
   expect(standard.attributes('style') ?? '').not.toContain('--c-search-padding')
 })
@@ -462,24 +446,28 @@ test('form modals inherit reactive density in both form and footer and preserve 
     },
   })
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NForm).exists()).toBe(true)
+    expect(wrapper.findComponent(ElForm).exists()).toBe(true)
   )
-  expect(wrapper.findComponent(NForm).props('size')).toBe('large')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('large')
   const footer = () =>
-    wrapper.findComponent(C_ActionBar).findAllComponents(NButton)
+    wrapper.findComponent(C_ActionBar).findAllComponents(ElButton)
   expect(footer()).toHaveLength(2)
   expect(footer().every(button => button.props('size') === 'large')).toBe(true)
   await wrapper.setProps({ config: { density: 'compact' } })
-  expect(wrapper.findComponent(NForm).props('size')).toBe('small')
-  expect(footer().every(button => button.props('size') === 'tiny')).toBe(true)
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('small')
+  expect(footer().every(button => button.classes('action-button--tiny'))).toBe(
+    true
+  )
   expect(model.value).toEqual({ name: 'kept' })
   await wrapper.setProps({ config: { density: 'compact', size: 'large' } })
-  expect(wrapper.findComponent(NForm).props('size')).toBe('large')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('large')
   expect(footer().every(button => button.props('size') === 'large')).toBe(true)
   await wrapper.setProps({ config: {} })
-  expect(wrapper.findComponent(NForm).props('size')).toBe('small')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('small')
   expect(wrapper.findComponent(C_Form).classes()).toContain('c-form--compact')
-  expect(footer().every(button => button.props('size') === 'tiny')).toBe(true)
+  expect(footer().every(button => button.classes('action-button--tiny'))).toBe(
+    true
+  )
 })
 
 test.each([
@@ -540,18 +528,22 @@ test.each([
       },
     })
     await vi.waitFor(() =>
-      expect(wrapper.findComponent(NForm).exists()).toBe(true)
+      expect(wrapper.findComponent(ElForm).exists()).toBe(true)
     )
     expect(wrapper.findComponent(C_Form).classes()).toContain(
       `c-form--${scenario.density}`
     )
-    expect(wrapper.findComponent(NForm).props('size')).toBe(scenario.field)
-    const footer = wrapper.findComponent(C_ActionBar).findAllComponents(NButton)
+    expect(wrapper.findComponent(ElForm).props('size')).toBe(
+      scenario.field === 'medium' ? 'default' : scenario.field
+    )
+    const footer = wrapper
+      .findComponent(C_ActionBar)
+      .findAllComponents(ElButton)
     expect(
-      footer.every(button => button.props('size') === scenario.footer)
+      footer.every(button =>
+        button.classes(`action-button--${scenario.footer}`)
+      )
     ).toBe(true)
-    if (scenario.footer === 'tiny')
-      expect(footer[0].attributes('style')).toMatch(/--n-height:\s*22px/)
     expect(model.value).toEqual({ name: 'kept' })
   }
 )
@@ -579,21 +571,18 @@ test('compact keeps field errors and accessible names while actions reserve no f
     },
   })
   const field = wrapper.get('.c-form-field')
-  expect(field.find('.n-form-item-feedback-wrapper').exists()).toBe(true)
+  expect(field.find('.el-form-item__error').exists()).toBe(false)
   expect(
-    wrapper
-      .get('.c-form-actions')
-      .find('.n-form-item-feedback-wrapper')
-      .exists()
+    wrapper.get('.c-form-actions').find('.el-form-item__error').exists()
   ).toBe(false)
   await wrapper
     .findAll('button')
     .find(button => button.text() === '保存')!
     .trigger('click')
   await vi.waitFor(() =>
-    expect(field.find('.n-form-item-feedback--error').exists()).toBe(true)
+    expect(field.find('.el-form-item__error').exists()).toBe(true)
   )
-  expect(field.get('.n-form-item-feedback--error').text()).toBe(
+  expect(field.get('.el-form-item__error').text()).toBe(
     '请输入姓名，校验提示仍需完整显示'
   )
   expect(wrapper.get('input').attributes('aria-label')).toBe('姓名')
@@ -605,7 +594,9 @@ test('compact keeps field errors and accessible names while actions reserve no f
     .find(button => button.text() === '保存')!
     .trigger('click')
   await vi.waitFor(() => expect(save).toHaveBeenCalledOnce())
-  expect(field.find('.n-form-item-feedback--error').exists()).toBe(false)
+  await vi.waitFor(() =>
+    expect(field.find('.el-form-item__error').exists()).toBe(false)
+  )
 })
 
 test('form modal application density is not shadowed by its historic small default', async () => {
@@ -632,13 +623,13 @@ test('form modal application density is not shadowed by its historic small defau
     props: { editor, options: [{ type: 'input', prop: 'name' }] },
   })
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NForm).exists()).toBe(true)
+    expect(wrapper.findComponent(ElForm).exists()).toBe(true)
   )
-  expect(wrapper.findComponent(NForm).props('size')).toBe('large')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('large')
   expect(
     wrapper
       .findComponent(C_ActionBar)
-      .findAllComponents(NButton)
+      .findAllComponents(ElButton)
       .every(button => button.props('size') === 'large')
   ).toBe(true)
 })

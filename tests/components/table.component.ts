@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { NDataTable } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
 import { nextTick, ref } from 'vue'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type {
@@ -46,7 +46,7 @@ describe('表格公开契约', () => {
     expect(wrapper.classes()).toContain('compact')
     expect(wrapper.classes()).toContain('c-table-wrapper--flex')
     expect(wrapper.classes()).not.toContain('native-table')
-    const table = wrapper.getComponent(NDataTable)
+    const table = wrapper.getComponent(TableSurface)
     expect(table.classes()).toContain('native-table')
     expect(table.props('flexHeight')).toBe(true)
     expect(table.attributes('style')).toContain('height: 320px')
@@ -62,9 +62,9 @@ describe('表格公开契约', () => {
     const first = mount(C_Table, { props })
     const second = mount(C_Table, { props })
     await flushPromises()
-    const boxes = first.findAll('.n-checkbox')
+    const boxes = first.findAll<HTMLInputElement>('.el-checkbox input')
     expect(boxes).toHaveLength(3)
-    await boxes[1].trigger('click')
+    await boxes[1].setValue(true)
     await flushPromises()
     const selected = first.emitted('selection-change')?.at(-1)
     expect(selected?.[0]).toEqual(['u1'])
@@ -97,7 +97,7 @@ describe('表格公开契约', () => {
     expect(wrapper.attributes('aria-busy')).toBe('false')
     expect(wrapper.text()).toContain('加载失败')
     expect(wrapper.classes()).toContain('fixed-table')
-    expect(wrapper.findComponent(NDataTable).exists()).toBe(false)
+    expect(wrapper.findComponent(TableSurface).exists()).toBe(false)
   })
 
   test('树形校验包含跨分支重复键，并响应子节点数据更新', async () => {

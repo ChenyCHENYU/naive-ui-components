@@ -19,7 +19,7 @@ const childTable = (state: UseTableExpandReturn<Row, Row>, parent: Row) => {
   const table = (view.children as VNode[])[1]
   return table.props as {
     columns: Array<{ type?: string; disabled?: (row: Row) => boolean }>
-    onUpdateCheckedRowKeys: (keys: number[]) => void
+    'onUpdate:checked-row-keys': (keys: number[]) => void
   }
 }
 
@@ -97,7 +97,7 @@ test('child selection filters invalid, disabled and duplicate keys and respects 
   const table = childTable(state, { id: 1 })
   expect(table.columns[0].disabled?.({ id: 102, disabled: true })).toBe(true)
   expect(table.columns[0].disabled?.({ id: 101 })).toBe(false)
-  table.onUpdateCheckedRowKeys([101, 102, 101, 999])
+  table['onUpdate:checked-row-keys']([101, 102, 101, 999])
   expect(state.childSelections.value.get(1)).toEqual([101])
   expect(state.checkedKeys.value).toEqual([2])
   expect(childEvents).toEqual([[101]])
@@ -131,10 +131,10 @@ test.each([false, true])(
     )!
     await state.expandRow(1)
     const table = childTable(state, { id: 1 })
-    table.onUpdateCheckedRowKeys([101])
+    table['onUpdate:checked-row-keys']([101])
     expect(state.checkedKeys.value).toEqual(disabled ? [] : [1])
     expect(events.at(-1)).toEqual(disabled ? [] : [1])
-    table.onUpdateCheckedRowKeys([])
+    table['onUpdate:checked-row-keys']([])
     expect(state.checkedKeys.value).toEqual([])
     expect(events.at(-1)).toEqual([])
     scope.stop()

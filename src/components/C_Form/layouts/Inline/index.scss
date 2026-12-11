@@ -9,30 +9,30 @@
 }
 
 /* 确保内部所有表单组件都占满容器宽度 */
-.c-form-inline-item :deep(.n-form-item) {
+.c-form-inline-item :deep(.el-form-item) {
   width: 100%;
   margin-bottom: 0;
 }
 
-.c-form-inline-item :deep(.n-form-item-blank) {
+.c-form-inline-item :deep(.el-form-item__content) {
   width: 100%;
 }
 
-.c-form-inline-item :deep(.n-input),
-.c-form-inline-item :deep(.n-select),
-.c-form-inline-item :deep(.n-date-picker),
-.c-form-inline-item :deep(.n-time-picker),
-.c-form-inline-item :deep(.n-input-number),
-.c-form-inline-item :deep(.n-cascader),
-.c-form-inline-item :deep(.n-color-picker),
-.c-form-inline-item :deep(.n-auto-complete),
-.c-form-inline-item :deep(.n-tree-select) {
+.c-form-inline-item :deep(.el-input),
+.c-form-inline-item :deep(.c-select-field),
+.c-form-inline-item :deep(.el-date-editor),
+.c-form-inline-item :deep(.el-date-editor),
+.c-form-inline-item :deep(.el-input-number),
+.c-form-inline-item :deep(.el-cascader),
+.c-form-inline-item :deep(.el-color-picker),
+.c-form-inline-item :deep(.el-autocomplete),
+.c-form-inline-item :deep(.el-tree-select) {
   width: 100% !important;
 }
 
 /* 单选框和复选框组保持自然宽度 */
-.c-form-inline-item :deep(.n-radio-group),
-.c-form-inline-item :deep(.n-checkbox-group) {
+.c-form-inline-item :deep(.el-radio-group),
+.c-form-inline-item :deep(.el-checkbox-group) {
   width: 100%;
   display: flex;
   flex-wrap: wrap;
@@ -40,7 +40,7 @@
 }
 
 /* 开关组件居左对齐 */
-.c-form-inline-item :deep(.n-switch) {
+.c-form-inline-item :deep(.el-switch) {
   width: auto;
 }
 

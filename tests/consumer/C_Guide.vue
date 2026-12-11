@@ -4,7 +4,7 @@
     C_Guide,
     type GuideExpose,
     type GuideStep,
-  } from '@robot-admin/naive-ui-components/C_Guide'
+  } from '@robot-admin/element-plus-components/C_Guide'
 
   const guideRef = ref<GuideExpose | null>(null)
   const steps: GuideStep[] = [

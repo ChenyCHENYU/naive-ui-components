@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { Boot, type IDomEditor } from '@wangeditor-next/editor'
 import { defineComponent, h, ref } from 'vue'
-import { NConfigProvider, darkTheme } from 'naive-ui'
+import { createComponentTheme } from '../../src/adapters/element-plus/theme'
 import C_Editor from '../../src/components/C_Editor/index.vue'
 import C_Form from '../../src/components/C_Form/index.vue'
 
@@ -149,23 +149,27 @@ test('explicit disposal reports current SDK errors through the existing error ev
   expect(error).toHaveBeenCalledExactlyOnceWith(failure)
 })
 
-test('real editor follows Provider mode without recreation and keeps explicit theme precedence', async () => {
+test('real editor follows a scoped Element theme without recreation and keeps explicit theme precedence', async () => {
   const dark = ref(false)
   const explicit = ref<'light' | 'dark'>()
   const wrapper = mount(
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
-          { theme: dark.value ? darkTheme : null },
+          'div',
           {
-            default: () =>
-              h(C_Editor, {
-                editorId: 'provider-mode',
-                modelValue: '<p>Keep my draft</p>',
-                theme: explicit.value,
-              }),
-          }
+            class: 'editor-theme-host',
+            'data-theme': dark.value ? 'dark' : 'light',
+            style: createComponentTheme({ mode: dark.value ? 'dark' : 'light' })
+              .style,
+          },
+          [
+            h(C_Editor, {
+              editorId: 'provider-mode',
+              modelValue: '<p>Keep my draft</p>',
+              theme: explicit.value,
+            }),
+          ]
         ),
     }),
     { attachTo: document.body }
@@ -176,15 +180,15 @@ test('real editor follows Provider mode without recreation and keeps explicit th
   await flushPromises()
   const editor = wrapper.getComponent(C_Editor).vm.editorInstance
   const initialBackground = wrapper
-    .get<HTMLElement>('.c-editor')
-    .element.style.getPropertyValue('--c-theme-bg-card')
+    .get<HTMLElement>('.editor-theme-host')
+    .element.style.getPropertyValue('--el-bg-color')
   dark.value = true
   await flushPromises()
   expect(wrapper.get('.c-editor').classes()).toContain('editor-dark')
   expect(
     wrapper
-      .get<HTMLElement>('.c-editor')
-      .element.style.getPropertyValue('--c-theme-bg-card')
+      .get<HTMLElement>('.editor-theme-host')
+      .element.style.getPropertyValue('--el-bg-color')
   ).not.toBe(initialBackground)
   expect(wrapper.find('.w-e-bar-item button').exists()).toBe(true)
   expect(wrapper.find('[data-slate-editor]').exists()).toBe(true)

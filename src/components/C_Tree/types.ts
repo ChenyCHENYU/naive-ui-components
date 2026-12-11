@@ -1,9 +1,4 @@
-import type { VNodeChild } from 'vue'
-import type {
-  TreeProps as NaiveTreeProps,
-  TreeInst,
-  TreeOption as NaiveTreeOption,
-} from 'naive-ui'
+import type { HTMLAttributes, VNodeChild } from 'vue'
 import type { ComponentDensity } from '../../core/density'
 
 export type TreeKey = string | number
@@ -12,7 +7,14 @@ export type StatusType = 'success' | 'warning' | 'error' | 'info'
 export type ButtonType = 'primary' | 'info' | 'warning' | 'error' | 'default'
 
 /** Custom fields are allowed; keyField/labelField select the actual identity and label. */
-export interface TreeOption extends NaiveTreeOption {
+export interface TreeOption extends Record<string, unknown> {
+  key?: TreeKey
+  label?: string
+  checkboxDisabled?: boolean
+  disabled?: boolean
+  isLeaf?: boolean
+  prefix?: () => VNodeChild
+  suffix?: () => VNodeChild
   id?: TreeKey
   children?: TreeOption[]
 }
@@ -84,36 +86,51 @@ type TreeDragHandler<T extends object> = (info: {
   event: DragEvent
 }) => void
 
-/** 原生功能保持透传，涉及节点的回调由数据源推导业务类型。 */
-export type TreeNativeProps<T extends object = TreeNodeData> = Omit<
-  NaiveTreeProps,
-  | 'data'
-  | 'filter'
-  | 'onLoad'
-  | 'getChildren'
-  | 'renderLabel'
-  | 'renderPrefix'
-  | 'renderSuffix'
-  | 'renderSwitcherIcon'
-  | 'nodeProps'
-  | 'allowDrop'
-  | 'checkOnClick'
-  | 'overrideDefaultNodeClickBehavior'
-  | 'onDrop'
-  | 'onDragenter'
-  | 'onDragleave'
-  | 'onDragend'
-  | 'onDragstart'
-  | 'onDragover'
-  | 'onUpdateExpandedKeys'
-  | 'onUpdate:expandedKeys'
-  | 'onUpdateSelectedKeys'
-  | 'onUpdate:selectedKeys'
-  | 'onUpdateCheckedKeys'
-  | 'onUpdate:checkedKeys'
-  | 'onUpdateIndeterminateKeys'
-  | 'onUpdate:indeterminateKeys'
-> & {
+export type TreeCheckStrategy = 'all' | 'parent' | 'child'
+type TreeNodeClickBehavior =
+  'toggleSelect' | 'toggleExpand' | 'toggleCheck' | 'default' | 'none'
+
+/** 树交互配置与节点回调使用同一个业务类型，独立于底层控件。 */
+export interface TreeNativeProps<T extends object = TreeNodeData> {
+  keyField?: string
+  labelField?: string
+  childrenField?: string
+  disabledField?: string
+  checkable?: boolean
+  multiple?: boolean
+  cascade?: boolean
+  checkStrategy?: TreeCheckStrategy
+  allowCheckingNotLoaded?: boolean
+  selectable?: boolean
+  disabled?: boolean
+  virtualScroll?: boolean
+  accordion?: boolean
+  expandOnClick?: boolean
+  expandOnDragenter?: boolean
+  draggable?: boolean
+  showLine?: boolean
+  blockLine?: boolean
+  blockNode?: boolean
+  showIrrelevantNodes?: boolean
+  cancelable?: boolean
+  keyboard?: boolean
+  animated?: boolean
+  ellipsis?: boolean
+  indent?: number
+  checkboxPlacement?: 'left' | 'right'
+  themeOverrides?: { nodeHeight?: string; nodeWrapperPadding?: string }
+  pattern?: string
+  defaultExpandAll?: boolean
+  defaultExpandedKeys?: TreeKey[]
+  defaultSelectedKeys?: TreeKey[]
+  defaultCheckedKeys?: TreeKey[]
+  expandedKeys?: TreeKey[]
+  selectedKeys?: TreeKey[]
+  checkedKeys?: TreeKey[]
+  indeterminateKeys?: TreeKey[]
+  watchProps?: Array<
+    'defaultCheckedKeys' | 'defaultSelectedKeys' | 'defaultExpandedKeys'
+  >
   filter?: (pattern: string, node: T) => boolean
   onLoad?: (node: T) => Promise<unknown>
   getChildren?: (node: T) => unknown
@@ -127,7 +144,7 @@ export type TreeNativeProps<T extends object = TreeNodeData> = Omit<
   }) => VNodeChild
   nodeProps?: (context: {
     option: T
-  }) => ReturnType<NonNullable<NaiveTreeProps['nodeProps']>>
+  }) => HTMLAttributes & Record<string, unknown>
   allowDrop?: (info: {
     dropPosition: DropInfo['dropPosition']
     node: T
@@ -136,9 +153,7 @@ export type TreeNativeProps<T extends object = TreeNodeData> = Omit<
   checkOnClick?: boolean | ((node: T) => boolean)
   overrideDefaultNodeClickBehavior?: (info: {
     option: T
-  }) => ReturnType<
-    NonNullable<NaiveTreeProps['overrideDefaultNodeClickBehavior']>
-  >
+  }) => TreeNodeClickBehavior
   onDrop?: MaybeArray<(info: DropInfo<T>) => void>
   onDragenter?: MaybeArray<TreeDragHandler<T>>
   onDragleave?: MaybeArray<TreeDragHandler<T>>
@@ -216,7 +231,7 @@ export interface TreeProps<T extends object = TreeNodeData> {
   checkable?: boolean
   multiple?: boolean
   cascade?: boolean
-  checkStrategy?: NaiveTreeProps['checkStrategy']
+  checkStrategy?: TreeCheckStrategy
   selectable?: boolean
   disabled?: boolean
   virtualScroll?: boolean
@@ -241,6 +256,20 @@ export interface TreeProps<T extends object = TreeNodeData> {
   selectedKeys?: TreeKey[]
   checkedKeys?: TreeKey[]
 }
+type TreeScrollOptions = { behavior?: ScrollBehavior; debounce?: boolean }
+export interface TreeScrollTo {
+  (x: number, y: number): void
+  (
+    options: TreeScrollOptions &
+      (
+        | { left?: number; top?: number }
+        | { index: number }
+        | { key: TreeKey }
+        | { position: 'top' | 'bottom' }
+      )
+  ): void
+}
+
 export interface TreeExpose<T extends object = TreeNodeData> {
   expandAll: () => void
   collapseAll: () => void
@@ -251,7 +280,7 @@ export interface TreeExpose<T extends object = TreeNodeData> {
   getSelectedNode: () => T | null
   getCheckedData: () => { keys: TreeKey[]; options: Array<T | null> }
   getIndeterminateData: () => { keys: TreeKey[]; options: Array<T | null> }
-  scrollTo: TreeInst['scrollTo']
+  scrollTo: TreeScrollTo
   /** 展开已知路径，或经 searchSource.resolve 恢复未知节点。 */
   locate: (key: TreeKey) => Promise<boolean>
   locateMatch: (index: number) => Promise<boolean>

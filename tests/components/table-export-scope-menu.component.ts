@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { NDropdown, NPagination } from 'naive-ui'
+import OptionMenu from '../../src/adapters/element-plus/OptionMenu.vue'
+import { ElPagination } from 'element-plus'
 import { describe, expect, test, vi } from 'vitest'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type { ExportConfig, TableInstance } from '../../src/components/C_Table'
@@ -61,8 +62,8 @@ describe('explicit table export scopes', () => {
       scopes: ['page', 'selected', 'matching'],
     })
     await vi.dynamicImportSettled()
-    const menu = wrapper.getComponent(NDropdown)
-    expect(menu.props('options')).toEqual([
+    const menu = wrapper.getComponent(OptionMenu)
+    expect(menu.vm.$.props.options).toEqual([
       { key: 'page', label: '导出本页', disabled: false },
       { key: 'selected', label: '导出已选行', disabled: true },
       { key: 'matching', label: '导出全部匹配结果', disabled: false },
@@ -73,7 +74,7 @@ describe('explicit table export scopes', () => {
     await api.exportData('page')
     expect(download.mock.lastCall?.[0]).toEqual([rows[2]])
 
-    wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+    wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
     await flushPromises()
     await api.exportData('page')
     expect(download.mock.lastCall?.[0]).toEqual([rows[0]])
@@ -82,7 +83,7 @@ describe('explicit table export scopes', () => {
   test('never offers or executes all matching for a remote page without an explicit source', async () => {
     const { wrapper, api } = mountTable({ scopes: ['page', 'matching'] }, true)
     await vi.dynamicImportSettled()
-    expect(wrapper.getComponent(NDropdown).props('options')).toEqual([
+    expect(wrapper.getComponent(OptionMenu).vm.$.props.options).toEqual([
       { key: 'page', label: '导出本页', disabled: false },
     ])
     await api.exportData('matching')

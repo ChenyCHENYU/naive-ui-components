@@ -8,21 +8,21 @@
 
 <template>
   <div
+    ref="center"
     class="c-notification-center"
     :style="componentTheme"
   >
-    <NPopover
-      v-model:show="core.popoverVisible.value"
+    <ElPopover
+      v-model:visible="core.popoverVisible.value"
       :width="420"
-      trigger="manual"
       placement="bottom-end"
       :show-arrow="false"
-      content-class="c-notification-center__popover"
-      :content-style="componentTheme"
+      popper-class="c-notification-center__popover"
+      :popper-style="popoverTheme"
       @after-leave="handlePopoverClose"
     >
       <!-- 触发器：角标铃铛 -->
-      <template #trigger>
+      <template #reference>
         <NotificationBadge
           :count="core.unreadCount.value"
           :max-count="props.maxBadgeCount"
@@ -33,8 +33,8 @@
 
       <!-- 面板内容 -->
       <div
+        ref="panel"
         class="c-notification-center__panel"
-        :style="componentTheme"
       >
         <!-- 头部标题 -->
         <div class="c-notification-center__header">
@@ -43,19 +43,18 @@
           }}</span>
           <div class="c-notification-center__header-extra">
             <!-- WebSocket 连接状态 -->
-            <NTooltip
+            <ElTooltip
               v-if="props.wsConfig || core.wsStatus.value !== 'disconnected'"
               trigger="hover"
               placement="top"
             >
-              <template #trigger>
+              <template #default>
                 <span
                   class="c-notification-center__ws-dot"
                   :class="`c-notification-center__ws-dot--${core.wsStatus.value}`"
-                />
-              </template>
-              {{ wsStatusText }}
-            </NTooltip>
+                /> </template
+              ><template #content> {{ wsStatusText }}</template>
+            </ElTooltip>
           </div>
         </div>
 
@@ -65,11 +64,11 @@
           role="alert"
         >
           <span>{{ core.error.value }}</span>
-          <NButton
-            size="tiny"
+          <ElButton
+            size="small"
             :loading="core.loading.value"
             @click="handleRetry"
-            >{{ t('common.retry') }}</NButton
+            >{{ t('common.retry') }}</ElButton
           >
         </div>
 
@@ -130,22 +129,25 @@
           </NotificationList>
         </Transition>
         <div class="c-notification-center__footer">
-          <NButton
+          <ElButton
             text
             type="primary"
             size="small"
             @click="handleViewAll"
-            >{{ t('notification.viewAll') }}</NButton
+            >{{ t('notification.viewAll') }}</ElButton
           >
         </div>
       </div>
-    </NPopover>
+    </ElPopover>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElPopover, ElTooltip } from 'element-plus'
+
   import { useComponentLocale } from '../../component-config'
-  import { computed, watch } from 'vue'
+  import { computed, useTemplateRef, watch } from 'vue'
+  import { useElementOverlayTheme } from '../../adapters/element-plus/theme'
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import type {
     NotificationCenterProps,
@@ -215,6 +217,37 @@
   )
 
   /* ─── 事件处理 ───────────────────────────────── */
+
+  const popoverTheme = useElementOverlayTheme(
+    () => componentTheme.value,
+    () => core.popoverVisible.value
+  )
+  const center = useTemplateRef('center')
+  const panel = useTemplateRef('panel')
+
+  watch(core.popoverVisible, (visible, _previous, onCleanup) => {
+    if (!visible || typeof document === 'undefined') return
+    const dismissOutside = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) return
+      if (
+        center.value?.contains(event.target) ||
+        panel.value?.contains(event.target)
+      )
+        return
+      core.popoverVisible.value = false
+    }
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      core.popoverVisible.value = false
+      center.value?.querySelector('button')?.focus()
+    }
+    document.addEventListener('pointerdown', dismissOutside)
+    document.addEventListener('keydown', dismissOnEscape)
+    onCleanup(() => {
+      document.removeEventListener('pointerdown', dismissOutside)
+      document.removeEventListener('keydown', dismissOnEscape)
+    })
+  })
 
   /** 角标点击 */
   function handleBadgeClick() {

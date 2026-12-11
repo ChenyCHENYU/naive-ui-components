@@ -302,31 +302,30 @@
           gap: var(--c-form-gap, 16px);
 
           /* 统一表单项宽度 */
-          :deep(.n-form-item) {
+          :deep(.el-form-item) {
             width: 100%;
 
-            .n-form-item-blank {
+            .el-form-item__content {
               width: 100%;
 
               /* 统一输入控件宽度 */
-              .n-input,
-              .n-select,
-              .n-date-picker,
-              .n-input-number,
-              .n-textarea,
-              .n-radio-group,
-              .n-checkbox-group,
-              .n-cascader,
-              .n-tree-select,
-              .n-time-picker,
-              .n-color-picker {
+              .el-input,
+              .c-select-field,
+              .el-date-editor,
+              .el-input-number,
+              .el-textarea,
+              .el-radio-group,
+              .el-checkbox-group,
+              .el-cascader,
+              .el-tree-select,
+              .el-color-picker {
                 width: 100% !important;
                 max-width: 100% !important;
               }
 
               /* 特殊控件的额外处理 */
-              .n-radio-group,
-              .n-checkbox-group {
+              .el-radio-group,
+              .el-checkbox-group {
                 display: flex;
                 flex-wrap: wrap;
                 gap: 8px;
@@ -339,7 +338,7 @@
             flex-wrap: wrap;
             gap: 12px;
 
-            :deep(.n-form-item) {
+            :deep(.el-form-item) {
               flex: 1;
               min-width: 200px;
             }
@@ -350,7 +349,7 @@
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
             gap: var(--c-form-gap, 16px);
 
-            :deep(.n-form-item) {
+            :deep(.el-form-item) {
               width: 100%;
             }
           }

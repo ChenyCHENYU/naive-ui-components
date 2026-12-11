@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { NButton } from 'naive-ui'
+import { ElButton } from 'element-plus'
 import Signature from '../../src/components/C_Signature/index.vue'
 import type { SignatureStroke } from '../../src/components/C_Signature/types'
 
@@ -39,7 +39,7 @@ test('configured eraser size is recorded and replayed independently of later con
   const { widths } = drawingContext()
   const wrapper = mount(Signature, { props: { eraserConfig: { size: 60 } } })
   await wrapper
-    .findAllComponents(NButton)
+    .findAllComponents(ElButton)
     .find(button => button.text() === '橡皮擦')!
     .trigger('click')
   const canvas = wrapper.get('canvas')
@@ -102,7 +102,7 @@ test.each([0, -1, NaN, Infinity])(
     const { dots } = drawingContext()
     const wrapper = mount(Signature, { props: { eraserConfig: { size } } })
     await wrapper
-      .findAllComponents(NButton)
+      .findAllComponents(ElButton)
       .find(button => button.text() === '橡皮擦')!
       .trigger('click')
     await wrapper.get('canvas').trigger('mousedown', { clientX: 1, clientY: 2 })

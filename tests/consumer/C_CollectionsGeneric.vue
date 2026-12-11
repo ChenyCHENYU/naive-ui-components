@@ -4,16 +4,16 @@
     C_Tree,
     type TreeExpose,
     type TreeNativeProps,
-  } from '@robot-admin/naive-ui-components/C_Tree'
+  } from '@robot-admin/element-plus-components/C_Tree'
   import {
     C_Draggable,
     type DraggableExpose,
     type DragEvent,
-  } from '@robot-admin/naive-ui-components/C_Draggable'
+  } from '@robot-admin/element-plus-components/C_Draggable'
   import {
     C_Transfer,
     type TransferProps,
-  } from '@robot-admin/naive-ui-components/C_Transfer'
+  } from '@robot-admin/element-plus-components/C_Transfer'
 
   interface Department {
     code: string

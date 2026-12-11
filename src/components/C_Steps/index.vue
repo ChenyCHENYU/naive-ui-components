@@ -74,11 +74,11 @@
 
 <script setup lang="ts">
   import { computed, defineAsyncComponent } from 'vue'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import type { StepsProps } from './types'
 
   defineOptions({ name: 'C_Steps' })
-  const themeStyle = useComponentTheme()
+  const themeStyle = useElementComponentTheme()
   // 默认数字与历史 CSS 图标不加载 Iconify；只有命中的自定义图标才实例化。
   const C_Icon = defineAsyncComponent(() => import('../C_Icon/index.vue'))
 

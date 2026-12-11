@@ -2,7 +2,7 @@ import type { VNode } from 'vue'
 
 /** 布局只依据渲染器传下来的字段标识，不读取原生控件内部状态。 */
 export function fieldNodePath(node: VNode): string | undefined {
-  const path: unknown = node.props?.path
+  const path: unknown = node.props?.prop ?? node.props?.path
   return typeof path === 'string' && path ? path : undefined
 }
 

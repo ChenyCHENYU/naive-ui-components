@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { NButton, NPagination } from 'naive-ui'
+import { ElButton, ElPagination } from 'element-plus'
 import { defineComponent, h, KeepAlive, ref } from 'vue'
 import UserPicker from '../../src/components/C_UserPicker/index.vue'
 import DataPicker from '../../src/components/C_DataPicker/index.vue'
@@ -51,7 +51,7 @@ const settle = async () => {
 }
 const findButton = (wrapper: ReturnType<typeof mount>, label: string) => {
   const button = wrapper
-    .findAllComponents(NButton)
+    .findAllComponents(ElButton)
     .find(
       item => item.attributes('aria-label') === label || item.text() === label
     )
@@ -144,11 +144,11 @@ test('choice order survives page restoration, can be changed, and cancellation n
   await settle()
   table(wrapper).selectRow(0)
   await settle()
-  wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+  wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
   await settle()
   table(wrapper).selectRow(2)
   await settle()
-  wrapper.getComponent(NPagination).vm.$emit('update:page', 1)
+  wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 1)
   await settle()
   expect(
     wrapper
@@ -258,15 +258,18 @@ test('missing saved identities remain removable and confirmation never trusts st
     resolve: async values =>
       removed ? [] : people.filter(row => values.includes(row.id)),
   }
-  const wrapper = mount(UserPicker<Person, Record<string, unknown>, Department, true, number>, {
-    props: {
-      source: adapter,
-      multiple: true,
-      modelValue: [0, 99],
-      presentation: 'inline',
-      showActions: false,
-    },
-  })
+  const wrapper = mount(
+    UserPicker<Person, Record<string, unknown>, Department, true, number>,
+    {
+      props: {
+        source: adapter,
+        multiple: true,
+        modelValue: [0, 99],
+        presentation: 'inline',
+        showActions: false,
+      },
+    }
+  )
   await settle()
   expect(wrapper.findAll('.c-user-picker__selected-list li')).toHaveLength(2)
   expect(await wrapper.vm.confirm()).toBe(false)
@@ -284,7 +287,10 @@ test('missing saved identities remain removable and confirmation never trusts st
 test('pending confirmation respects a newly required nonempty selection', async () => {
   let finish!: (rows: readonly Person[]) => void
   const adapter = source()
-  adapter.resolve = () => new Promise(resolve => { finish = resolve })
+  adapter.resolve = () =>
+    new Promise(resolve => {
+      finish = resolve
+    })
   const wrapper = mount(UserPicker<Person, Filters, Department, true, string>, {
     props: {
       source: adapter,

@@ -142,30 +142,9 @@ export const edgeConfig = {
   },
 }
 
-/**
- * 获取图形配置（支持主题切换）
- * @param isDark 是否为暗色主题
- * @returns Graph配置对象
- */
-export function getGraphConfig(isDark = false) {
-  const themeColors = {
-    background: isDark
-      ? '#18181c'
-      : 'var(--c-bg-card, var(--c-theme-bg-card, #fff))',
-    gridPrimary: isDark ? 'rgba(255, 255, 255, 0.08)' : '#eee',
-    gridSecondary: isDark ? 'rgba(255, 255, 255, 0.04)' : '#ddd',
-  }
-
+/** BPMN 自有交互配置。画布的背景和网格统一由共享渲染器管理。 */
+export function getGraphConfig() {
   return {
-    background: { color: themeColors.background },
-    grid: {
-      visible: true,
-      type: 'doubleMesh',
-      args: [
-        { color: themeColors.gridPrimary, thickness: 1 },
-        { color: themeColors.gridSecondary, thickness: 1, factor: 4 },
-      ],
-    },
     mousewheel: {
       enabled: true,
       zoomAtMousePosition: true,

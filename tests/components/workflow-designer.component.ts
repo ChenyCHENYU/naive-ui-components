@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, reactive, shallowRef } from 'vue'
-import { NButton, NDrawer, NTag } from 'naive-ui'
+import { ElButton, ElDrawer, ElTag } from 'element-plus'
 import { VueFlow } from '@vue-flow/core'
 import Workflow from '../../src/components/C_WorkFlow/index.vue'
 import { COMPONENT_FEEDBACK_KEY } from '../../src/component-config'
@@ -112,15 +112,17 @@ test('readonly design preview keeps same-name people keyed by identity and disab
   })
   wrapper.vm.previewWorkflow()
   await flushPromises()
-  const tags = wrapper.findAllComponents(NTag)
+  const tags = wrapper.findAllComponents(ElTag)
   expect(tags.map(tag => tag.vm.$.vnode.key)).toEqual(['person-a', 'person-b'])
   expect(tags.map(tag => tag.text())).toEqual(['同名', '同名'])
   const save = wrapper
-    .findAllComponents(NButton)
+    .findAllComponents(ElButton)
     .find(button => button.text() === '确认并保存')!
   expect(save.props('disabled')).toBe(true)
   await save.trigger('click')
-  expect(wrapper.findAllComponents(NDrawer).at(-1)?.props('show')).toBe(true)
+  expect(wrapper.findAllComponents(ElDrawer).at(-1)?.props('modelValue')).toBe(
+    true
+  )
   expect(wrapper.emitted('save')).toBeUndefined()
   wrapper.unmount()
 })
@@ -486,7 +488,7 @@ test('an externally replaced model invalidates its open preview and its old conf
   wrapper.vm.previewWorkflow()
   await flushPromises()
   const confirm = wrapper
-    .findAllComponents(NButton)
+    .findAllComponents(ElButton)
     .find(button => button.text() === '确认并保存')!
   const replacement = model()
   replacement.nodes.push({
@@ -499,8 +501,8 @@ test('an externally replaced model invalidates its open preview and its old conf
   await wrapper.setProps({ modelValue: replacement })
   expect(
     wrapper
-      .findAllComponents(NDrawer)
-      .every(drawer => drawer.props('show') === false)
+      .findAllComponents(ElDrawer)
+      .every(drawer => drawer.props('modelValue') === false)
   ).toBe(true)
   confirm.vm.$emit('click')
   expect(wrapper.emitted('save')).toBeUndefined()
@@ -524,10 +526,12 @@ test('an equal controlled echo retains preview and confirmation emits once', asy
   await flushPromises()
   await wrapper.setProps({ modelValue: structuredClone(data) })
   expect(
-    wrapper.findAllComponents(NDrawer).some(drawer => drawer.props('show'))
+    wrapper
+      .findAllComponents(ElDrawer)
+      .some(drawer => drawer.props('modelValue'))
   ).toBe(true)
   const confirm = wrapper
-    .findAllComponents(NButton)
+    .findAllComponents(ElButton)
     .find(button => button.text() === '确认并保存')!
   confirm.vm.$emit('click')
   confirm.vm.$emit('click')

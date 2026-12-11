@@ -40,24 +40,23 @@
         class="tags-container"
         ref="tagsContainer"
       >
-        <NTag
+        <ElTag
           v-for="tag in tags.tagsViewList.value"
           :key="tag.path"
-          :type="isActive(tag) ? 'primary' : 'default'"
+          :type="elementTag(isActive(tag) ? 'primary' : 'default')"
           :class="{ 'is-active': isActive(tag) }"
+          disable-transitions
           :closable="!isAffix(tag)"
           :data-path="tag.path"
           @close.stop="handleClose(tag)"
           @click="navigateToTag(tag)"
           @contextmenu.prevent="(e: MouseEvent) => showContextMenu(e, tag)"
         >
-          <template #icon>
-            <C_Icon
-              v-if="tag.icon"
-              :name="tag.icon"
-              :size="12"
-            />
-          </template>
+          <C_Icon
+            v-if="tag.icon"
+            :name="tag.icon"
+            :size="12"
+          />
           <a
             class="tag-navigation"
             :href="router.resolve(getTagLocation(tag)).href"
@@ -65,10 +64,10 @@
             @click.stop="handleTagLinkClick($event, tag)"
             >{{ tag.title }}</a
           >
-        </NTag>
+        </ElTag>
       </div>
     </div>
-    <NDropdown
+    <OptionMenu
       v-if="contextMenuVisible"
       :show="contextMenuVisible"
       :options="contextMenuOptions"
@@ -81,6 +80,10 @@
 </template>
 
 <script setup lang="ts">
+  import { ElTag } from 'element-plus'
+  import OptionMenu from '../../adapters/element-plus/OptionMenu.vue'
+  import { elementTag } from '../../adapters/element-plus/controls'
+
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { ref, computed, watch, nextTick, h, onBeforeUnmount } from 'vue'
   import {

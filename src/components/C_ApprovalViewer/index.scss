@@ -1,6 +1,17 @@
 .c-approval-viewer {
+  display: flex;
+  flex-direction: column;
   width: min(728px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
+
+  :deep(.el-dialog__body) {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  &__views :deep(.el-button + .el-button) {
+    margin-inline-start: 0;
+  }
 
   &__picker,
   &__notice,

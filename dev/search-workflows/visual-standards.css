@@ -137,7 +137,7 @@
   font-size: 12px;
   line-height: 1.8;
 }
-.vs-card-heading > .n-tag {
+.vs-card-heading > .el-tag {
   margin-top: 20px;
 }
 .vs-fields {
@@ -323,7 +323,7 @@
   color: var(--vs-secondary);
   font-size: 12px;
 }
-.vs-native-skeleton .n-skeleton + .n-skeleton {
+.vs-native-skeleton .el-skeleton__item + .el-skeleton__item {
   margin-top: 8px;
 }
 @media (max-width: 620px) {

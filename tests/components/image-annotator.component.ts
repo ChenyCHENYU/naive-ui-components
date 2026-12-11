@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { NInputNumber } from 'naive-ui'
+import { ElInputNumber } from 'element-plus'
 import { describe, expect, test, vi } from 'vitest'
 import C_ImageAnnotator from '../../src/components/C_ImageAnnotator/index.vue'
 import type { ImageAnnotation } from '../../src/components/C_ImageAnnotator'
@@ -72,13 +72,13 @@ describe('C_ImageAnnotator', () => {
           wrapper.find(`input[id="${label.attributes('for')}"]`).exists()
         )
     ).toEqual([true, true, true, true])
-    const [left, , width] = wrapper.findAllComponents(NInputNumber)
-    left!.vm.$emit('update:value', 70)
-    width!.vm.$emit('update:value', 90)
+    const [left, , width] = wrapper.findAllComponents(ElInputNumber)
+    left!.vm.$emit('update:modelValue', 70)
+    width!.vm.$emit('update:modelValue', 90)
     await button('保存标注').trigger('click')
     expect(wrapper.get('[role=alert]').text()).toContain('完整位于图片内')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    width!.vm.$emit('update:value', 20)
+    width!.vm.$emit('update:modelValue', 20)
     await button('保存标注').trigger('click')
     const result =
       wrapper.emitted<[ImageAnnotation[]]>('update:modelValue')?.[0]?.[0]?.[0]

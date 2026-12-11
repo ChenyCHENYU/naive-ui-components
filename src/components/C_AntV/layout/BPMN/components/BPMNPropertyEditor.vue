@@ -1,90 +1,115 @@
 <template>
-  <NDrawer
-    :show="show"
-    width="300"
+  <ElDrawer
+    :model-value="show"
+    :size="300"
     title="属性设置"
-    @update:show="emit('update:show', $event)"
+    @update:model-value="emit('update:show', $event)"
   >
-    <div v-if="editingElement" class="property-panel">
+    <div
+      v-if="editingElement"
+      class="property-panel"
+    >
       <div class="property-item">
         <div class="property-label">名称</div>
-        <NInput
-          v-model:value="editingElement.label"
+        <ElInput
+          v-model="editingElement.label"
           placeholder="请输入名称"
           size="small"
         />
       </div>
       <div class="property-item">
         <div class="property-label">类型</div>
-        <NInput :value="typeName" readonly size="small" />
+        <ElInput
+          :model-value="typeName"
+          readonly
+          size="small"
+        />
       </div>
-      <div class="property-item" v-if="editingElement.shape === 'activity'">
+      <div
+        class="property-item"
+        v-if="editingElement.shape === 'activity'"
+      >
         <div class="property-label">描述</div>
-        <NInput
-          v-model:value="editingElement.description"
+        <ElInput
+          v-model="editingElement.description"
           type="textarea"
           :rows="3"
           placeholder="请输入活动描述"
           size="small"
         />
       </div>
-      <div class="property-item" v-if="editingElement.shape === 'activity'">
+      <div
+        class="property-item"
+        v-if="editingElement.shape === 'activity'"
+      >
         <div class="property-label">执行人</div>
-        <NInput
-          v-model:value="editingElement.assignee"
+        <ElInput
+          v-model="editingElement.assignee"
           placeholder="请输入执行人"
           size="small"
         />
       </div>
       <div class="form-actions">
-        <NSpace>
-          <NButton @click="emit('save')" type="primary" size="small">
+        <ElSpace>
+          <ElButton
+            @click="emit('save')"
+            type="primary"
+            size="small"
+          >
             保存
-          </NButton>
-          <NButton @click="emit('update:show', false)" size="small">
+          </ElButton>
+          <ElButton
+            @click="emit('update:show', false)"
+            size="small"
+          >
             取消
-          </NButton>
-          <NButton @click="emit('delete')" type="error" size="small">
+          </ElButton>
+          <ElButton
+            @click="emit('delete')"
+            type="danger"
+            size="small"
+          >
             删除
-          </NButton>
-        </NSpace>
+          </ElButton>
+        </ElSpace>
       </div>
     </div>
-  </NDrawer>
+  </ElDrawer>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
-import { NDrawer, NInput, NSpace, NButton } from "naive-ui";
-import { elementTypeNames } from "../data";
+  import { ElButton, ElDrawer, ElInput, ElSpace } from 'element-plus'
 
-interface BPMNElement {
-  id: string;
-  shape: string;
-  label?: string;
-  description?: string;
-  assignee?: string;
-  [key: string]: any;
-}
+  import { computed } from 'vue'
+  import { elementTypeNames } from '../data'
 
-defineProps<{
-  show: boolean;
-}>();
+  interface BPMNElement {
+    id: string
+    shape: string
+    label?: string
+    description?: string
+    assignee?: string
+    [key: string]: any
+  }
 
-const editingElement = defineModel<BPMNElement>("editingElement");
+  defineProps<{
+    show: boolean
+  }>()
 
-const emit = defineEmits<{
-  "update:show": [value: boolean];
-  save: [];
-  delete: [];
-}>();
+  const editingElement = defineModel<BPMNElement>('editingElement')
 
-const typeName = computed(
-  () =>
-    elementTypeNames[
-      editingElement.value?.shape as keyof typeof elementTypeNames
-    ] ||
-    editingElement.value?.shape ||
-    "",
-);
+  const emit = defineEmits<{
+    'update:show': [value: boolean]
+    save: []
+    delete: []
+  }>()
+
+  const typeName = computed(
+    () =>
+      elementTypeNames[
+        editingElement.value?.shape as keyof typeof elementTypeNames
+      ] ||
+      editingElement.value?.shape ||
+      ''
+  )
 </script>

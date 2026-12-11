@@ -1,16 +1,15 @@
 <template>
-  <NModal
+  <ElDialog
     v-if="active"
-    :show="show"
-    preset="card"
-    closable
-    close-focusable
+    :model-value="show"
+    append-to-body
+    align-center
+    destroy-on-close
     :title="heading"
     :aria-label="heading"
     class="c-approval-viewer"
     :style="themeStyle"
-    :content-style="{ minHeight: 0, overflowY: 'auto' }"
-    @update:show="emit('update:show', $event)"
+    @update:model-value="emit('update:show', $event)"
   >
     <label
       v-if="instances.length"
@@ -50,13 +49,13 @@
       role="alert"
     >
       {{ t('approval.instancesError') }}
-      <NButton
+      <ElButton
         size="small"
         @click="list.reload()"
-        >{{ t('approval.retry') }}</NButton
+        >{{ t('approval.retry') }}</ElButton
       >
     </div>
-    <NEmpty
+    <ElEmpty
       v-else-if="!activeId && (!businessKey.trim() || listStatus === 'empty')"
       :description="
         t(
@@ -78,10 +77,10 @@
       role="alert"
     >
       {{ t('approval.detailError') }}
-      <NButton
+      <ElButton
         size="small"
         @click="detail.reload()"
-        >{{ t('approval.retry') }}</NButton
+        >{{ t('approval.retry') }}</ElButton
       >
     </div>
     <div
@@ -94,13 +93,13 @@
       >
         <div class="c-approval-viewer__summary-heading">
           <strong>{{ instance.label ?? instance.id }}</strong>
-          <NTag
+          <ElTag
             :type="statusTone[instance.status]"
             size="small"
             round
           >
             {{ statusLabel(instance.status) }}
-          </NTag>
+          </ElTag>
         </div>
         <dl class="c-approval-viewer__meta">
           <div v-if="instance.initiator">
@@ -128,19 +127,19 @@
         role="group"
         :aria-label="t('approval.summary')"
       >
-        <NButton
+        <ElButton
           size="small"
           :type="!showDiagram ? 'primary' : 'default'"
           :aria-pressed="!showDiagram"
           @click="showDiagram = false"
-          >{{ t('approval.records') }}</NButton
+          >{{ t('approval.records') }}</ElButton
         >
-        <NButton
+        <ElButton
           size="small"
           :type="showDiagram ? 'primary' : 'default'"
           :aria-pressed="showDiagram"
           @click="showDiagram = true"
-          >{{ t('approval.diagram') }}</NButton
+          >{{ t('approval.diagram') }}</ElButton
         >
       </div>
 
@@ -155,13 +154,14 @@
         :aria-label="t('approval.records')"
       >
         <h3>{{ t('approval.records') }}</h3>
-        <NTimeline v-if="instance.history.length">
-          <NTimelineItem
+        <ElTimeline v-if="instance.history.length">
+          <ElTimelineItem
             v-for="event in instance.history"
             :key="event.id"
-            :title="event.title"
-            :time="formatDate(event.occurredAt)"
+            :timestamp="formatDate(event.occurredAt)"
+            placement="top"
           >
+            <strong>{{ event.title }}</strong>
             <div
               v-if="event.actor"
               class="c-approval-viewer__actor"
@@ -172,28 +172,28 @@
               class="c-approval-viewer__comment"
               >{{ event.comment }}</div
             >
-          </NTimelineItem>
-        </NTimeline>
-        <NEmpty
+          </ElTimelineItem>
+        </ElTimeline>
+        <ElEmpty
           v-else
           :description="t('approval.noEvents')"
         />
       </section>
     </div>
-  </NModal>
+  </ElDialog>
 </template>
 
 <script setup lang="ts">
   import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
   import {
-    NButton,
-    NEmpty,
-    NModal,
-    NTag,
-    NTimeline,
-    NTimelineItem,
-  } from 'naive-ui'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+    ElButton,
+    ElDialog,
+    ElEmpty,
+    ElTag,
+    ElTimeline,
+    ElTimelineItem,
+  } from 'element-plus'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { useScopedComponentLocale } from '../_shared/useScopedComponentLocale'
   import { CHINESE, ENGLISH } from './locale'
   import type {
@@ -215,7 +215,7 @@
     ENGLISH,
     () => props.locale
   )
-  const themeStyle = useComponentTheme()
+  const themeStyle = useElementComponentTheme()
   const heading = computed(() => props.title ?? t('approval.title'))
   const dateFormatter = computed(
     () =>
@@ -226,11 +226,11 @@
   )
   const statusTone = {
     pending: 'warning',
-    running: 'info',
+    running: 'primary',
     approved: 'success',
-    rejected: 'error',
-    withdrawn: 'default',
-    cancelled: 'default',
+    rejected: 'danger',
+    withdrawn: 'info',
+    cancelled: 'info',
     terminated: 'warning',
   } as const satisfies Record<ApprovalInstanceStatus, string>
 

@@ -7,8 +7,8 @@
  * @Description:
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { Ref, Directive } from 'vue'
-import type { ButtonProps } from 'naive-ui'
+import type { Ref, Directive, VNodeChild } from 'vue'
+import type { ButtonProps } from 'element-plus'
 
 export type ActionState = boolean | Ref<boolean> | (() => boolean)
 
@@ -19,6 +19,32 @@ export type ActionButtonSize = 'tiny' | 'small' | 'medium' | 'large'
 
 export type ActionGroupAlign =
   'left' | 'center' | 'right' | 'space-between' | 'space-around'
+
+/** 按钮外观与原生点击选项。动作的执行状态由操作栏合并。 */
+export interface ActionButtonOptions extends Omit<
+  ButtonProps,
+  'size' | 'type'
+> {
+  size?: ActionButtonSize | 'default'
+  type?: ActionButtonType | ButtonProps['type']
+  textColor?: string
+  block?: boolean
+  ghost?: boolean
+  secondary?: boolean
+  tertiary?: boolean
+  quaternary?: boolean
+  strong?: boolean
+  focusable?: boolean
+  keyboard?: boolean
+  nativeFocusBehavior?: boolean
+  renderIcon?: () => VNodeChild
+  iconPlacement?: 'left' | 'right'
+  attrType?: ButtonProps['nativeType']
+  bordered?: boolean
+  onClick?: ((event: MouseEvent) => void) | ((event: MouseEvent) => void)[]
+  /** 兼容操作栏原有的字号、高度、间距及前景色配置。 */
+  themeOverrides?: Readonly<Record<string, unknown>>
+}
 
 export interface ActionDropdownItem {
   key: string
@@ -55,7 +81,7 @@ export interface ActionItem {
   /** 返回值忽略；Promise 用于执行锁、loading 与错误传播。 */
   onClick?: () => unknown
   /** 视觉属性透传。disabled/loading 与动作状态合并；onClick 作为原生点击观察者保留。 */
-  buttonProps?: Partial<ButtonProps>
+  buttonProps?: ActionButtonOptions
   directives?: [
     directive: Directive,
     value?: unknown,

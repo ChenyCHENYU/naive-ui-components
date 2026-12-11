@@ -2,14 +2,18 @@
   min-width: 0;
   border-radius: var(--c-radius-panel, var(--c-theme-radius-panel, 12px));
 
-  // 宿主主题可能给所有 Naive 卡片加上悬停动效，查询面板默认保持静止。
-  &.n-card:not(.n-card--hoverable) {
-    transition: none !important;
-    border-color: var(--c-border, var(--c-theme-border, #e5e7eb)) !important;
-    box-shadow: var(--c-shadow-sm, var(--c-theme-shadow-sm, none)) !important;
+  // 查询面板默认不随指针移动，其外观仍可由应用主题配置。
+  &.el-card {
+    transition: none;
+    border-color: var(--c-border, var(--c-theme-border, #e5e7eb));
+    box-shadow: var(--c-shadow-sm, var(--c-theme-shadow-sm, none));
   }
 
-  :deep(:is(.n-card-content, .n-card__content)) {
+  &.form-search-card--borderless {
+    border-color: transparent;
+  }
+
+  :deep(.el-card__body) {
     padding: var(--c-search-padding, 20px);
   }
 }
@@ -36,12 +40,12 @@
   max-width: 100%;
   min-width: 0;
 
-  :deep(.n-input-number) {
+  :deep(.el-input-number) {
     flex: 1;
     min-width: 0;
     width: 0;
   }
-  :deep(.n-input) {
+  :deep(.el-input) {
     width: 100%;
     min-width: 0;
   }
@@ -64,16 +68,24 @@
 }
 
 .form-search-action-buttons {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--c-search-actions-gap, 8px);
   max-width: 100%;
+
+  :deep(.el-button + .el-button) {
+    margin-inline-start: 0;
+  }
+
+  .form-search-action-anchor {
+    display: inline-flex;
+  }
 
   .form-search-icon-button {
     flex: none;
-    width: var(--n-height);
+    width: var(--c-search-action-size);
     padding: 0;
-
-    :deep(.n-button__icon) {
-      margin: 0;
-    }
   }
 
   .form-search-hidden-trigger {
@@ -132,16 +144,23 @@
 
     .form-item-input {
       position: relative;
+      margin-bottom: 0;
 
-      :deep(.n-input),
-      :deep(.n-select),
-      :deep(.n-input-number),
-      :deep(.n-date-picker) {
+      :deep(.el-form-item__error) {
+        position: static;
+        width: 100%;
+        overflow-wrap: anywhere;
+      }
+
+      :deep(.el-input),
+      :deep(.el-select),
+      :deep(.el-input-number),
+      :deep(.el-date-editor) {
         width: var(--c-search-control-width);
         max-width: 100%;
       }
 
-      :deep(.n-form-item-blank) {
+      :deep(.el-form-item__content) {
         min-width: 0;
       }
 
@@ -272,20 +291,17 @@
 
 // 保持默认字号的选择器权重较低，便于页面按实例覆盖。
 :where(.form-search-card--compact) {
-  :deep(.form-item-input:where(.n-form-item--small-size) > .n-form-item-label) {
-    // 在标签上替换 Naive UI 从表单项继承的值，保留页面直接设置字号的优先级。
-    --n-label-font-size: var(--c-search-font-size, 12px);
+  :deep(.form-item-input:where(.el-form-item--small) > .el-form-item__label) {
+    font-size: var(--c-search-font-size, 12px);
   }
 
-  :deep(
-    .form-search-item-box--small :is(.n-input--small-size, .n-base-selection)
-  ) {
+  :deep(.form-search-item-box--small :is(.el-input--small, .el-select--small)) {
     font-size: var(--c-search-font-size, 12px);
   }
 }
 
 .form-search--compact-grid {
-  :deep(.n-form-item--left-labelled > .n-form-item-label) {
+  :deep(.el-form-item > .el-form-item__label) {
     padding-inline-end: 16px;
   }
 
@@ -320,7 +336,7 @@
 }
 
 @media (max-width: 600px) {
-  .form-search-card :deep(:is(.n-card-content, .n-card__content)) {
+  .form-search-card :deep(.el-card__body) {
     padding: var(--c-search-padding, 16px);
   }
 
@@ -353,8 +369,8 @@
       min-width: 0;
       .form-search-input-control,
       :deep(
-        .n-form-item-blank
-          > :is(.n-time-picker, .c-select-field, .c-auto-complete)
+        .el-form-item__content
+          > :is(.el-date-editor, .c-select-field, .c-auto-complete)
       ) {
         width: 100%;
         min-width: 0;
@@ -362,7 +378,7 @@
     }
   }
 
-  .form-search-number-range :deep(.n-input-number) {
+  .form-search-number-range :deep(.el-input-number) {
     width: 0;
   }
 }

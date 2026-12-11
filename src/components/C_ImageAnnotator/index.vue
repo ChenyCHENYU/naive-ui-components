@@ -5,15 +5,15 @@
   >
     <header class="c-image-annotator__header">
       <strong>{{ resolvedTitle }}</strong>
-      <NButton
+      <ElButton
         v-if="!readonly"
-        attr-type="button"
-        secondary
+        native-type="button"
+        plain
         type="primary"
-        :size="size"
+        :size="elementSize(size)"
         :disabled="!canEdit"
         @click="edit()"
-        >{{ t('imageAnnotator.add') }}</NButton
+        >{{ t('imageAnnotator.add') }}</ElButton
       >
     </header>
 
@@ -76,12 +76,12 @@
                 : 'imageAnnotator.unavailable'
             )
           }}
-          <NButton
+          <ElButton
             v-if="loadFailed"
-            attr-type="button"
-            :size="size"
+            native-type="button"
+            :size="elementSize(size)"
             @click="loadFailed = false"
-            >{{ t('common.retry') }}</NButton
+            >{{ t('common.retry') }}</ElButton
           >
         </div>
       </div>
@@ -124,26 +124,27 @@
               <label :for="`${editorId}-${axis}`">{{
                 t(`imageAnnotator.${axis}`)
               }}</label>
-              <NInputNumber
-                v-model:value="draft.coordinates[axis]"
-                :input-props="{ id: `${editorId}-${axis}` }"
-                :size="size"
+              <ElInputNumber
+                :value-on-clear="null"
+                v-model="draft.coordinates[axis]"
+                v-bind="{ id: `${editorId}-${axis}` }"
+                :size="elementSize(size)"
                 :min="0"
                 :max="100"
                 :step="0.1"
-                :show-button="false"
+                :controls="false"
               />
             </div>
           </div>
           <label :for="`${editorId}-note`">{{
             t('imageAnnotator.note')
           }}</label>
-          <NInput
-            v-model:value="draft.note"
+          <ElInput
+            v-model="draft.note"
             type="textarea"
             :rows="2"
-            :size="size"
-            :input-props="{ id: `${editorId}-note` }"
+            :size="elementSize(size)"
+            v-bind="{ id: `${editorId}-note` }"
           />
           <p
             v-if="error"
@@ -152,27 +153,27 @@
             >{{ t(error) }}</p
           >
           <div class="c-image-annotator__actions">
-            <NButton
-              attr-type="button"
-              :size="size"
+            <ElButton
+              native-type="button"
+              :size="elementSize(size)"
               @click="draft = null"
-              >{{ t('common.cancel') }}</NButton
+              >{{ t('common.cancel') }}</ElButton
             >
-            <NButton
+            <ElButton
               v-if="draft.original"
-              attr-type="button"
-              :size="size"
-              tertiary
-              type="error"
+              native-type="button"
+              :size="elementSize(size)"
+              text
+              type="danger"
               @click="remove"
-              >{{ t('imageAnnotator.remove') }}</NButton
+              >{{ t('imageAnnotator.remove') }}</ElButton
             >
-            <NButton
-              attr-type="button"
+            <ElButton
+              native-type="button"
               type="primary"
-              :size="size"
+              :size="elementSize(size)"
               @click="save"
-              >{{ t('imageAnnotator.save') }}</NButton
+              >{{ t('imageAnnotator.save') }}</ElButton
             >
           </div>
         </div>
@@ -187,6 +188,9 @@
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElInput, ElInputNumber } from 'element-plus'
+  import { elementSize } from '../../adapters/element-plus/controls'
+
   import {
     computed,
     onActivated,
@@ -196,7 +200,7 @@
     useId,
     watch,
   } from 'vue'
-  import { NButton, NInput, NInputNumber } from 'naive-ui'
+
   import { useComponentDensity } from '../../composables/useComponentDensity'
   import { useImageAnnotatorLocale } from './locale'
   import { useLocalFileUrl } from '../../composables/useLocalFileUrl'

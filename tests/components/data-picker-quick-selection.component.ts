@@ -1,7 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { effectScope, h, nextTick } from 'vue'
-import { NButton, NPopover, NDataTable } from 'naive-ui'
+import { ElButton, ElPopover } from 'element-plus'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
 import Picker from '../../src/components/C_DataPicker/index.vue'
 import Panel from '../../src/components/C_DataPicker/PickerPanel.vue'
 import { usePickerKeyboard } from '../../src/components/C_DataPicker/usePickerKeyboard'
@@ -45,7 +46,7 @@ const open = async (wrapper: ReturnType<typeof setup>) => {
   )
 }
 const confirm = (wrapper: ReturnType<typeof setup>) =>
-  wrapper.findAllComponents(NButton).find(button => button.text() === '确定')!
+  wrapper.findAllComponents(ElButton).find(button => button.text() === '确定')!
 
 test('single selection keeps the existing confirmation by default', async () => {
   const normal = setup()
@@ -53,8 +54,8 @@ test('single selection keeps the existing confirmation by default', async () => 
   await normal
     .getComponent(Panel)
     .findAll('tbody tr')[0]
-    .get('.n-radio')
-    .trigger('click')
+    .get('input[type=radio]')
+    .setValue(true)
   expect(normal.emitted('update:modelValue')).toBeUndefined()
   await confirm(normal).trigger('click')
   await flushPromises()
@@ -71,7 +72,9 @@ test.each([false, true])(
     await wrapper.getComponent(Panel).findAll('tbody tr')[1].trigger('click')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     const row = wrapper.getComponent(Panel).findAll('tbody tr')[2]
-    await (radio ? row.get('.n-radio') : row).trigger('click')
+    await (radio
+      ? row.get('input[type=radio]').setValue(true)
+      : row.trigger('click'))
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')).toEqual([[2]])
     expect(adapter.resolve).toHaveBeenCalledTimes(1)
@@ -86,7 +89,10 @@ test.each([false, true])(
 test('candidate arrows skip disabled rows; Enter selects a draft and Escape restores focus', async () => {
   const wrapper = setup()
   await open(wrapper)
-  const scroll = vi.spyOn(wrapper.getComponent(NDataTable).vm, 'scrollTo')
+  const scroll = vi.spyOn(
+    wrapper.getComponent(TableSurface).vm.$.exposed!,
+    'scrollTo'
+  )
   const input = wrapper.get('.c-data-picker__trigger input')
   expect(
     wrapper.getComponent(Panel).findAll('input[type="text"]')
@@ -305,12 +311,12 @@ test('popup options reach the surface; custom query and full modal retain their 
     },
   })
   await open(wrapper)
-  expect(wrapper.getComponent(NPopover).props()).toMatchObject({
-    width: 'trigger',
+  expect(wrapper.getComponent(ElPopover).props()).toMatchObject({
+    width: 640,
     placement: 'top-start',
-    to: false,
+    teleported: false,
   })
-  expect(wrapper.getComponent(NDataTable).props('maxHeight')).toBe(180)
+  expect(wrapper.getComponent(TableSurface).props('maxHeight')).toBe(180)
   await wrapper.get('.c-data-picker__more').trigger('click')
   await flushPromises()
   expect(
@@ -352,13 +358,13 @@ test('opt-in closed tags remove one identity, preserve unresolved values and res
   expect(wrapper.get('.c-data-picker__trigger input').element).toBe(
     input.element
   )
-  await wrapper.get('.c-data-picker__value-tag .n-base-close').trigger('click')
+  await wrapper.get('.c-data-picker__value-tag .el-tag__close').trigger('click')
   expect(wrapper.emitted('update:modelValue')).toEqual([[[2, 99]]])
   expect(wrapper.emitted('select')).toEqual([[[rows[2]]]])
   await wrapper.setProps({ readonly: true })
-  expect(wrapper.find('.c-data-picker__value-tag .n-base-close').exists()).toBe(
-    false
-  )
+  expect(
+    wrapper.find('.c-data-picker__value-tag .el-tag__close').exists()
+  ).toBe(false)
   wrapper.unmount()
 })
 
@@ -452,8 +458,8 @@ test.each(['modal', 'multiple'] as const)(
     } else await open(wrapper)
     const candidate = wrapper.getComponent(Panel).findAll('tbody tr')[0]
     await candidate
-      .get(mode === 'modal' ? '.n-radio' : '.n-checkbox')
-      .trigger('click')
+      .get(mode === 'modal' ? 'input[type=radio]' : 'input[type=checkbox]')
+      .setValue(true)
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     wrapper.unmount()

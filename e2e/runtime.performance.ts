@@ -118,7 +118,7 @@ test('300+300 rows and 240 live editors retain bounded rendering and responsive 
   const unmount = await readMetric(page, 'unmount')
   expect(unmount.domNodes).toBe(0)
   await expect(
-    page.getByTestId('performance-host').locator('.n-data-table')
+    page.getByTestId('performance-host').locator('.c-table-surface')
   ).toHaveCount(0)
   await record(testInfo, {
     scenario: 'workbench',

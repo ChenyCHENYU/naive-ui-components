@@ -2,13 +2,13 @@ import { computed, createApp, h, ref } from 'vue'
 import type {
   ActionItem,
   ActionDropdownItem,
-} from '@robot-admin/naive-ui-components/C_ActionBar'
+} from '@robot-admin/element-plus-components/C_ActionBar'
 import type {
   TableProps,
   TableConfig,
-} from '@robot-admin/naive-ui-components/C_Table'
-import { NInput, type FormItemRule, type FormRules } from 'naive-ui'
-import { PRESET_RULES, NAIVE_COMBOS } from '@robot-admin/form-validate'
+} from '@robot-admin/element-plus-components/C_Table'
+import { ElInput, type FormItemRule, type FormRules } from 'element-plus'
+import { ELEMENT_RULES, ELEMENT_COMBOS } from '@robot-admin/form-validate'
 import Components, {
   C_Form,
   C_Table,
@@ -16,7 +16,7 @@ import Components, {
   createFormRendererRegistry,
   type ComponentLibOptions,
   type HighlightAPI,
-} from '@robot-admin/naive-ui-components'
+} from '@robot-admin/element-plus-components'
 import {
   defineFormOptions,
   useCForm,
@@ -25,10 +25,10 @@ import {
   type FormConfig,
   type FormOption,
   type UseCFormReturn,
-} from '@robot-admin/naive-ui-components/C_Form'
-import { useSearchState } from '@robot-admin/naive-ui-components/C_FormSearch'
-import type { MenuExpose } from '@robot-admin/naive-ui-components/C_Menu'
-import { RobotNaiveUiResolver } from '@robot-admin/naive-ui-components/resolver'
+} from '@robot-admin/element-plus-components/C_Form'
+import { useSearchState } from '@robot-admin/element-plus-components/C_FormSearch'
+import type { MenuExpose } from '@robot-admin/element-plus-components/C_Menu'
+import { RobotElementPlusResolver } from '@robot-admin/element-plus-components/resolver'
 
 interface Model {
   name: string
@@ -49,11 +49,11 @@ const invalidField: FieldPath<Model> = 'missing'
 
 declare const menu: MenuExpose
 declare const search: ReturnType<typeof useSearchState>
-menu.menuRef?.showOption('settings')
-search.formRef.value?.restoreValidation()
+menu.menuRef?.open('settings')
+search.formRef.value?.clearValidate()
 const highlight: HighlightAPI = createHighlight({ autoDetect: true })
 const renderers = createFormRendererRegistry({
-  input: props => h(NInput, { ...props, clearable: true }),
+  input: props => h(ElInput, { ...props, clearable: true }),
 })
 const pluginOptions: ComponentLibOptions = { formRenderers: renderers }
 createApp({ render: () => null }).use(Components, pluginOptions)
@@ -61,7 +61,7 @@ void [
   Components.install,
   C_Form,
   C_Table,
-  RobotNaiveUiResolver,
+  RobotElementPlusResolver,
   name,
   field,
   invalidField,
@@ -205,8 +205,17 @@ void [
 ]
 
 // Generated validation rules must assign directly to the official UI contracts.
-const nativeRule: FormItemRule = PRESET_RULES.required('Name')
-const nativeRules: FormRules = {
-  name: [nativeRule, ...NAIVE_COMBOS.username()],
-}
-void nativeRules
+const nativeRule: FormItemRule = { required: true, message: 'Required' }
+const nativeRules: FormRules = { name: [nativeRule] }
+const mixedRules = defineFormOptions<Model>([
+  {
+    prop: 'name',
+    type: 'input',
+    rules: [
+      nativeRule,
+      ELEMENT_RULES.required('Name'),
+      ...ELEMENT_COMBOS.username(),
+    ],
+  },
+])
+void [nativeRules, mixedRules]

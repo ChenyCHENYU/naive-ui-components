@@ -16,13 +16,13 @@
       }}</span>
     </header>
     <div class="c-batch-result__toolbar">
-      <NSelect
-        v-model:value="filter"
+      <LocalSelect
+        v-model="filter"
         :options="options"
         size="small"
         :aria-label="t('batch.filterLabel')"
       />
-      <NButton
+      <ElButton
         v-if="showRetry"
         size="small"
         :disabled="!retryKeys.length"
@@ -35,7 +35,7 @@
           />
         </template>
         {{ t('batch.retry', { count: retryKeys.length }) }}
-      </NButton>
+      </ElButton>
     </div>
     <C_Table
       :data="rows"
@@ -43,19 +43,22 @@
       row-key="key"
       :config="tableConfig"
     />
-    <NPagination
+    <ElPagination
       v-if="filtered.length > pageSize"
-      v-model:page="page"
+      v-model:current-page="page"
       :page-size="pageSize"
-      :item-count="filtered.length"
+      :total="filtered.length"
       size="small"
     />
   </section>
 </template>
 
 <script setup lang="ts" generic="K extends string | number">
+  import { ElButton, ElPagination, ElTag } from 'element-plus'
+  import LocalSelect from '../C_Select/index.vue'
+
   import { h, computed } from 'vue'
-  import { NButton, NSelect, NTag, NPagination } from 'naive-ui'
+
   import C_Table from '../C_Table/index.vue'
   import type { TableColumn, TableConfig } from '../C_Table'
   import type { BatchOperationResult } from '../../core/batchPatch'
@@ -82,9 +85,9 @@
   const resolvedTitle = computed(() => props.title ?? t('batch.title'))
   const colors = {
     success: 'success',
-    failure: 'error',
+    failure: 'danger',
     conflict: 'warning',
-    skipped: 'default',
+    skipped: 'info',
   } as const
   const columns = computed(() => {
     const result: TableColumn<BatchOperationResult<K>>[] = [
@@ -95,7 +98,7 @@
         width: 90,
         render: row =>
           h(
-            NTag,
+            ElTag,
             { size: 'small', type: colors[row.status] },
             {
               default: () => t(`batch.${row.status}`),

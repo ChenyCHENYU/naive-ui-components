@@ -56,11 +56,11 @@
             @click="activation => runAction(entry, undefined, activation)"
             @dropdown-select="item => runAction(entry, item)"
           />
-          <NDivider
+          <ElDivider
             v-if="
               finalConfig.showDivider && index < buttonGroups[group].length - 1
             "
-            :vertical="finalConfig.dividerType === 'vertical'"
+            :direction="finalConfig.dividerType"
             class="action-divider"
             :class="{
               'action-divider--horizontal':
@@ -86,7 +86,7 @@
 <script setup lang="ts">
   import { useComponentDensity } from '../../composables/useComponentDensity'
   import { resolveComponentDensity } from '../../core/density'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { useComponentLocale } from '../../composables/useComponentLocale'
   import {
     computed,
@@ -95,17 +95,12 @@
     defineAsyncComponent,
     defineComponent,
     ref,
-    watchEffect,
     type DirectiveArguments,
     type PropType,
   } from 'vue'
-  import {
-    NButton,
-    NTooltip,
-    NDropdown,
-    NDivider,
-    useThemeVars,
-  } from 'naive-ui'
+  import { ElButton, ElTooltip, ElDivider } from 'element-plus'
+  import ActionMenu from './ActionMenu.vue'
+  import { resolveElementActionButton } from './elementButton'
   import { renderActionIcon } from './actionIcon'
   import { useActionGroups } from './useActionGroups'
   import { useActionTask } from '../../composables/useActionTask'
@@ -120,16 +115,13 @@
   } from './types'
   import {
     ACTION_BAR_DEFAULT_CONFIG,
-    SMALL_ACTION_BUTTON_THEME,
     SMALL_ACTION_ICON_SIZE,
-    resolveActionButtonProps,
     resolveActionPreset,
     resolveActionState,
   } from './presets'
 
   defineOptions({ name: 'C_ActionBar' })
-  const themeStyle = useComponentTheme()
-  const themeVars = useThemeVars()
+  const themeStyle = useElementComponentTheme()
   const scopedDensity = useComponentDensity()
   const { t } = useComponentLocale()
   // 仅翻译组件的默认文案；公开预设及独立解析函数保留原中文契约。
@@ -316,30 +308,16 @@
     setup(props, { emit }) {
       const canRun = () => canRunAction(props.action, props.taskKey)
       const resolvedAction = computed(() => resolveLabeledAction(props.action))
-      const dropdownOpen = ref(false)
-      watchEffect(() => {
-        if (
-          dropdownOpen.value &&
-          (!resolvedAction.value.dropdown?.length || !canRun())
-        )
-          dropdownOpen.value = false
-      })
-      const buttonSize = computed(
-        () =>
+      const buttonSize = computed(() => {
+        const size =
           resolvedAction.value.buttonProps?.size ||
           resolvedAction.value.size ||
           finalConfig.value.size
-      )
-      const resolvedButtonProps = computed(() =>
-        resolveActionButtonProps(resolvedAction.value, themeVars.value)
-      )
-      const buttonTheme = computed(() => {
-        const overrides = resolvedButtonProps.value?.themeOverrides
-        if (buttonSize.value !== 'small') return overrides
-        return overrides
-          ? { ...SMALL_ACTION_BUTTON_THEME, ...overrides }
-          : SMALL_ACTION_BUTTON_THEME
+        return size === 'default' ? 'medium' : size
       })
+      const presentation = computed(() =>
+        resolveElementActionButton(resolvedAction.value, buttonSize.value)
+      )
       const dropdownOptions = computed(() => {
         const { dropdown } = resolvedAction.value
         if (!dropdown) return []
@@ -349,11 +327,10 @@
             item => item.show === undefined || resolveActionState(item.show)
           )
           .map(item => {
-            const { icon } = item
             return {
               key: item.key,
               label: item.label,
-              icon: icon ? () => renderActionIcon(icon, 14) : undefined,
+              icon: item.icon,
               disabled: disabled || resolveActionState(item.disabled),
             }
           })
@@ -369,10 +346,7 @@
         const notifyNativeClick = (event: MouseEvent) => {
           const activation = { accepted: false, deadline: 0 }
           if (menu) {
-            if (canRun()) {
-              dropdownOpen.value = true
-              activation.accepted = true
-            }
+            activation.accepted = canRun()
           } else emit('click', activation)
           if (!activation.accepted) {
             event.preventDefault()
@@ -383,30 +357,47 @@
             listeners.forEach(listener => listener(event))
           else listeners?.(event)
         }
+        const { native, classes, style } = presentation.value
         const button = h(
-          NButton,
+          ElButton,
           {
-            type: resolvedAction.value.type || 'default',
-            size: buttonSize.value,
-            ...(menu && {
-              'aria-expanded': dropdownOpen.value,
-              onKeydown: (event: KeyboardEvent) => {
-                if (event.key === 'Tab') dropdownOpen.value = false
-              },
-            }),
-            ...resolvedButtonProps.value,
-            themeOverrides: buttonTheme.value,
+            ...native,
+            class: classes,
+            style,
+            tabindex: buttonProps?.focusable === false ? -1 : undefined,
             loading: isActionLoading(props.action, props.taskKey),
             disabled: isActionDisabled(props.action, props.taskKey),
             onClick: notifyNativeClick,
+            onKeydown: (event: KeyboardEvent) => {
+              if (
+                buttonProps?.keyboard === false &&
+                (event.key === 'Enter' || event.key === ' ')
+              )
+                event.preventDefault()
+            },
+            onMousedown: (event: MouseEvent) => {
+              if (buttonProps?.nativeFocusBehavior === false)
+                event.preventDefault()
+            },
           },
           {
-            default: () => resolvedAction.value.label,
-            icon:
-              icon && !buttonProps?.renderIcon
-                ? () =>
-                    renderActionIcon(icon, actionIconSizes[buttonSize.value])
-                : undefined,
+            default: () => {
+              const { label } = resolvedAction.value
+              if (isActionLoading(props.action, props.taskKey)) return label
+              const iconNode = buttonProps?.renderIcon
+                ? buttonProps.renderIcon()
+                : icon && !buttonProps?.icon
+                  ? renderActionIcon(icon, actionIconSizes[buttonSize.value])
+                  : null
+              const content = [iconNode, label]
+              return h(
+                'span',
+                { class: 'action-button__content' },
+                buttonProps?.iconPlacement === 'right'
+                  ? content.reverse()
+                  : content
+              )
+            },
           }
         )
 
@@ -423,13 +414,14 @@
         const button = createButtonVNode(menu)
         if (menu) {
           return h(
-            NDropdown,
+            ActionMenu,
             {
               disabled: !canRun(),
               options: dropdownOptions.value,
-              show: dropdownOpen.value,
-              'onUpdate:show': (show: boolean) => (dropdownOpen.value = show),
-              onClickoutside: () => (dropdownOpen.value = false),
+              tabindex:
+                resolvedAction.value.buttonProps?.focusable === false
+                  ? -1
+                  : undefined,
               onSelect: handleDropdownSelect,
             },
             () => button
@@ -437,11 +429,10 @@
         }
         return tooltip
           ? h(
-              NTooltip,
-              { placement: 'top' },
+              ElTooltip,
+              { placement: 'top', content: tooltip, enterable: false },
               {
-                trigger: () => button,
-                default: () => tooltip,
+                default: () => button,
               }
             )
           : button

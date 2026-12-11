@@ -7,7 +7,7 @@
     type WorkflowData,
     type WorkflowExpose,
     type WorkflowSlots,
-  } from '@robot-admin/naive-ui-components/C_WorkFlow'
+  } from '@robot-admin/element-plus-components/C_WorkFlow'
 
   const condition: Condition = {
     id: 'amount',

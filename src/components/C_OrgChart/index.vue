@@ -85,10 +85,9 @@
 </template>
 
 <script setup lang="ts" generic="T extends object = OrgChartNode">
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { computed, nextTick, onBeforeUnmount } from 'vue'
-  import { useThemeVars } from 'naive-ui'
-  import { useComponentLocale } from '../../component-config'
+  import { useComponentLocale } from '../../composables/useComponentLocale'
   import OrgNode from './OrgNode.vue'
   import { useOrgChartState } from './useOrgChartState'
   import { useOrgChartViewport } from './useOrgChartViewport'
@@ -120,21 +119,13 @@
   const emit = defineEmits<OrgChartEmits<T>>()
   defineSlots<OrgChartSlots<T>>()
   const { t } = useComponentLocale()
-  const componentTheme = useComponentTheme()
-  const theme = useThemeVars()
+  const componentTheme = useElementComponentTheme()
   const cssVars = computed(() => ({
     ...componentTheme.value,
     '--c-orgchart-line-color': props.lineColor,
     '--c-orgchart-line-width': `${Math.max(0, props.lineWidth)}px`,
     '--c-orgchart-node-spacing': `${Math.max(0, props.nodeSpacing)}px`,
     '--c-orgchart-level-spacing': `${Math.max(0, props.levelSpacing)}px`,
-    '--c-orgchart-theme-card': theme.value.cardColor,
-    '--c-orgchart-theme-border': theme.value.borderColor,
-    '--c-orgchart-theme-text': theme.value.textColor1,
-    '--c-orgchart-theme-text-secondary': theme.value.textColor2,
-    '--c-orgchart-theme-text-tertiary': theme.value.textColor3,
-    '--c-orgchart-theme-primary': theme.value.primaryColor,
-    '--c-orgchart-theme-font-family': theme.value.fontFamily,
   }))
   const {
     index,

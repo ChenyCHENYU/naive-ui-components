@@ -53,7 +53,7 @@ test('inline PDF renders inside its host and releases its owned URL', async () =
   })
   await flushPromises()
   expect(wrapper.find('.c-file-preview-inline iframe').exists()).toBe(true)
-  expect(document.querySelector('.n-modal')).toBeNull()
+  expect(document.querySelector('.c-file-preview-dialog')).toBeNull()
   expect(wrapper.find('.c-file-preview-inline').text()).toContain(
     '翻页、缩放与打印由浏览器提供'
   )

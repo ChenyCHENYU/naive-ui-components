@@ -3,7 +3,7 @@ import type { ComponentDensity } from '../../core/density'
 import type { ComponentLocale } from '../../core/contracts'
 import type { VNodeChild } from 'vue'
 import type { OptionRequest, OptionPage } from '../../core/optionSource'
-import type { PopoverProps } from 'naive-ui'
+import type { PopoverProps } from 'element-plus'
 
 export type DataPickerValue = string | number
 
@@ -139,10 +139,10 @@ export interface DataPickerProps<
   commitOnSelect?: boolean
   /** 快捷浮层几何；maxHeight 是候选表格高度上限，完整弹窗保持原布局。 */
   popup?: {
-    width?: PopoverProps['width']
+    width?: number | 'trigger'
     maxHeight?: number
     placement?: PopoverProps['placement']
-    to?: PopoverProps['to']
+    to?: PopoverProps['appendTo'] | false
   }
   /** 显式开启快捷多选的关闭态标签；省略时保留名称文本，0 仅显示数量。 */
   maxTagCount?: number

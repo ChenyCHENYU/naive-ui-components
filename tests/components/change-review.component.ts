@@ -78,7 +78,7 @@ describe('C_ChangeReview', () => {
       '未提供',
     ])
 
-    await wrapper.get('[role="checkbox"]').trigger('click')
+    await wrapper.get('input[type="checkbox"]').setValue(false)
     expect(
       wrapper.findAll('th[scope="row"]').map(cell => cell.text())
     ).toContain('标签')
@@ -87,7 +87,7 @@ describe('C_ChangeReview', () => {
     )
   })
 
-  test('仅有效字段可采纳，支持键盘取消选择并按字段顺序发出键', async () => {
+  test('仅有效字段可采纳，原生复选框取消选择并按字段顺序发出键', async () => {
     const keys = ref<ChangeReviewKey<Contract>[]>([
       'grade',
       'note',
@@ -110,19 +110,16 @@ describe('C_ChangeReview', () => {
     const wrapper = mount(Host)
     expect(wrapper.find('[aria-label="采纳 钢种"]').exists()).toBe(false)
     expect(wrapper.find('[aria-label="采纳 重点订单"]').exists()).toBe(false)
-    const note = wrapper.get('[role="checkbox"][aria-label="采纳 备注"]')
-    expect(note.attributes('aria-checked')).toBe('true')
+    const note = wrapper.get<HTMLInputElement>('[aria-label="采纳 备注"] input')
+    expect(note.element.checked).toBe(true)
     expect(wrapper.get('footer [role="status"]').text()).toBe('已选 1 项')
     await wrapper.get('footer button').trigger('click')
     expect(applied.value).toEqual(['note'])
 
-    await wrapper
-      .get('[role="checkbox"][aria-label="采纳 数量"]')
-      .trigger('click')
+    await wrapper.get('[aria-label="采纳 数量"] input').setValue(true)
     await wrapper.get('footer button').trigger('click')
     expect(applied.value).toEqual(['weight', 'note'])
-    await note.trigger('keydown', { key: ' ', code: 'Space' })
-    await note.trigger('keyup', { key: ' ', code: 'Space' })
+    await note.setValue(false)
     expect(keys.value).toEqual(['weight'])
   })
 
@@ -166,12 +163,12 @@ describe('C_ChangeReview', () => {
       },
     })
     expect(wrapper.text()).toContain('No field changes')
-    await wrapper.get('[role="checkbox"]').trigger('click')
+    await wrapper.get('input[type="checkbox"]').setValue(false)
     expect(wrapper.findAll('th[scope="row"]')).toHaveLength(1)
     expect(wrapper.get('em').text()).toBe('before: <img>')
     expect(wrapper.find('img').exists()).toBe(false)
     await wrapper.setProps({ fields: [] })
     expect(wrapper.text()).toContain('No fields to review')
-    expect(wrapper.find('[role="checkbox"]').exists()).toBe(false)
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
   })
 })

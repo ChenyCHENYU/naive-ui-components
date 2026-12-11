@@ -28,19 +28,25 @@
       <!-- 文件信息 -->
       <div class="file-list__info">
         <div class="file-list__name">
-          <NEllipsis :line-clamp="1">
+          <span
+            :style="{
+              display: '-webkit-box',
+              WebkitBoxOrient: 'vertical',
+              WebkitLineClamp: 1,
+              overflow: 'hidden',
+            }"
+          >
             {{ file.name }}
-          </NEllipsis>
+          </span>
         </div>
         <div class="file-list__meta">
           <span class="file-list__size">{{ formatFileSize(file.size) }}</span>
-          <NTag
-            :type="STATUS_TYPE[file.status] || 'default'"
-            size="tiny"
-            :bordered="false"
+          <ElTag
+            :type="elementTag(STATUS_TYPE[file.status] || 'default')"
+            size="small"
           >
             {{ statusLabel(file.status) }}
-          </NTag>
+          </ElTag>
           <span
             v-if="file.status === 'instant'"
             class="file-list__instant"
@@ -50,13 +56,13 @@
         </div>
 
         <!-- 进度条 -->
-        <NProgress
+        <ElProgress
           v-if="file.status === 'uploading' || file.status === 'hashing'"
           :percentage="file.percent"
-          :height="4"
-          :border-radius="2"
-          :show-indicator="false"
-          :status="file.status === 'hashing' ? 'info' : 'success'"
+          :show-text="false"
+          :status="
+            elementProgress(file.status === 'hashing' ? 'info' : 'success')
+          "
         />
 
         <!-- 分片进度描述 -->
@@ -83,11 +89,11 @@
 
       <!-- 操作按钮 -->
       <div class="file-list__actions">
-        <NButton
+        <ElButton
           v-if="file.status === 'error'"
           text
           type="warning"
-          size="tiny"
+          size="small"
           :disabled="disabled"
           :aria-label="t('upload.retry')"
           @click="emit('retry', file.uid)"
@@ -95,11 +101,11 @@
           <template #icon>
             <C_Icon name="mdi:refresh" />
           </template>
-        </NButton>
-        <NButton
+        </ElButton>
+        <ElButton
           text
-          type="error"
-          size="tiny"
+          type="danger"
+          size="small"
           :disabled="disabled"
           :aria-label="t('upload.remove')"
           @click="emit('remove', file.uid)"
@@ -107,14 +113,19 @@
           <template #icon>
             <C_Icon name="mdi:close" />
           </template>
-        </NButton>
+        </ElButton>
       </div>
     </div>
   </TransitionGroup>
 </template>
 
 <script setup lang="ts">
-  import { NProgress, NButton, NTag, NEllipsis } from 'naive-ui'
+  import { ElButton, ElProgress, ElTag } from 'element-plus'
+  import {
+    elementProgress,
+    elementTag,
+  } from '../../../adapters/element-plus/controls'
+
   import C_Icon from '../../C_Icon/index.vue'
   import { useUploadLocale } from '../locale'
   import type { UploadFileItem, UploadFileStatus } from '../types'

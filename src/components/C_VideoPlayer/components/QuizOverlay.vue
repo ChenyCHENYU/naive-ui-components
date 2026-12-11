@@ -24,8 +24,8 @@
         <!-- 选项 -->
         <div class="vp-quiz-options">
           <template v-if="quiz.type === 'multiple'">
-            <NCheckboxGroup
-              v-model:value="multiAnswer"
+            <ElCheckboxGroup
+              v-model="multiAnswer"
               :disabled="showResult"
             >
               <div
@@ -33,17 +33,17 @@
                 :key="opt.key"
                 class="vp-quiz-option"
               >
-                <NCheckbox
+                <ElCheckbox
                   :value="opt.key"
                   :label="`${opt.key}. ${opt.label}`"
                 />
               </div>
-            </NCheckboxGroup>
+            </ElCheckboxGroup>
           </template>
 
           <template v-else>
-            <NRadioGroup
-              v-model:value="singleAnswer"
+            <ElRadioGroup
+              v-model="singleAnswer"
               :disabled="showResult"
             >
               <div
@@ -51,12 +51,12 @@
                 :key="opt.key"
                 class="vp-quiz-option"
               >
-                <NRadio
+                <ElRadio
                   :value="opt.key"
                   :label="`${opt.key}. ${opt.label}`"
                 />
               </div>
-            </NRadioGroup>
+            </ElRadioGroup>
           </template>
         </div>
 
@@ -71,30 +71,30 @@
 
         <!-- 操作按钮 -->
         <div class="vp-quiz-actions">
-          <NButton
+          <ElButton
             v-if="!showResult"
             type="primary"
             :disabled="!hasAnswer"
             @click="$emit('submit')"
           >
             提交答案
-          </NButton>
+          </ElButton>
 
           <template v-else>
-            <NButton
+            <ElButton
               v-if="!isCorrect && quiz.required"
               type="warning"
               @click="$emit('retry')"
             >
               重新作答
-            </NButton>
-            <NButton
+            </ElButton>
+            <ElButton
               v-if="isCorrect || !quiz.required"
               type="primary"
               @click="$emit('close')"
             >
               继续学习
-            </NButton>
+            </ElButton>
           </template>
         </div>
       </div>
@@ -103,6 +103,14 @@
 </template>
 
 <script setup lang="ts">
+  import {
+    ElButton,
+    ElCheckbox,
+    ElCheckboxGroup,
+    ElRadio,
+    ElRadioGroup,
+  } from 'element-plus'
+
   import { ref, computed, watch } from 'vue'
   import type { VideoQuiz } from '../types'
 

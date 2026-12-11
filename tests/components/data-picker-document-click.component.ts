@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NModal } from 'naive-ui'
+import { ElDialog } from 'element-plus'
 import { defineComponent, h, ref } from 'vue'
 import C_DataPicker from '../../src/components/C_DataPicker/index.vue'
 import C_Table from '../../src/components/C_Table/index.vue'
@@ -12,7 +12,7 @@ import type {
 import type { TableInstance } from '../../src/components/C_Table/types'
 
 function clickWithDocumentCapture(element: Element): void {
-  element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+  element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
   element.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
   ;(element as HTMLElement).click()
 }
@@ -37,7 +37,7 @@ test('clicking outside closes a quick picker without stealing focus', async () =
   await flushPromises()
   expect(input.attributes('aria-expanded')).toBe('true')
 
-  outside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+  outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
   outside.focus()
   outside.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
   await flushPromises()
@@ -78,7 +78,7 @@ test('successful confirmation leaves a selection session opened from its callbac
   expect(await instance.confirm()).toBe(true)
   await flushPromises()
   expect(value.value).toBe(row.id)
-  expect(wrapper.getComponent(NModal).props('show')).toBe(true)
+  expect(wrapper.getComponent(ElDialog).props('modelValue')).toBe(true)
   expect(table().getSelectedRows()).toEqual([row])
   expect(wrapper.getComponent(C_DataPicker).emitted('cancel')).toBeUndefined()
 })
@@ -118,13 +118,10 @@ test('a real document-captured trigger click keeps keyword, category and checked
   await input.setValue('合金')
   await input.trigger('keydown', { key: 'Enter' })
   await flushPromises()
-  await wrapper
-    .getComponent(C_Tree)
-    .get('.n-tree-node-content')
-    .trigger('click')
+  await wrapper.getComponent(C_Tree).get('.c-tree-content').trigger('click')
   await flushPromises()
   const nativeTable = wrapper.getComponent(C_Table)
-  await nativeTable.get('.n-checkbox').trigger('click')
+  await nativeTable.get('input[type=checkbox]').setValue(true)
   await flushPromises()
   expect(
     (nativeTable.vm as unknown as TableInstance<Row>).getSelectedRows()
@@ -144,7 +141,7 @@ test('a real document-captured trigger click keeps keyword, category and checked
     await flushPromises()
     expect(captured).toHaveBeenCalledOnce()
     expect(captured.mock.calls[0][0].target).toBe(more)
-    expect(wrapper.getComponent(NModal).props('show')).toBe(true)
+    expect(wrapper.getComponent(ElDialog).props('modelValue')).toBe(true)
     const modalTable = wrapper.getComponent(C_Table)
       .vm as unknown as TableInstance<Row>
     expect(modalTable.getSelectedRows()).toEqual([records[0]])

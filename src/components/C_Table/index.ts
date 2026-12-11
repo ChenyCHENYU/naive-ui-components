@@ -20,6 +20,7 @@ export type {
   NormalTableColumn,
   GroupTableColumn,
   EditProps,
+  TableFormRule,
   BuiltInTableColumn,
   CustomAction,
   InlineTableAction,

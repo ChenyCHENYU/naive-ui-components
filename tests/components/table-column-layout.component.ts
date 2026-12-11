@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { h } from 'vue'
-import { NDataTable } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type {
   DataRecord,
@@ -11,7 +11,7 @@ import type {
 const data = [{ id: 1, name: 'Alice' }]
 const baseConfig = { toolbar: { show: false }, pagination: false as const }
 const finalColumns = (wrapper: VueWrapper) =>
-  wrapper.getComponent(NDataTable).props('columns') as unknown as Record<
+  wrapper.getComponent(TableSurface).props('columns') as unknown as Record<
     string,
     unknown
   >[]
@@ -35,7 +35,7 @@ describe('table column layout contracts', () => {
       40, 40, 50, 150,
     ])
     expect(finalColumns(wrapper)[3].minWidth).toBe(150)
-    expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(280)
+    expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(280)
     await wrapper.setProps({
       columns: [{ key: 'name', title: 'Name', width: 150 }],
     })
@@ -65,7 +65,7 @@ describe('table column layout contracts', () => {
       40, 40, 50, 120, 90, 150, 100,
     ])
     expect(result[5].minWidth).toBe(150)
-    expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(590)
+    expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(590)
     expect(columns[6].width).toBeUndefined()
     expect(wrapper.attributes('style')).toContain(
       '--c-table-native-width: 590px'
@@ -194,7 +194,7 @@ describe('table column layout contracts', () => {
       align: 'right',
       titleAlign: 'left',
     })
-    wrapper.getComponent(NDataTable).vm.$emit('update:expanded-row-keys', [1])
+    wrapper.getComponent(TableSurface).vm.$emit('update:expanded-row-keys', [1])
     await flushPromises()
     expect(wrapper.text()).toContain('Native expanded content')
     expect(renderExpand).toHaveBeenCalled()
@@ -272,7 +272,7 @@ describe('table column layout contracts', () => {
       true,
     ])
     expect([1, 2, 3].map(id => canExpand({ id }))).toEqual([true, false, false])
-    wrapper.getComponent(NDataTable).vm.$emit('update:expanded-row-keys', [1])
+    wrapper.getComponent(TableSurface).vm.$emit('update:expanded-row-keys', [1])
     await flushPromises()
     expect(wrapper.text()).toContain('Details 1')
     expect(wrapper.text()).not.toContain('Native-only content')
@@ -359,7 +359,7 @@ describe('table column layout contracts', () => {
     expect(finalColumns(wrapper).map(column => column.width)).toEqual([
       50, 120, 72,
     ])
-    expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(242)
+    expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(242)
     await wrapper.setProps({
       config: { ...baseConfig, display: { columnWidth: 88, scrollX: '60vw' } },
     })
@@ -367,12 +367,12 @@ describe('table column layout contracts', () => {
     expect(finalColumns(wrapper).map(column => column.width)).toEqual([
       50, 88, 72,
     ])
-    expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(210)
+    expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(210)
     await wrapper.setProps({
       config: { ...baseConfig, display: { columnWidth: 88 } },
     })
     await flushPromises()
-    expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(210)
+    expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(210)
   })
 
   test('automatic scrolling sums only final visible auxiliary, ordinary and action columns', async () => {
@@ -403,7 +403,7 @@ describe('table column layout contracts', () => {
       '88px',
       180,
     ])
-    expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(462)
+    expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(462)
   })
 
   test('automatic scrolling includes dynamically injected radio selection columns', async () => {
@@ -423,6 +423,6 @@ describe('table column layout contracts', () => {
       '_index',
       'name',
     ])
-    expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(230)
+    expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(230)
   })
 })

@@ -4,8 +4,8 @@
     C_ApprovalViewer,
     type ApprovalInstanceDetail,
     type ApprovalViewerSource,
-  } from '@robot-admin/naive-ui-components/C_ApprovalViewer'
-  import '@robot-admin/naive-ui-components/C_ApprovalViewer/style.css'
+  } from '@robot-admin/element-plus-components/C_ApprovalViewer'
+  import '@robot-admin/element-plus-components/C_ApprovalViewer/style.css'
 
   const orderNo = 'SO-2026-0821'
   const first = Date.UTC(2026, 9, 1, 1)

@@ -60,19 +60,6 @@ test('受控折叠请求被拒绝时不挂载、不通知且不覆盖持久化',
   }
 })
 
-import {
-  NMenu,
-  NInput,
-  NButton,
-  NTooltip,
-  NDropdown,
-  NPopover,
-  NScrollbar,
-  NTag,
-  NAvatar,
-  NSkeleton,
-  NSpin,
-} from 'naive-ui'
 import C_Menu from '../../src/components/C_Menu/index.vue'
 import C_Chat from '../../src/components/C_Chat/index.vue'
 import C_Tree from '../../src/components/C_Tree/index.vue'
@@ -85,20 +72,6 @@ import C_NotificationCenter from '../../src/components/C_NotificationCenter/inde
 import { useNotificationCore } from '../../src/components/C_NotificationCenter/composables/useNotificationCore'
 import { COMPONENT_LOCALE_KEY } from '../../src/context'
 import type { ComponentLocale } from '../../src/core/contracts'
-
-const components = {
-  NMenu,
-  NInput,
-  NButton,
-  NTooltip,
-  NDropdown,
-  NPopover,
-  NScrollbar,
-  NTag,
-  NAvatar,
-  NSkeleton,
-  NSpin,
-}
 
 test('原生菜单的数字0、数字父键及字符串同名键保持身份', async () => {
   const value = ref<string | number | null>(null)
@@ -121,19 +94,18 @@ test('原生菜单的数字0、数字父键及字符串同名键保持身份', a
             value.value = key
           },
         }),
-    }),
-    { global: { components } }
+    })
   )
-  const native = wrapper.getComponent(NMenu)
-  native.vm.$emit('update:value', 0)
-  await nextTick()
+  await wrapper.get('.el-sub-menu__title').trigger('click')
+  const items = wrapper.findAll('.el-menu-item')
+  await items[0].trigger('click')
   expect(value.value).toBe(0)
-  expect(native.props('expandedKeys')).toContain(10)
-  expect(native.props('value')).toBe(0)
-  native.vm.$emit('update:value', '0')
-  await nextTick()
+  expect(wrapper.get('.el-sub-menu').classes()).toContain('is-opened')
+  expect(items[0].classes()).toContain('is-active')
+  await items[1].trigger('click')
   expect(value.value).toBe('0')
-  expect(native.props('value')).toBe('0')
+  expect(items[0].classes()).not.toContain('is-active')
+  expect(items[1].classes()).toContain('is-active')
 })
 
 test('聊天草稿跟随联系人，删除联系人清理草稿，发送只清理当前草稿', async () => {
@@ -143,7 +115,6 @@ test('聊天草稿跟随联系人，删除联系人清理草稿，发送只清�
   ]
   const wrapper = mount(C_Chat, {
     props: { contacts, currentContactId: 'a' },
-    global: { components },
   })
   await wrapper.get('textarea').setValue('for A')
   await wrapper.setProps({ currentContactId: 'b' })
@@ -171,7 +142,6 @@ test('聊天长期切换只保留最近50个非空草稿', async () => {
   }))
   const wrapper = mount(C_Chat, {
     props: { contacts, currentContactId: '0' },
-    global: { components },
   })
   // 会话切换必须逐次提交到视图，不能并发改变同一实例。
   /* eslint-disable no-await-in-loop */
@@ -215,7 +185,6 @@ test('通用控件内置文案响应应用语言，同时保留显式业务文�
   }
   const wrapper = mount(host, {
     global: {
-      components,
       provide: { [COMPONENT_LOCALE_KEY as symbol]: config },
     },
   })
@@ -244,7 +213,6 @@ test('通知预览保留内置协议并允许类别标签、业务筛选和操�
       categoryOptions: [{ key: 'all', label: 'Inbox' }],
     },
     global: {
-      components,
       provide: { [COMPONENT_LOCALE_KEY as symbol]: { locale: 'en-US' } },
     },
     slots: {

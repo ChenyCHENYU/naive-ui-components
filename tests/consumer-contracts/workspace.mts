@@ -1,25 +1,25 @@
 import {
   createNumberCodec,
   createBatchPatch,
-} from '@robot-admin/naive-ui-components/data'
+} from '@robot-admin/element-plus-components/data'
 import {
   useDataResource,
   useTabbedQuery,
   useValidationScope,
   useFormArray,
-} from '@robot-admin/naive-ui-components/workflows'
-import { COMPONENT_LOCALE_KEY } from '@robot-admin/naive-ui-components/config'
+} from '@robot-admin/element-plus-components/workflows'
+import { COMPONENT_LOCALE_KEY } from '@robot-admin/element-plus-components/config'
 import type {
   DataPickerProps,
   DataPickerSource,
   DataPickerSourceInput,
-} from '@robot-admin/naive-ui-components/C_DataPicker'
+} from '@robot-admin/element-plus-components/C_DataPicker'
 import type {
   FormInstance,
   FormOption,
-} from '@robot-admin/naive-ui-components/C_Form'
-import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSearch'
-import type { TableColumn } from '@robot-admin/naive-ui-components/C_Table'
+} from '@robot-admin/element-plus-components/C_Form'
+import type { SearchFormItem } from '@robot-admin/element-plus-components/C_FormSearch'
+import type { TableColumn } from '@robot-admin/element-plus-components/C_Table'
 
 interface Item {
   id: string

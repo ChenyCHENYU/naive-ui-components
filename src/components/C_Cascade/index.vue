@@ -2,29 +2,30 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2025-05-28
  * @Description: 级联选择组件
- * @Migration: naive-ui-components 组件库迁移版本
  * Copyright (c) 2025 by CHENY, All Rights Reserved.
 -->
 <template>
-  <div class="n-cascade-selector">
-    <NSelect
+  <div class="c-cascade">
+    <ElSelect
       v-for="index in levels"
       :key="index"
-      :value="selectedValues[index]"
+      :model-value="selectedValues[index]"
       :options="levelOptions[index]"
       clearable
+      :empty-values="emptyValues"
+      :value-on-clear="null"
       :placeholder="placeholders[index]"
       :size="resolvedSize"
       :disabled="isLevelLocked(index)"
-      @update:value="handleChange(index, $event)"
-      class="n-select-item"
+      @update:model-value="handleChange(index, $event)"
+      class="c-cascade__level"
     />
   </div>
 </template>
 
 <script lang="ts" setup>
   import { ref, computed, watch } from 'vue'
-  import { NSelect } from 'naive-ui'
+  import { ElSelect } from 'element-plus'
   import {
     normalizeCascadeSelection,
     projectCascadeLevels,
@@ -45,13 +46,15 @@
   }>()
 
   const density = useComponentDensity(() => props.density)
-  const resolvedSize = computed(
-    () =>
+  const resolvedSize = computed(() => {
+    const size =
       props.size ??
       (density.value ? resolveComponentDensity(density.value).size : undefined)
-  )
+    return size === 'medium' ? 'default' : size
+  })
 
   const levels = [0, 1, 2]
+  const emptyValues = [null, undefined]
   const selectedValues = ref<(string | number | null)[]>([null, null, null])
 
   const projected = computed(() =>
@@ -124,11 +127,11 @@
 </script>
 
 <style scoped lang="scss">
-  .n-cascade-selector {
+  .c-cascade {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    .n-select-item {
+    .c-cascade__level {
       min-width: 0;
       flex: 1 1 120px;
     }

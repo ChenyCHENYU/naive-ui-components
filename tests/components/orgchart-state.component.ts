@@ -1,7 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { NConfigProvider, darkTheme } from 'naive-ui'
 import GenericOrgChart from '../../src/components/C_OrgChart/index.vue'
 import type {
   OrgChartExpose,
@@ -314,22 +313,38 @@ test('unmount cancels queued measurements and asynchronous view work', async () 
   expect(layout.observations[0].disconnect).toHaveBeenCalledOnce()
 })
 
-test('Naive theme changes only update component-scoped variables', async () => {
-  const dark = ref(false)
+test('Element theme variables and explicit graph overrides stay scoped per instance', async () => {
+  const color = ref('#7c3aed')
   const wrapper = mount(
-    defineComponent(
-      () => () =>
-        h(
-          NConfigProvider,
-          { theme: dark.value ? darkTheme : null },
-          { default: () => h(OrgChart, { data: data() }) }
-        )
-    )
+    defineComponent(() => () => [
+      h(
+        'section',
+        { class: 'theme-host', style: { '--el-color-primary': color.value } },
+        [h(OrgChart, { data: data() })]
+      ),
+      h(OrgChart, {
+        class: 'override-chart',
+        data: data(),
+        style: { '--c-orgchart-theme-primary': '#15803d' },
+      }),
+    ]),
+    { attachTo: document.body }
   )
-  const chart = wrapper.get('.c-orgchart')
-  const light = chart.element.getAttribute('style')
-  dark.value = true
+  const themed = wrapper.get<HTMLElement>('.theme-host')
+  const themeChart = themed.get<HTMLElement>('.c-orgchart')
+  const overrideChart = wrapper.get<HTMLElement>('.override-chart')
+  expect(
+    themeChart.element.style.getPropertyValue('--c-theme-primary')
+  ).toContain('var(--el-color-primary,')
+  color.value = '#0369a1'
   await nextTick()
-  expect(chart.element.getAttribute('style')).not.toBe(light)
+  expect(themed.element.style.getPropertyValue('--el-color-primary')).toBe(
+    '#0369a1'
+  )
+  expect(
+    overrideChart.element.style.getPropertyValue('--c-orgchart-theme-primary')
+  ).toBe('#15803d')
+  expect(themed.element.contains(overrideChart.element)).toBe(false)
   expect(document.documentElement.getAttribute('style')).toBeNull()
+  wrapper.unmount()
 })

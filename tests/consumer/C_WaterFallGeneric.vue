@@ -5,7 +5,7 @@
     type WaterFallProps,
     type WaterFallEmits,
     type WaterFallSlots,
-  } from '@robot-admin/naive-ui-components/C_WaterFall'
+  } from '@robot-admin/element-plus-components/C_WaterFall'
   import { ref, shallowRef } from 'vue'
 
   interface ProductCard {

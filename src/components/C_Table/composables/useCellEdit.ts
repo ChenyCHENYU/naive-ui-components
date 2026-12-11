@@ -5,7 +5,7 @@
  */
 
 import { getCurrentScope, onScopeDispose, ref } from 'vue'
-import type { DataTableRowKey } from 'naive-ui'
+import type { DataTableRowKey } from '../tableSurfaceTypes'
 import type { DataRecord, TableColumn } from '../types'
 import { flattenTableColumns } from '../helpers'
 import { cloneData } from '../../../utils/data'

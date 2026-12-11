@@ -1,5 +1,4 @@
-import type { VNodeChild } from 'vue'
-import type { AutoCompleteProps as NaiveAutoCompleteProps } from 'naive-ui'
+import type { InputHTMLAttributes, VNodeChild } from 'vue'
 import type { OptionSource, OptionValue } from '../../core/optionSource'
 import type { ComponentDensity } from '../../core/density'
 import type { ComponentLocale } from '../../core/contracts'
@@ -28,9 +27,10 @@ export interface AutoCompleteProps<
   clearable?: boolean
   loading?: boolean
   placeholder?: string
-  size?: NaiveAutoCompleteProps['size']
-  status?: NaiveAutoCompleteProps['status']
-  inputProps?: NaiveAutoCompleteProps['inputProps']
+  size?: 'tiny' | 'small' | 'medium' | 'default' | 'large'
+  status?: 'warning' | 'error'
+  inputProps?: InputHTMLAttributes
+  getShow?: () => boolean
   density?: ComponentDensity
   locale?: ComponentLocale
 }

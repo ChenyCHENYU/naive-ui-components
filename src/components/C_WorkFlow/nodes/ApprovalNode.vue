@@ -62,9 +62,8 @@
             >
               <div class="approver-info">
                 <div class="approver-avatar">
-                  <NAvatar
+                  <ElAvatar
                     :src="approver.avatar || getDefaultAvatar(approver.name)"
-                    :fallback-src="getDefaultAvatar(approver.name)"
                     size="small"
                   />
                 </div>
@@ -112,11 +111,13 @@
 </template>
 
 <script setup lang="ts">
+  import { ElAvatar } from 'element-plus'
+
   import WorkflowPorts from './WorkflowPorts.vue'
   import { WorkflowNodeBody, useWorkflowReadonly } from './workflowPresentation'
   const readonly = useWorkflowReadonly()
   import { computed, inject } from 'vue'
-  import { NAvatar } from 'naive-ui'
+
   import { C_Icon } from '../../C_Icon'
   import { getDefaultAvatar } from '../data'
 

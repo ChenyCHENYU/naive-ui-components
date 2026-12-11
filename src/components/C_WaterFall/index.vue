@@ -102,8 +102,10 @@
           v-if="props.loading"
           class="waterfall__status"
         >
-          <NSpin size="small" />
-          <span>加载中…</span>
+          <C_Loading
+            :size="20"
+            label="加载中…"
+          />
         </div>
         <div
           v-else-if="props.noMore"
@@ -111,11 +113,11 @@
         >
           没有更多了
         </div>
-        <NButton
+        <ElButton
           v-else-if="loadMorePaused"
           size="small"
           @click="resumeLoadMore"
-          >继续加载</NButton
+          >继续加载</ElButton
         >
       </slot>
     </div>
@@ -132,8 +134,9 @@
     onUnmounted,
     type Ref,
   } from 'vue'
-  import { NSpin, NButton } from 'naive-ui'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { ElButton } from 'element-plus'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
+  import C_Loading from '../C_Loading/index.vue'
   import type {
     WaterFallItem,
     WaterFallLayoutItem,
@@ -156,7 +159,7 @@
   import { useWaterFallWindow } from './composables/useWaterFallWindow'
 
   defineOptions({ name: 'C_WaterFall' })
-  const componentTheme = useComponentTheme()
+  const componentTheme = useElementComponentTheme()
 
   const props = withDefaults(defineProps<WaterFallProps<T>>(), {
     columns: undefined,

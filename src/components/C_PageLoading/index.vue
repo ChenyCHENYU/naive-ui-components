@@ -10,14 +10,10 @@
       <div
         v-if="show"
         class="c-page-loading"
-        :style="{
-          '--c-page-loading-surface': themeVars.cardColor,
-          '--c-page-loading-body': themeVars.bodyColor,
-          '--c-page-loading-border': themeVars.dividerColor,
-          '--c-page-loading-text': themeVars.textColor1,
-          '--c-page-loading-muted': themeVars.textColor3,
-          color: color || themeVars.primaryColor,
-        }"
+        :style="[
+          theme,
+          { color: color || 'var(--c-primary, var(--c-theme-primary))' },
+        ]"
       >
         <div
           class="c-page-loading__card"
@@ -102,13 +98,13 @@
 </template>
 
 <script setup lang="ts">
-  import { useThemeVars } from 'naive-ui'
-  import { useComponentLocale } from '../../component-config'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
+  import { useComponentLocale } from '../../composables/useComponentLocale'
   import type { PageLoadingProps } from './types'
 
   defineOptions({ name: 'C_PageLoading' })
   defineProps<PageLoadingProps>()
-  const themeVars = useThemeVars()
+  const theme = useElementComponentTheme()
   const { t } = useComponentLocale()
 </script>
 

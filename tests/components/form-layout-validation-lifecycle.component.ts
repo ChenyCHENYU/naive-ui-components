@@ -1,31 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h } from 'vue'
-import {
-  NBadge,
-  NButton,
-  NCard,
-  NEmpty,
-  NSpace,
-  NStep,
-  NSteps,
-  NTabPane,
-  NTabs,
-} from 'naive-ui'
+import { ElSteps } from 'element-plus'
 import Tabs from '../../src/components/C_Form/layouts/Tabs/index.vue'
 import Steps from '../../src/components/C_Form/layouts/Steps/index.vue'
 
-const components = {
-  NBadge,
-  NButton,
-  NCard,
-  NEmpty,
-  NSpace,
-  NStep,
-  NSteps,
-  NTabPane,
-  NTabs,
-}
 const deferred = () => {
   let resolve!: (value: boolean) => void
   let reject!: (error: unknown) => void
@@ -43,7 +22,6 @@ const tabs = [
 test('tab validation does not publish a removed source result as the new active tab', async () => {
   const validation = deferred()
   const wrapper = mount(Tabs, {
-    global: { components },
     props: {
       formItems: [],
       layoutConfig: { tabs: { tabs } },
@@ -71,7 +49,6 @@ test.each(['mounted', 'unmounted'] as const)(
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise)
     const wrapper = mount(Tabs, {
-      global: { components },
       props: {
         formItems: [],
         layoutConfig: { tabs: { tabs } },
@@ -95,7 +72,6 @@ test.each(['mounted', 'unmounted'] as const)(
 test('step validation rejection does not mark a replacement step as invalid', async () => {
   const validation = deferred()
   const wrapper = mount(Steps, {
-    global: { components },
     props: {
       formItems: [h('input', { path: 'a' }), h('input', { path: 'b' })],
       options: [{ layout: { step: 'a' } }, { layout: { step: 'b' } }],
@@ -112,7 +88,7 @@ test('step validation rejection does not mark a replacement step as invalid', as
   validation.reject(new Error('old A validation'))
   expect(await pending).toBe(false)
   await flushPromises()
-  expect(wrapper.findComponent(NSteps).props('status')).toBe('process')
+  expect(wrapper.findComponent(ElSteps).props('processStatus')).toBe('process')
   expect(wrapper.emitted('step-validate')).toBeUndefined()
 })
 
@@ -124,7 +100,6 @@ test('newer step validation owns the result for the same stable step', async () 
     .mockReturnValueOnce(first.promise)
     .mockReturnValueOnce(second.promise)
   const wrapper = mount(Steps, {
-    global: { components },
     props: {
       formItems: [h('input', { path: 'a' })],
       options: [{ layout: { step: 'a' } }],
@@ -140,6 +115,6 @@ test('newer step validation owns the result for the same stable step', async () 
   first.reject(new Error('old result'))
   expect(await old).toBe(false)
   await flushPromises()
-  expect(wrapper.findComponent(NSteps).props('status')).toBe('process')
+  expect(wrapper.findComponent(ElSteps).props('processStatus')).toBe('process')
   expect(wrapper.emitted('step-validate')).toEqual([[0]])
 })

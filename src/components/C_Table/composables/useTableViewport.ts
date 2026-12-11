@@ -3,7 +3,7 @@ import type {
   DataTableFilterState,
   DataTableInst,
   PaginationProps,
-} from 'naive-ui'
+} from '../tableSurfaceTypes'
 import type { DataRecord, PaginationConfig, TableColumn } from '../types'
 import { usePagination, type UsePaginationOptions } from './usePagination'
 import { useTableDataPipeline } from './useTableDataPipeline'
@@ -39,32 +39,19 @@ export function useTableViewport(options: TableViewportOptions) {
   })
   const nativePage = ref(native.value ? (native.value.defaultPage ?? 1) : 1)
   const nativePageSize = ref(defaultPageSize(native.value))
-  const nativePagination = computed(() =>
-    native.value
-      ? {
-          ...native.value,
-          defaultPage: nativePage.value,
-          defaultPageSize: nativePageSize.value,
-        }
-      : false
-  )
   const pipeline = useTableDataPipeline({
     data: options.data,
     columns: options.columns,
     remote,
   })
   const managed = usePagination({
-    // 原生模式由 Naive UI 筛选和排序，只有缺少公开读方法时才计算备用结果。
-    data: () =>
-      usesNative.value ? toValue(options.data) : pipeline.processedData.value,
+    data: () => pipeline.processedData.value,
     config: computed(() =>
       usesNative.value ? null : toValue(options.pagination)
     ),
     emit: options.emit,
   })
-  const localCount = () =>
-    options.table.value?.getFilteredAndSortedData?.().length ??
-    pipeline.filteredRowCount.value
+  const localCount = () => pipeline.filteredRowCount.value
 
   const pageSize = computed(() =>
     native.value
@@ -89,23 +76,38 @@ export function useTableViewport(options: TableViewportOptions) {
   const rowNumberOffset = computed(() =>
     currentPage.value === 1 ? 0 : (currentPage.value - 1) * pageSize.value
   )
-  const tableData = computed(() =>
-    usesNative.value ? toValue(options.data) : managed.paginatedData.value
-  )
   const displayedRows = computed(() => {
-    if (!usesNative.value) return tableData.value
-    const rows = options.table.value?.getCurrentPageData?.()
-    if (rows) return rows
+    if (!usesNative.value) return managed.paginatedData.value
     const source = pipeline.processedData.value
     if (!native.value || remote.value) return source
     const start = rowNumberOffset.value
     return source.slice(start, start + pageSize.value)
   })
+  const getMatchingRows = () => pipeline.processedData.value
 
-  const getMatchingRows = () =>
-    (usesNative.value
-      ? options.table.value?.getFilteredAndSortedData?.()
-      : undefined) ?? pipeline.processedData.value
+  function handleNativePageChange(page: number) {
+    nativePage.value = page
+  }
+
+  function handleNativePageSizeChange(size: number) {
+    nativePageSize.value = size
+  }
+
+  const nativePagination = computed(() =>
+    native.value
+      ? {
+          ...native.value,
+          page: currentPage.value,
+          pageSize: pageSize.value,
+          itemCount:
+            remote.value && native.value.pageCount !== undefined
+              ? native.value.itemCount
+              : remote.value
+                ? (native.value.itemCount ?? toValue(options.data).length)
+                : localCount(),
+        }
+      : false
+  )
 
   function handleFilterChange(filters: DataTableFilterState) {
     pipeline.setFilters(filters)
@@ -150,18 +152,12 @@ export function useTableViewport(options: TableViewportOptions) {
     displayedRows,
     hasLocalSort: pipeline.hasLocalSort,
     getMatchingRows,
-    tableData,
-    // 管理模式已经向 Naive UI 提供当前页，避免内部再次筛选或分页。
-    tableRemote: computed(() => !usesNative.value || remote.value),
+    tableData: displayedRows,
     remote,
     nativePagination,
     managedPagination: managed.paginationConfig,
-    handleNativePageChange: (page: number) => {
-      nativePage.value = page
-    },
-    handleNativePageSizeChange: (size: number) => {
-      nativePageSize.value = size
-    },
+    handleNativePageChange,
+    handleNativePageSizeChange,
     handleSorterChange: pipeline.setSorter,
     handleFilterChange,
     discardColumns: pipeline.discardColumns,

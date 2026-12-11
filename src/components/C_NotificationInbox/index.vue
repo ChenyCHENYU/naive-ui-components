@@ -9,14 +9,14 @@
         role="group"
         :aria-label="t('inbox.views')"
       >
-        <NButton
+        <ElButton
           v-for="view in views"
           :key="view.key"
           :aria-pressed="activeView === view.key"
-          :type="activeView === view.key ? 'primary' : 'default'"
+          :type="elementButton(activeView === view.key ? 'primary' : 'default')"
           :disabled="view.disabled"
           size="small"
-          secondary
+          plain
           @click="selectView(view.key)"
         >
           {{ view.label }}
@@ -26,7 +26,7 @@
           >
             {{ view.count }}
           </span>
-        </NButton>
+        </ElButton>
       </div>
       <slot name="toolbar" />
     </div>
@@ -36,14 +36,14 @@
       class="c-notification-inbox__state"
     >
       {{ error }}
-      <NButton
+      <ElButton
         text
         size="small"
         :disabled="loading"
         @click="emit('retry')"
       >
         {{ t('common.retry') }}
-      </NButton>
+      </ElButton>
     </div>
     <div :aria-busy="loading">
       <ol
@@ -70,26 +70,25 @@
             @click="selectItem(item)"
           >
             <template #badges>
-              <NTag
+              <ElTag
                 v-for="(badge, badgeIndex) in itemBadges"
                 :key="badgeIndex"
-                :type="badge.type"
-                :bordered="false"
-                size="tiny"
+                :type="elementTag(badge.type)"
+                size="small"
                 round
-                >{{ badge.label }}</NTag
+                >{{ badge.label }}</ElTag
               >
             </template>
             <template #actions>
-              <NButton
+              <ElButton
                 v-for="action in itemActions"
                 :key="action.key"
-                :type="action.type"
+                :type="elementButton(action.type)"
                 :disabled="loading || pending.has(item.id) || action.disabled"
-                size="tiny"
-                secondary
+                size="small"
+                plain
                 @click="dispatch(action.key, item)"
-                >{{ action.label }}</NButton
+                >{{ action.label }}</ElButton
               >
             </template>
           </NotificationItem>
@@ -123,8 +122,14 @@
   lang="ts"
   generic="T extends NotificationMessage, V extends string, A extends string"
 >
+  import { ElButton, ElTag } from 'element-plus'
+  import {
+    elementButton,
+    elementTag,
+  } from '../../adapters/element-plus/controls'
+
   import { computed, inject, provide } from 'vue'
-  import { NButton, NTag } from 'naive-ui'
+
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { COMPONENT_LOCALE_KEY } from '../../context'
   import NotificationItem from '../C_NotificationCenter/components/NotificationItem.vue'

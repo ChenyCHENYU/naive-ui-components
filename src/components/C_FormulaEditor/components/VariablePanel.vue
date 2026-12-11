@@ -32,11 +32,11 @@
 
     <!-- 搜索框 -->
     <div class="variable-panel__search">
-      <NInput
-        v-model:value="searchText"
+      <ElInput
+        v-model="searchText"
         size="small"
         placeholder="搜索变量或函数"
-        :input-props="{ 'aria-label': '搜索变量或函数' }"
+        v-bind="{ 'aria-label': '搜索变量或函数' }"
         clearable
       >
         <template #prefix>
@@ -45,11 +45,11 @@
             :size="16"
           />
         </template>
-      </NInput>
+      </ElInput>
     </div>
 
     <!-- 变量列表 -->
-    <NScrollbar
+    <ElScrollbar
       v-if="activeTab === 'variable'"
       class="variable-panel__list"
     >
@@ -102,15 +102,14 @@
           </div>
         </div>
       </template>
-      <NEmpty
+      <ElEmpty
         v-else
-        size="small"
         description="无匹配变量"
       />
-    </NScrollbar>
+    </ElScrollbar>
 
     <!-- 函数列表 -->
-    <NScrollbar
+    <ElScrollbar
       v-else
       class="variable-panel__list"
     >
@@ -135,18 +134,19 @@
           </div>
         </button>
       </template>
-      <NEmpty
+      <ElEmpty
         v-else
-        size="small"
         description="无匹配函数"
       />
-    </NScrollbar>
+    </ElScrollbar>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElEmpty, ElInput, ElScrollbar } from 'element-plus'
+
   import { ref, computed, watch } from 'vue'
-  import { NInput, NScrollbar, NEmpty } from 'naive-ui'
+
   import type {
     FormulaFunction,
     FormulaVariable,

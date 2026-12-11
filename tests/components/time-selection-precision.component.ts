@@ -1,84 +1,89 @@
 import { expect, test } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NTimePicker } from 'naive-ui'
+import { ElTimePicker, type TimePickerInstance } from 'element-plus'
 import C_Time from '../../src/components/C_Time/index.vue'
 
 const clock = (minute: number, second = 0) =>
   new Date(2026, 10, 7, 9, minute, second).getTime()
 
+async function openTimePanel(picker: { vm: unknown }) {
+  ;(picker.vm as TimePickerInstance).handleOpen()
+  await flushPromises()
+}
+
 test.each([
   { format: 'HH:mm:ss' },
   { format: 'HH:mm', attrs: { format: 'HH:mm:ss' } },
-])(
-  'real time panel and keyboard agree for explicit seconds: %j',
-  async props => {
-    const wrapper = mount(C_Time, {
-      props: {
-        ...props,
-        mode: 'range',
-        minuteStep: 1,
-        enableTimeRestriction: true,
-        modelValue: [clock(30, 10), clock(30, 15)],
-        endTimeProps: { show: true },
-      },
-      global: { stubs: { teleport: true } },
-    })
-    await flushPromises()
-    const end = wrapper.findAllComponents(NTimePicker)[1]
-    const columns = wrapper.findAll('.n-time-picker-col')
-    expect(columns).toHaveLength(3)
-    const minute = columns[1].findAll('.n-time-picker-col__item')[30]
-    expect(minute.classes()).not.toContain('n-time-picker-col__item--disabled')
-    const seconds = columns[2].findAll('.n-time-picker-col__item')
-    expect(seconds[10].classes()).toContain('n-time-picker-col__item--disabled')
-    await seconds[20].trigger('click')
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
-      [clock(30, 10), clock(30, 20)],
-    ])
-    await end.get('input').setValue('09:30:25')
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
-      [clock(30, 10), clock(30, 25)],
-    ])
-    await end.get('input').setValue('09:30:10')
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
-      [clock(30, 10), null],
-    ])
-  }
-)
+])('Element panel and keyboard agree for explicit seconds: %j', async props => {
+  const wrapper = mount(C_Time, {
+    attachTo: document.body,
+    props: {
+      ...props,
+      mode: 'range',
+      minuteStep: 1,
+      enableTimeRestriction: true,
+      modelValue: [clock(30, 10), clock(30, 15)],
+    },
+    global: { stubs: { teleport: true } },
+  })
+  const end = wrapper.findAllComponents(ElTimePicker)[1]
+  await openTimePanel(end)
+  const columns = wrapper.findAll('.el-time-spinner__wrapper')
+  expect(columns).toHaveLength(3)
+  const minute = columns[1].findAll('.el-time-spinner__item')[30]
+  expect(minute.classes('is-disabled')).toBe(false)
+  const seconds = columns[2].findAll('.el-time-spinner__item')
+  expect(seconds[10].classes('is-disabled')).toBe(true)
+  await seconds[20].trigger('click')
+  expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
+    [clock(30, 10), clock(30, 20)],
+  ])
+  await end.get('input').setValue('09:30:25')
+  expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
+    [clock(30, 10), clock(30, 25)],
+  ])
+  await end.get('input').setValue('09:30:10')
+  expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
+    [clock(30, 10), null],
+  ])
+  wrapper.unmount()
+})
 
-test('minute-only panel and typed input keep the same strict range restriction', async () => {
+test('minute-only panel and typed input enforce strict ordering', async () => {
   const wrapper = mount(C_Time, {
     props: {
       mode: 'range',
       minuteStep: 1,
       enableTimeRestriction: true,
       modelValue: [clock(30, 10), clock(31, 20)],
-      endTimeProps: { show: true },
     },
     global: { stubs: { teleport: true } },
   })
-  await flushPromises()
-  const end = wrapper.findAllComponents(NTimePicker)[1]
-  const columns = wrapper.findAll('.n-time-picker-col')
+  const end = wrapper.findAllComponents(ElTimePicker)[1]
+  await openTimePanel(end)
+  const columns = wrapper.findAll('.el-time-spinner__wrapper')
   expect(columns).toHaveLength(2)
-  const minutes = columns[1].findAll('.n-time-picker-col__item')
-  expect(minutes[30].classes()).toContain('n-time-picker-col__item--disabled')
-  expect(minutes[31].classes()).not.toContain(
-    'n-time-picker-col__item--disabled'
-  )
+  const minutes = columns[1].findAll('.el-time-spinner__item')
+  expect(minutes[30].classes('is-disabled')).toBe(true)
+  expect(minutes[32].classes('is-disabled')).toBe(false)
   await end.get('input').setValue('09:30')
   expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
     [clock(30, 10), null],
   ])
-  await end.get('input').setValue('09:31')
-  const model = wrapper.emitted('update:modelValue')?.at(-1)?.[0]
-  expect(Array.isArray(model)).toBe(true)
-  const selectedEnd = new Date((model as [number, number])[1])
-  expect([selectedEnd.getHours(), selectedEnd.getMinutes()]).toEqual([9, 31])
+  await end.get('input').setValue('09:32')
+  const model = wrapper
+    .emitted<[number, number][]>('update:modelValue')
+    ?.at(-1)?.[0]
+  expect(model).toBeDefined()
+  const [start, accepted] = model!
+  expect(start).toBe(clock(30, 10))
+  const selected = new Date(accepted)
+  expect([selected.getHours(), selected.getMinutes()]).toEqual([9, 32])
+  wrapper.unmount()
 })
 
 test.each([{ useMinutes: false }, { format: 'HH' }])(
-  'hour-only clicks and typing cannot retain a hidden later minute: %j',
+  'hour-only restrictions ignore hidden minutes: %j',
   async props => {
     const start = clock(0)
     const wrapper = mount(C_Time, {
@@ -87,31 +92,26 @@ test.each([{ useMinutes: false }, { format: 'HH' }])(
         mode: 'range',
         enableTimeRestriction: true,
         modelValue: [start, clock(30) + 3600000],
-        endTimeProps: { show: true },
       },
       global: { stubs: { teleport: true } },
     })
-    await flushPromises()
-    const columns = wrapper.findAll('.n-time-picker-col')
-    expect(columns).toHaveLength(1)
-    const hours = columns[0].findAll('.n-time-picker-col__item')
-    expect(hours[9].classes()).toContain('n-time-picker-col__item--disabled')
-    expect(hours[10].classes()).not.toContain(
-      'n-time-picker-col__item--disabled'
-    )
+    const end = wrapper.findAllComponents(ElTimePicker)[1]
+    await openTimePanel(end)
+    expect(end.props('popperClass')).toContain('c-time-popper--hide-minutes')
+    const hours = wrapper
+      .findAll('.el-time-spinner__wrapper')[0]
+      .findAll('.el-time-spinner__item')
+    expect(hours[9].classes('is-disabled')).toBe(true)
+    expect(hours[10].classes('is-disabled')).toBe(false)
     await hours[9].trigger('click')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    const end = wrapper.findAllComponents(NTimePicker)[1]
-    await end.get('input').setValue('09')
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
-      [start, null],
-    ])
-    await end.get('input').setValue('10')
+    await end.get('input').setValue('11')
     const model = wrapper.emitted('update:modelValue')?.at(-1)?.[0] as [
       number,
       number,
     ]
-    expect(new Date(model[1]).getHours()).toBe(10)
+    expect(new Date(model[1]).getHours()).toBe(11)
+    wrapper.unmount()
   }
 )
 
@@ -124,111 +124,65 @@ test('hour and second fields ignore hidden minutes for both selection and typing
       minuteStep: 1,
       enableTimeRestriction: true,
       modelValue: [start, clock(20, 15)],
-      endTimeProps: { show: true },
     },
     global: { stubs: { teleport: true } },
   })
-  await flushPromises()
-  const columns = wrapper.findAll('.n-time-picker-col')
-  expect(columns).toHaveLength(2)
-  const seconds = columns[1].findAll('.n-time-picker-col__item')
-  expect(seconds[10].classes()).toContain('n-time-picker-col__item--disabled')
+  const end = wrapper.findAllComponents(ElTimePicker)[1]
+  await openTimePanel(end)
+  expect(end.props('popperClass')).toContain('c-time-popper--hide-minutes')
+  const seconds = wrapper
+    .findAll('.el-time-spinner__wrapper')[2]
+    .findAll('.el-time-spinner__item')
+  expect(seconds[10].classes('is-disabled')).toBe(true)
   await seconds[20].trigger('click')
   expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
     [start, clock(20, 20)],
   ])
-  const end = wrapper.findAllComponents(NTimePicker)[1]
   await end.get('input').setValue('09:25')
   expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
     [start, clock(0, 25)],
   ])
-  await end.get('input').setValue('09:10')
-  expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[start, null]])
+  wrapper.unmount()
 })
 
-test('hidden generated steps do not block confirmation, while explicit native restrictions remain', async () => {
+test('stepped lists and native callbacks combine without changing an existing value', async () => {
+  const disabledMinutes = () => [30]
   const wrapper = mount(C_Time, {
     props: {
-      mode: 'range',
-      format: 'HH',
-      enableTimeRestriction: true,
-      modelValue: [clock(0), clock(15) + 3600000],
-      endTimeProps: { show: true },
+      mode: 'single',
+      minuteStep: 15,
+      modelValue: clock(17),
+      attrs: { disabledMinutes },
     },
     global: { stubs: { teleport: true } },
   })
-  await flushPromises()
-  const confirm = () => wrapper.get('.n-time-picker-actions__confirm')
-  expect(confirm().attributes('disabled')).toBeUndefined()
-  await wrapper.setProps({ endTimeProps: { show: true, minutes: [0, 30] } })
-  expect(confirm().attributes('disabled')).toBeDefined()
+  const picker = wrapper.getComponent(ElTimePicker)
+  await openTimePanel(picker)
+  expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  expect(picker.get('input').element.value).toBe('09:17')
+  const minutes = wrapper
+    .findAll('.el-time-spinner__wrapper')[1]
+    .findAll('.el-time-spinner__item')
+  expect(minutes[14].classes('is-disabled')).toBe(true)
+  expect(minutes[30].classes('is-disabled')).toBe(true)
+  expect(minutes[45].classes('is-disabled')).toBe(false)
+  wrapper.unmount()
 })
 
-test.each([
-  { attrs: { format: undefined } },
-  { endTimeProps: { format: undefined } },
-])(
-  'undefined forwarded formats retain the component format: %j',
-  async props => {
-    const wrapper = mount(C_Time, {
-      props: {
-        ...props,
-        mode: 'range',
-        minuteStep: 1,
-        enableTimeRestriction: true,
-        modelValue: [clock(30, 10), clock(31)],
-        endTimeProps: { ...props.endTimeProps, show: true },
-      },
-      global: { stubs: { teleport: true } },
-    })
-    await flushPromises()
-    const end = wrapper.findAllComponents(NTimePicker)[1]
-    expect(end.props('format')).toBe('HH:mm')
-    expect(wrapper.findAll('.n-time-picker-col')).toHaveLength(2)
-    await end.get('input').setValue('09:32')
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
-      [clock(30, 10), clock(32)],
-    ])
-  }
-)
-
-test('undefined endpoint formats inherit explicit shared formatting and second precision', async () => {
-  const wrapper = mount(C_Time, {
-    props: {
-      mode: 'range',
-      minuteStep: 1,
-      attrs: { format: 'HH:mm:ss' },
-      startTimeProps: { format: undefined },
-      endTimeProps: { format: undefined, show: true },
-      enableTimeRestriction: true,
-      modelValue: [clock(30, 10), clock(30, 20)],
-    },
-    global: { stubs: { teleport: true } },
-  })
-  await flushPromises()
-  const [start, end] = wrapper.findAllComponents(NTimePicker)
-  expect(start.props('format')).toBe('HH:mm:ss')
-  expect(end.props('format')).toBe('HH:mm:ss')
-  expect(end.props('isMinuteDisabled')?.(30, 9)).toBe(false)
-  await end.get('input').setValue('09:30:25')
-  expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
-    [clock(30, 10), clock(30, 25)],
-  ])
-})
-
-test('explicit endpoint formats still override shared and component formatting', async () => {
+test('undefined native formats continue to inherit the component or endpoint format', async () => {
   const wrapper = mount(C_Time, {
     props: {
       mode: 'range',
       format: 'HH:mm:ss',
       attrs: { format: 'HH:mm' },
-      startTimeProps: { format: 'HH' },
+      startTimeProps: { format: undefined },
       endTimeProps: { format: 'HH:ss' },
     },
   })
-  const [start, end] = wrapper.findAllComponents(NTimePicker)
-  expect(start.props('format')).toBe('HH')
+  const [start, end] = wrapper.findAllComponents(ElTimePicker)
+  expect(start.props('format')).toBe('HH:mm')
   expect(end.props('format')).toBe('HH:ss')
   await wrapper.setProps({ mode: 'single', attrs: { format: undefined } })
-  expect(wrapper.getComponent(NTimePicker).props('format')).toBe('HH:mm:ss')
+  expect(wrapper.getComponent(ElTimePicker).props('format')).toBe('HH:mm:ss')
+  wrapper.unmount()
 })

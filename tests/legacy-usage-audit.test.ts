@@ -8,7 +8,7 @@ import {
   auditLegacySource,
 } from '../scripts/check-legacy-usage.js'
 
-const pkg = '@robot-admin/naive-ui-components'
+const pkg = '@robot-admin/element-plus-components'
 const audit = (
   source: string,
   filename = 'consumer.vue',

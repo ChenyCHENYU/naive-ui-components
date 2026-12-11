@@ -12,9 +12,8 @@
     class="c-grid-layout"
   >
     <!-- 配置面板 -->
-    <NCard
+    <LayoutCard
       v-if="showConfigPanel"
-      :size="controlSize ?? 'small'"
       :bordered="false"
       class="config-panel"
     >
@@ -37,40 +36,39 @@
           <span class="config-label">{{ control.label }}:</span>
           <component
             :is="control.component"
-            :value="control.value"
+            :model-value="control.value"
             v-bind="control.props"
-            @update:value="control.update"
+            @update:model-value="control.update"
           />
         </div>
       </div>
-    </NCard>
+    </LayoutCard>
 
     <!-- 网格容器 -->
-    <NGrid
-      v-bind="gridProps"
+    <div
+      :style="gridStyle"
       class="grid-container"
     >
-      <NGridItem
+      <div
         v-for="(item, index) in formItems"
         :key="getItemKey(item, index)"
-        v-bind="getItemProps(index)"
+        :style="getItemStyle(index)"
         class="grid-item"
       >
         <div class="item-wrapper">
           <component :is="item" />
         </div>
-      </NGridItem>
-    </NGrid>
+      </div>
+    </div>
 
     <!-- 统计信息 -->
-    <NAlert
+    <ElAlert
       v-if="showStats"
       type="info"
       :show-icon="false"
-      size="small"
       class="grid-stats"
     >
-      <template #header>
+      <template #title>
         <C_Icon
           :name="'mdi:information-outline'"
           :size="16"
@@ -78,13 +76,22 @@
         网格信息
       </template>
       {{ statsText }}
-    </NAlert>
+    </ElAlert>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { ref, reactive, computed, watch, type VNode } from 'vue'
-  import { NInputNumber, NSwitch } from 'naive-ui'
+  import { ElAlert, ElInputNumber, ElSwitch } from 'element-plus'
+  import LayoutCard from '../LayoutCard.vue'
+  import { nativeSize } from '../../../../adapters/element-plus/fieldProps'
+  import {
+    ref,
+    reactive,
+    computed,
+    watch,
+    type Component,
+    type VNode,
+  } from 'vue'
   import type { GridLayoutConfig, FormOption } from '../../types'
   import C_Icon from '../../../C_Icon/index.vue'
   import { useGridWidth } from './useGridWidth'
@@ -147,7 +154,7 @@
       : 0
   })
 
-  /* 间距不能耗尽所有轨道；数值上限也交给 Naive 原生处理 offset。 */
+  /* 间距不能耗尽所有轨道；根据列数与容器宽度取上限。 */
   const xGap = computed(() => {
     const gap = gridConfig.value.xGap ?? effectiveConfig.value.gutter
     return effectiveConfig.value.responsive && width.value > 0
@@ -163,40 +170,63 @@
       gridConfig.value.yGap ??
       gridConfig.value.yGutter ??
       effectiveConfig.value.gutter,
-    responsive: effectiveConfig.value.responsive ? 'screen' : 'self',
+  }))
+
+  const gridStyle = computed(() => ({
+    display: 'grid',
+    gridTemplateColumns: `repeat(${gridProps.value.cols}, minmax(0, 1fr))`,
+    columnGap: `${gridProps.value.xGap}px`,
+    rowGap: `${gridProps.value.yGap}px`,
   }))
 
   /* 配置控件定义 */
-  const configControls = computed(() => [
+  const configControls = computed<
+    Array<{
+      key: string
+      label: string
+      component: Component
+      value: number | boolean
+      update: (value: unknown) => void
+      props: Record<string, unknown>
+    }>
+  >(() => [
     {
       key: 'cols',
       label: '列数',
-      component: NInputNumber,
+      component: ElInputNumber,
       value: internalConfig.cols,
-      update: (value: number | boolean | null) => {
+      update: (value: unknown) => {
         if (typeof value === 'number') internalConfig.cols = value
       },
-      props: { min: 1, max: 48, size: props.controlSize ?? ('small' as const) },
+      props: {
+        min: 1,
+        max: 48,
+        size: nativeSize(props.controlSize) ?? 'small',
+      },
     },
     {
       key: 'gutter',
       label: '间距',
-      component: NInputNumber,
+      component: ElInputNumber,
       value: internalConfig.gutter,
-      update: (value: number | boolean | null) => {
+      update: (value: unknown) => {
         if (typeof value === 'number') internalConfig.gutter = value
       },
-      props: { min: 0, max: 48, size: props.controlSize ?? ('small' as const) },
+      props: {
+        min: 0,
+        max: 48,
+        size: nativeSize(props.controlSize) ?? 'small',
+      },
     },
     {
       key: 'responsive',
       label: '响应式',
-      component: NSwitch,
+      component: ElSwitch,
       value: internalConfig.responsive,
-      update: (value: number | boolean | null) => {
+      update: (value: unknown) => {
         if (typeof value === 'boolean') internalConfig.responsive = value
       },
-      props: { size: props.controlSize ?? ('small' as const) },
+      props: { size: nativeSize(props.controlSize) ?? 'small' },
     },
   ])
 
@@ -242,7 +272,7 @@
     return cols <= 12 ? cols : cols <= 24 ? 12 : 8
   }
 
-  /** 仅使用公开 CSS grid 轨道/间距预算，不接管 Naive 的 offset 和换行。 */
+  /** 仅使用公开 CSS grid 轨道/间距预算，保留字段的原始列跨度。 */
   const expandSpan = (span: number): number => {
     if (!minimumWidth.value || width.value <= 0) return span
     const { cols } = effectiveConfig.value
@@ -274,6 +304,21 @@
           ? offset
           : 0,
       suffix: Boolean(suffix),
+    }
+  }
+
+  function getItemStyle(index: number) {
+    const item = getItemProps(index)
+    const { cols, xGap } = gridProps.value
+    const span = Math.min(item.span + item.offset, cols)
+    const anchored = item.suffix && index === props.formItems.length - 1
+    const start = anchored ? cols + 1 - span : `span ${span}`
+    const trackWidth = `(100% - ${(span - 1) * xGap}px) / ${span}`
+    return {
+      gridColumn: `${start} / span ${span}`,
+      marginInlineStart: item.offset
+        ? `calc((${trackWidth} + ${xGap}px) * ${item.offset})`
+        : undefined,
     }
   }
 

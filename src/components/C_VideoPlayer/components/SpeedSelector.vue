@@ -8,19 +8,19 @@
 
 <template>
   <div class="vp-speed-selector">
-    <NPopover
+    <ElPopover
       trigger="click"
       placement="top"
       :show-arrow="false"
     >
-      <template #trigger>
-        <NButton
-          quaternary
+      <template #reference>
+        <ElButton
+          text
           size="small"
           class="vp-speed-btn"
         >
           {{ currentRate === 1 ? '倍速' : `${currentRate}x` }}
-        </NButton>
+        </ElButton>
       </template>
 
       <div class="vp-speed-list">
@@ -34,11 +34,13 @@
           {{ rate === 1 ? '正常' : `${rate}x` }}
         </div>
       </div>
-    </NPopover>
+    </ElPopover>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElPopover } from 'element-plus'
+
   import { DEFAULT_PLAYBACK_RATES } from '../constants'
   import type { PlaybackRate } from '../types'
 

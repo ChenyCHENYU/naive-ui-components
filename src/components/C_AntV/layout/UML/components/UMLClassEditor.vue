@@ -1,31 +1,31 @@
 <template>
-  <NDrawer
-    :show="show"
-    width="450"
+  <ElDrawer
+    :model-value="show"
+    :size="450"
     title="编辑类"
-    @update:show="emit('update:show', $event)"
+    @update:model-value="emit('update:show', $event)"
   >
     <div
       v-if="editingClass"
       class="class-editor"
     >
-      <NForm label-placement="top">
-        <NFormItem label="类名">
-          <NInput
-            v-model:value="editingClass.name"
+      <ElForm label-position="top">
+        <ElFormItem label="类名">
+          <ElInput
+            v-model="editingClass.name"
             placeholder="请输入类名"
           />
-        </NFormItem>
+        </ElFormItem>
 
-        <NDivider style="margin: 20px 0">属性</NDivider>
+        <ElDivider style="margin: 20px 0">属性</ElDivider>
         <div class="section">
           <div
             v-for="(attr, index) in editingClass.attributes"
             :key="index"
             class="item"
           >
-            <NCard
-              size="small"
+            <ElCard
+              shadow="never"
               style="margin-bottom: 12px"
             >
               <template #header>
@@ -33,60 +33,61 @@
                   <span style="font-size: 13px"
                     >#{{ index + 1 }} {{ attr.name || '新属性' }}</span
                   >
-                  <NButton
+                  <ElButton
                     @click="editingClass!.attributes.splice(index, 1)"
-                    size="tiny"
-                    type="error"
-                    quaternary
+                    size="small"
+                    type="danger"
+                    text
                     style="margin-left: auto"
                   >
                     删除
-                  </NButton>
+                  </ElButton>
                 </div>
               </template>
-              <NSpace
-                vertical
+              <ElSpace
+                direction="vertical"
                 size="small"
               >
-                <NSpace>
-                  <NFormItem
+                <ElSpace>
+                  <ElFormItem
                     label="属性名"
                     style="margin: 0; flex: 1"
                   >
-                    <NInput
-                      v-model:value="attr.name"
+                    <ElInput
+                      v-model="attr.name"
                       placeholder="属性名"
                       size="small"
                     />
-                  </NFormItem>
-                  <NFormItem
+                  </ElFormItem>
+                  <ElFormItem
                     label="类型"
                     style="margin: 0; flex: 1"
                   >
-                    <NInput
-                      v-model:value="attr.type"
+                    <ElInput
+                      v-model="attr.type"
                       placeholder="类型"
                       size="small"
                     />
-                  </NFormItem>
-                </NSpace>
-                <NFormItem
+                  </ElFormItem>
+                </ElSpace>
+                <ElFormItem
                   label="可见性"
                   style="margin: 0"
                 >
-                  <NRadioGroup
-                    v-model:value="attr.visibility"
+                  <ElRadioGroup
+                    v-model="attr.visibility"
                     size="small"
                   >
-                    <NRadio value="public">+ public</NRadio>
-                    <NRadio value="private">- private</NRadio>
-                    <NRadio value="protected"># protected</NRadio>
-                  </NRadioGroup>
-                </NFormItem>
-              </NSpace>
-            </NCard>
+                    <ElRadio value="public">+ public</ElRadio>
+                    <ElRadio value="private">- private</ElRadio>
+                    <ElRadio value="protected"># protected</ElRadio>
+                  </ElRadioGroup>
+                </ElFormItem>
+              </ElSpace>
+            </ElCard>
           </div>
-          <NButton
+          <ElButton
+            class="w-full"
             @click="
               editingClass!.attributes.push({
                 name: 'newAttribute',
@@ -94,10 +95,9 @@
                 visibility: 'private',
               })
             "
-            dashed
-            block
+            data-ui-block
             type="primary"
-            ghost
+            plain
             size="small"
           >
             <template #icon>
@@ -107,18 +107,18 @@
               />
             </template>
             添加属性
-          </NButton>
+          </ElButton>
         </div>
 
-        <NDivider style="margin: 20px 0">方法</NDivider>
+        <ElDivider style="margin: 20px 0">方法</ElDivider>
         <div class="section">
           <div
             v-for="(method, index) in editingClass.methods"
             :key="index"
             class="item"
           >
-            <NCard
-              size="small"
+            <ElCard
+              shadow="never"
               style="margin-bottom: 12px"
             >
               <template #header>
@@ -126,60 +126,61 @@
                   <span style="font-size: 13px"
                     >#{{ index + 1 }} {{ method.name || '新方法' }}</span
                   >
-                  <NButton
+                  <ElButton
                     @click="editingClass!.methods.splice(index, 1)"
-                    size="tiny"
-                    type="error"
-                    quaternary
+                    size="small"
+                    type="danger"
+                    text
                     style="margin-left: auto"
                   >
                     删除
-                  </NButton>
+                  </ElButton>
                 </div>
               </template>
-              <NSpace
-                vertical
+              <ElSpace
+                direction="vertical"
                 size="small"
               >
-                <NSpace>
-                  <NFormItem
+                <ElSpace>
+                  <ElFormItem
                     label="方法名"
                     style="margin: 0; flex: 1"
                   >
-                    <NInput
-                      v-model:value="method.name"
+                    <ElInput
+                      v-model="method.name"
                       placeholder="方法名"
                       size="small"
                     />
-                  </NFormItem>
-                  <NFormItem
+                  </ElFormItem>
+                  <ElFormItem
                     label="返回类型"
                     style="margin: 0; flex: 1"
                   >
-                    <NInput
-                      v-model:value="method.returnType"
+                    <ElInput
+                      v-model="method.returnType"
                       placeholder="返回类型"
                       size="small"
                     />
-                  </NFormItem>
-                </NSpace>
-                <NFormItem
+                  </ElFormItem>
+                </ElSpace>
+                <ElFormItem
                   label="可见性"
                   style="margin: 0"
                 >
-                  <NRadioGroup
-                    v-model:value="method.visibility"
+                  <ElRadioGroup
+                    v-model="method.visibility"
                     size="small"
                   >
-                    <NRadio value="public">+ public</NRadio>
-                    <NRadio value="private">- private</NRadio>
-                    <NRadio value="protected"># protected</NRadio>
-                  </NRadioGroup>
-                </NFormItem>
-              </NSpace>
-            </NCard>
+                    <ElRadio value="public">+ public</ElRadio>
+                    <ElRadio value="private">- private</ElRadio>
+                    <ElRadio value="protected"># protected</ElRadio>
+                  </ElRadioGroup>
+                </ElFormItem>
+              </ElSpace>
+            </ElCard>
           </div>
-          <NButton
+          <ElButton
+            class="w-full"
             @click="
               editingClass!.methods.push({
                 name: 'newMethod',
@@ -187,10 +188,9 @@
                 visibility: 'public',
               })
             "
-            dashed
-            block
+            data-ui-block
             type="primary"
-            ghost
+            plain
             size="small"
           >
             <template #icon>
@@ -200,15 +200,15 @@
               />
             </template>
             添加方法
-          </NButton>
+          </ElButton>
         </div>
 
-        <NDivider style="margin: 20px 0"></NDivider>
-        <NSpace justify="space-between">
-          <NButton
+        <ElDivider style="margin: 20px 0"></ElDivider>
+        <ElSpace style="justify-content: space-between">
+          <ElButton
             @click="emit('delete')"
-            type="error"
-            ghost
+            type="danger"
+            plain
           >
             <template #icon>
               <C_Icon
@@ -217,35 +217,36 @@
               />
             </template>
             删除类
-          </NButton>
-          <NSpace>
-            <NButton @click="emit('update:show', false)">取消</NButton>
-            <NButton
+          </ElButton>
+          <ElSpace>
+            <ElButton @click="emit('update:show', false)">取消</ElButton>
+            <ElButton
               @click="emit('save')"
               type="primary"
             >
               保存
-            </NButton>
-          </NSpace>
-        </NSpace>
-      </NForm>
+            </ElButton>
+          </ElSpace>
+        </ElSpace>
+      </ElForm>
     </div>
-  </NDrawer>
+  </ElDrawer>
 </template>
 
 <script setup lang="ts">
   import {
-    NDrawer,
-    NForm,
-    NFormItem,
-    NInput,
-    NCard,
-    NSpace,
-    NButton,
-    NDivider,
-    NRadioGroup,
-    NRadio,
-  } from 'naive-ui'
+    ElButton,
+    ElCard,
+    ElDivider,
+    ElDrawer,
+    ElForm,
+    ElFormItem,
+    ElInput,
+    ElRadio,
+    ElRadioGroup,
+    ElSpace,
+  } from 'element-plus'
+
   import type { UMLClass } from '../../../types'
   import C_Icon from '../../../../C_Icon/index.vue'
 
@@ -294,25 +295,25 @@
     margin-bottom: 8px;
   }
 
-  .section .n-card {
+  .section .el-card {
     border: 1px solid var(--c-border, var(--c-theme-border, #e8e8e8));
   }
 
-  .section .n-card-header {
+  .section .el-card__header {
     padding: 8px 12px;
     background: var(--c-bg-muted, var(--c-theme-bg-muted, #fafafa));
     border-bottom: 1px solid var(--c-border, var(--c-theme-border, #e8e8e8));
   }
 
-  .section .n-card__content {
+  .section .el-card__body {
     padding: 12px;
   }
 
-  .section .n-form-item {
+  .section .el-form-item {
     margin-bottom: 0;
   }
 
-  .section .n-form-item-label {
+  .section .el-form-item__label {
     font-size: 12px;
     margin-bottom: 4px;
     color: var(--c-text-2, var(--c-theme-text-2, #666));

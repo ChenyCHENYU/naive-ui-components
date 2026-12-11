@@ -38,10 +38,10 @@ describe('C_Menu subpath entry', () => {
       new URL('../src/components/C_Menu/types.ts', import.meta.url)
     ).text()
 
-    expect(component).toContain(':node-props="getNodeProps"')
+    expect(component).toContain('getNodeProps,')
     const intentHandler = component.slice(
       component.indexOf('const getNodeProps ='),
-      component.indexOf('const onExpandedKeysChange =')
+      component.indexOf('const optionIndexes =')
     )
     expect(intentHandler).toContain(
       "emit('intent', option.key as MenuSelectionKey<Options>)"

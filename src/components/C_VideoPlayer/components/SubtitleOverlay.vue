@@ -22,20 +22,20 @@
     v-if="tracks.length"
     class="vp-subtitle-toggle"
   >
-    <NPopover
+    <ElPopover
       trigger="click"
       placement="top"
       :show-arrow="false"
     >
-      <template #trigger>
-        <NButton
-          quaternary
+      <template #reference>
+        <ElButton
+          text
           size="small"
           class="vp-subtitle-btn"
           :class="{ 'is-active': !!activeLanguage }"
         >
           字幕
-        </NButton>
+        </ElButton>
       </template>
 
       <div class="vp-subtitle-menu">
@@ -56,11 +56,13 @@
           {{ track.label }}
         </div>
       </div>
-    </NPopover>
+    </ElPopover>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElPopover } from 'element-plus'
+
   import type { SubtitleTrack } from '../types'
 
   interface Props {

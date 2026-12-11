@@ -29,13 +29,17 @@ $conflict: var(--c-schedule-conflict, var(--c-error, var(--c-theme-error)));
     }
   }
 
+  &__navigation :deep(.el-button + .el-button) {
+    margin-inline-start: 0;
+  }
+
   &__viewport {
     overflow: auto;
     max-block-size: var(--c-schedule-viewport-max, none);
     border: 1px solid $border;
     border-radius: var(
       --c-schedule-radius,
-      var(--c-radius-panel, var(--c-radius, var(--c-theme-radius)))
+      var(--c-radius-panel, var(--c-theme-radius-panel, var(--c-theme-radius)))
     );
   }
 

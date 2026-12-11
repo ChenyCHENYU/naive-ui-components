@@ -6,15 +6,15 @@ import {
   COMPONENT_FEEDBACK_KEY,
   type ComponentLocale,
   type ComponentFeedback,
-} from '@robot-admin/naive-ui-components/config'
+} from '@robot-admin/element-plus-components/config'
 const locale: ComponentLocale = { locale: 'en-US' }
 const feedback: ComponentFeedback = { confirm: async () => true }
 void [COMPONENT_LOCALE_KEY, COMPONENT_FEEDBACK_KEY, locale, feedback]
 /* eslint-disable @typescript-eslint/no-require-imports -- Exercise optional-peer-free CommonJS consumption with real require imports. */
-import Icon = require('@robot-admin/naive-ui-components/C_Icon')
-import Form = require('@robot-admin/naive-ui-components/C_Form')
-import Table = require('@robot-admin/naive-ui-components/C_Table')
-import Menu = require('@robot-admin/naive-ui-components/C_Menu')
+import Icon = require('@robot-admin/element-plus-components/C_Icon')
+import Form = require('@robot-admin/element-plus-components/C_Form')
+import Table = require('@robot-admin/element-plus-components/C_Table')
+import Menu = require('@robot-admin/element-plus-components/C_Menu')
 void [Icon.C_Icon, Form.C_Form, Table.C_Table, Menu.C_Menu]
 
 const componentTheme: ComponentThemeConfig = createComponentTheme({
@@ -30,5 +30,5 @@ void componentTheme
 
 // The package owns the vendor extension declaration; consumers add no module augmentation.
 const skeletonColor: string | undefined =
-  componentTheme.themeOverrides.common?.robotComponentSkeletonColor
+  componentTheme.style['--el-skeleton-color']
 void skeletonColor

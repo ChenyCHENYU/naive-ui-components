@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are applied to the latest published minor release. Consumers should keep Vue, Naive UI, and this package on supported versions and install from the lockfile used by their application.
+Security fixes are applied to the latest published minor release. Consumers should keep Vue, Element Plus, and this package on supported versions and install from the lockfile used by their application.
 
 ## Reporting a vulnerability
 

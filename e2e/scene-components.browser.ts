@@ -167,7 +167,7 @@ test('Excel preview starts a local worker on demand and disposes it when the sam
   await expect(table.getByText('原装车批次')).toBeVisible()
   expect(page.workers()).toContain(first)
   await expect(table.getByText('原质检批次')).toHaveCount(0)
-  await evidence.locator('.n-tabs-tab').filter({ hasText: '质检明细' }).click()
+  await evidence.getByRole('tab', { name: '质检明细' }).click()
   await expect(table.getByText('原质检批次')).toBeVisible()
 
   const replacing = page.waitForEvent('worker', worker =>
@@ -198,7 +198,7 @@ test('Excel preview retains formatted values and sheet navigation when Worker is
   await evidence.getByRole('button', { name: /loading-data\.xlsx/ }).click()
   const table = evidence.locator('.excel-table')
   await expect(table.getByText('000123', { exact: true })).toBeVisible()
-  await evidence.locator('.n-tabs-tab').filter({ hasText: '质检明细' }).click()
+  await evidence.getByRole('tab', { name: '质检明细' }).click()
   await expect(table.getByText('原始质检')).toBeVisible()
   expect(page.workers()).toHaveLength(0)
 })
@@ -237,7 +237,7 @@ test('explicit action menus open from the keyboard and preserve hover and pointe
   const toolbar = page.getByTestId('narrow-toolbar')
   const trigger = toolbar.getByRole('button', { name: '发运操作' })
   const count = toolbar.getByTestId('dispatch-confirmations')
-  const menu = page.locator('.n-dropdown').filter({ hasText: '确认派发' })
+  const menu = page.getByRole('menu').filter({ hasText: '确认派发' })
   await trigger.focus()
   await trigger.press('Enter')
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')

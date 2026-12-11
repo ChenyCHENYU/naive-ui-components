@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { VVirtualList } from 'vueuc'
-import { NInput, NButton } from 'naive-ui'
+import { ElInput, ElButton } from 'element-plus'
 import C_Chat from '../../src/components/C_Chat/index.vue'
 import type {
   ChatContact,
@@ -71,7 +71,12 @@ function mountChat(
       showContacts: contacts.length > 0,
     },
     global: {
-      stubs: { C_Icon: true, NButton: true, NInput: true, NSpin: true },
+      stubs: {
+        C_Icon: true,
+        ElButton: true,
+        ElInput: true,
+        LoadingGlyph: true,
+      },
     },
   })
 }
@@ -274,8 +279,8 @@ test('native input method confirmation does not send or prevent candidate select
   const wrapper = mount(C_Chat, {
     props: { showContacts: false },
     global: {
-      components: { NInput, NButton },
-      stubs: { C_Icon: true, NSpin: true },
+      components: { ElInput, ElButton },
+      stubs: { C_Icon: true, LoadingGlyph: true },
     },
   })
   const textarea = wrapper.get('textarea')

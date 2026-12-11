@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { h } from 'vue'
-import { NDataTable } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type {
   DataRecord,
@@ -12,7 +12,7 @@ import { TABLE_GLOBAL_CONFIG_KEY } from '../../src/components/C_Table/composable
 const data = [{ id: 1, name: 'Alice', count: 3 }]
 const baseConfig = { toolbar: { show: false }, pagination: false as const }
 const finalColumns = (wrapper: VueWrapper) =>
-  wrapper.getComponent(NDataTable).props('columns') as unknown as Record<
+  wrapper.getComponent(TableSurface).props('columns') as unknown as Record<
     string,
     unknown
   >[]
@@ -34,9 +34,9 @@ test('default auxiliary widths stay compact while an undeclared business width i
   const columns = finalColumns(wrapper)
   expect(columns.map(column => column.width)).toEqual([40, 40, 50, 80])
   expect(columns[3].minWidth).toBe(80)
-  expect(wrapper.getComponent(NDataTable).props('tableLayout')).toBe('fixed')
+  expect(wrapper.getComponent(TableSurface).props('tableLayout')).toBe('fixed')
   // 横向滚动预算使用真实辅助列与内容测量结果。
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(210)
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(210)
 })
 
 test('native horizontal virtualization retains numeric defaults and reacts when disabled', async () => {
@@ -51,16 +51,16 @@ test('native horizontal virtualization retains numeric defaults and reacts when 
     },
   })
   await flushPromises()
-  expect(wrapper.getComponent(NDataTable).props('virtualScrollX')).toBe(true)
-  expect(wrapper.getComponent(NDataTable).props('heightForRow')).toBe(
+  expect(wrapper.getComponent(TableSurface).props('virtualScrollX')).toBe(true)
+  expect(wrapper.getComponent(TableSurface).props('heightForRow')).toBe(
     heightForRow
   )
   expect(finalColumns(wrapper).map(col => col.width)).toEqual([50, 80])
   expect(wrapper.attributes('style')).toContain('--c-table-native-width: 130px')
   await wrapper.setProps({ virtualScrollX: false })
-  expect(wrapper.getComponent(NDataTable).props('virtualScrollX')).toBe(false)
+  expect(wrapper.getComponent(TableSurface).props('virtualScrollX')).toBe(false)
   expect(finalColumns(wrapper).map(col => col.width)).toEqual([50, 80])
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(130)
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(130)
 })
 
 test.each([
@@ -96,7 +96,9 @@ test.each([
       50,
       width,
     ])
-    expect(wrapper.getComponent(NDataTable).props('tableLayout')).toBe('fixed')
+    expect(wrapper.getComponent(TableSurface).props('tableLayout')).toBe(
+      'fixed'
+    )
   }
 )
 
@@ -152,7 +154,7 @@ test.each(['table-layout', 'tableLayout'])(
     })
     await flushPromises()
     expect(finalColumns(wrapper)[1].width).toBe(80)
-    expect(wrapper.getComponent(NDataTable).props('tableLayout')).toBe('auto')
+    expect(wrapper.getComponent(TableSurface).props('tableLayout')).toBe('auto')
   }
 )
 
@@ -173,7 +175,7 @@ test('fixed table scrolling uses the measured minimum as a numeric business widt
     50, 260, 90,
   ])
   expect(finalColumns(wrapper)[1].minWidth).toBe(260)
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(400)
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(400)
 })
 
 test('reactive width policy changes retain rendering metadata and never mutate the consumer columns', async () => {
@@ -198,12 +200,12 @@ test('reactive width policy changes retain rendering metadata and never mutate t
   await flushPromises()
   expect(finalColumns(wrapper)[1].width).toBe(96)
   expect(finalColumns(wrapper)[1].minWidth).toBe(96)
-  expect(wrapper.getComponent(NDataTable).props('tableLayout')).toBe('fixed')
+  expect(wrapper.getComponent(TableSurface).props('tableLayout')).toBe('fixed')
   await wrapper.setProps({
     config: { ...baseConfig, display: { columnWidth: 180 } },
   })
   expect(finalColumns(wrapper)[1].width).toBe(180)
-  expect(wrapper.getComponent(NDataTable).props('tableLayout')).toBe('fixed')
+  expect(wrapper.getComponent(TableSurface).props('tableLayout')).toBe('fixed')
   await wrapper.setProps({ config: baseConfig })
   const restored = finalColumns(wrapper)
   expect(restored[1]).toMatchObject({
@@ -217,9 +219,50 @@ test('reactive width policy changes retain rendering metadata and never mutate t
   expect(restored[0]).toMatchObject({ width: 50, maxWidth: 60 })
   expect(restored[0].className).toContain('custom-index')
   expect(wrapper.get('mark').text()).toBe('Alice')
-  expect(wrapper.getComponent(NDataTable).props('tableLayout')).toBe('fixed')
+  expect(wrapper.getComponent(TableSurface).props('tableLayout')).toBe('fixed')
   expect(columns[1].width).toBeUndefined()
   expect(columns[1].minWidth).toBe(96)
   expect(wrapper.emitted('column-change')).toBeUndefined()
   expect(wrapper.emitted('update:data')).toBeUndefined()
+})
+
+test('virtual scrolling bounds rendered rows with variable heights and an expanded detail', async () => {
+  const rows = Array.from({ length: 1_000 }, (_, index) => ({
+    id: index,
+    name: `row-${index}`,
+  }))
+  const wrapper = mount(C_Table<(typeof rows)[number]>, {
+    attrs: {
+      heightForRow: (_row: unknown, index: number) => (index % 2 ? 64 : 32),
+    },
+    props: {
+      data: rows,
+      rowNumber: false,
+      columns: [
+        { type: 'expand', renderExpand: row => h('p', `detail-${row.id}`) },
+        { key: 'name', title: 'Name' },
+      ],
+      config: {
+        ...baseConfig,
+        virtualScroll: { itemHeight: 32, maxHeight: 192 },
+      },
+    },
+  })
+  try {
+    expect(wrapper.findAll('.c-table-surface__row').length).toBeLessThan(20)
+    await wrapper.get('.c-table-surface__expand-button').trigger('click')
+    expect(wrapper.get('.c-table-surface__expanded').text()).toBe('detail-0')
+    expect(wrapper.findAll('.c-table-surface__row').length).toBeLessThan(20)
+    const viewport = wrapper.get<HTMLElement>('.c-table-surface__viewport')
+    viewport.element.scrollTop = 400 * 48
+    await viewport.trigger('scroll')
+    expect(wrapper.text()).toContain('row-400')
+    expect(wrapper.text()).not.toContain('detail-0')
+    expect(wrapper.findAll('.c-table-surface__row').length).toBeLessThan(24)
+    viewport.element.scrollTop = 0
+    await viewport.trigger('scroll')
+    expect(wrapper.get('.c-table-surface__expanded').text()).toBe('detail-0')
+  } finally {
+    wrapper.unmount()
+  }
 })

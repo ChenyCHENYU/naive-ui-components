@@ -4,34 +4,34 @@
     :style="theme"
   >
     <div class="c-scan-input__controls">
-      <NInput
-        :value="modelValue ?? ''"
+      <ElInput
+        :model-value="modelValue ?? ''"
         :disabled="disabled"
         :size="size"
         :placeholder="placeholder ?? t('scan.placeholder')"
-        :input-props="{ 'aria-label': t('scan.input') }"
-        @update:value="updateManualValue"
+        :aria-label="t('scan.input')"
+        @update:model-value="updateManualValue"
         @keydown.enter="submit"
       />
-      <NButton
+      <ElButton
         v-if="camera && canCamera"
         :size="size"
         :disabled="disabled || mode === 'camera'"
         @click="openCamera"
-        >{{ t('scan.camera') }}</NButton
+        >{{ t('scan.camera') }}</ElButton
       >
-      <NButton
+      <ElButton
         v-if="photo && canPhoto"
         :size="size"
         :disabled="disabled || mode === 'photo'"
         @click="photoInput?.click()"
-        >{{ t('scan.photo') }}</NButton
+        >{{ t('scan.photo') }}</ElButton
       >
-      <NButton
+      <ElButton
         v-if="mode"
         :size="size"
         @click="stop"
-        >{{ t('scan.cancel') }}</NButton
+        >{{ t('scan.cancel') }}</ElButton
       >
       <input
         v-if="photo && canPhoto"
@@ -59,9 +59,9 @@
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import { NButton, NInput } from 'naive-ui'
+  import { ElButton, ElInput } from 'element-plus'
   import { useComponentDensity } from '../../composables/useComponentDensity'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { resolveComponentDensity } from '../../core/density'
   import { useScopedComponentLocale } from '../_shared/useScopedComponentLocale'
   import { CHINESE, ENGLISH } from './locale'
@@ -71,9 +71,12 @@
   defineOptions({ name: 'C_ScanInput' })
   const props = defineProps<ScanInputProps>()
   const emit = defineEmits<ScanInputEmits>()
-  const theme = useComponentTheme()
+  const theme = useElementComponentTheme()
   const density = useComponentDensity()
-  const size = computed(() => resolveComponentDensity(density.value).size)
+  const size = computed(() => {
+    const current = resolveComponentDensity(density.value).size
+    return current === 'medium' ? 'default' : current
+  })
   const { t } = useScopedComponentLocale(CHINESE, ENGLISH, () => props.locale)
   const photoInput = ref<HTMLInputElement>()
   const {
@@ -113,8 +116,9 @@
     if (file) void scanPhoto(file)
   }
 
-  function submit(event: KeyboardEvent) {
+  function submit(event: Event) {
     if (
+      !(event instanceof KeyboardEvent) ||
       event.isComposing ||
       event.keyCode === 229 ||
       props.disabled ||
@@ -142,8 +146,12 @@
       flex-wrap: wrap;
       gap: 6px;
 
-      :deep(.n-input) {
+      :deep(.el-input) {
         flex: 1 1 160px;
+      }
+
+      :deep(.el-button + .el-button) {
+        margin-inline-start: 0;
       }
     }
 

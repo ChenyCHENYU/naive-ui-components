@@ -39,7 +39,8 @@ requireCondition(
   pkg.scripts?.['check:audit'] ===
     'node scripts/check-dependency-security.js' &&
     pkg.scripts?.['check:audit:raw'] === 'bun audit --json' &&
-    pkg.scripts?.prepublishOnly === 'bun run check:audit && bun run verify',
+    pkg.scripts?.prepublishOnly ===
+      'bun run check:element-plus && bun run check:audit && bun run verify',
   'Dependency audit gate is missing from release checks'
 )
 requireCondition(

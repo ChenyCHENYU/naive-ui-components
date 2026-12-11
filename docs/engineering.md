@@ -8,7 +8,7 @@
 
 ```
 bun run build
-  ├── 1. tsdown          → 多入口打包（76 组件 ESM/CJS/DTS）
+  ├── 1. tsdown          → 多入口打包（78 组件 ESM/CJS/DTS）
   ├── 2. sass CLI        → 编译共享变量入口 → global-scss.css
   ├── 3. merge-css.js    → 合并 Vue 编译后的 SFC CSS + 全局变量 → style.css
   ├── 4. gen-exports.js  → 自动生成 package.json exports 映射
@@ -18,7 +18,7 @@ bun run build
 
 ### 技术要点
 
-- **构建引擎**：[tsdown](https://github.com/rolldown/tsdown)（基于 Rolldown），76 个组件入口，加主入口与 Resolver
+- **构建引擎**：[tsdown](https://github.com/rolldown/tsdown)（基于 Rolldown），78 个组件入口，加主入口与 Resolver
 - **SCSS 处理**：自定义 `scssTransformPlugin` 在 Rolldown 管线内编译 SFC SCSS，独立 Sass CLI 仅编译共享变量入口
 - **CSS 合并**：构建后将 Vue 已完成 scoped 转换的 per-chunk CSS 与共享变量合并为单一 `style.css`，避免重复样式和原始 `:deep()` 选择器泄漏
 - **类型导出**：统一 `export *` barrel 模式，自动生成完整 `.d.ts`
@@ -35,7 +35,7 @@ bun run build
 ```
 dist/
 ├── index.js / index.cjs / index.d.ts     # 主入口
-├── C_Form.js / C_Form.cjs / C_Form.d.ts  # 子路径入口（76 组件）
+├── C_Form.js / C_Form.cjs / C_Form.d.ts  # 子路径入口（78 组件）
 ├── C_Form.base.css / C_Form.css         # 基础/完整样式层级
 ├── C_Table.base.css / C_Table.css       # 基础/完整样式层级
 ├── style.css                             # 合并后的全量样式
@@ -45,13 +45,13 @@ dist/
 
 ## 消费环境矩阵
 
-| 配置                                     | 检查范围                                    | 原生 Node ESM                            |
-| ---------------------------------------- | ------------------------------------------- | ---------------------------------------- |
-| `minimum`：Vue 3.5.3 / Naive UI 2.35.0   | 干净安装、浏览器打包、ESM/CJS 类型、CJS SSR | 旧 Naive CommonJS 分发不支持原生命名导入 |
-| 本地已验证：Vue 3.5.42 / Naive UI 2.45.3 | 完整检查、生产浏览器交互、ESM/CJS SSR       | 已验证 Node 20.20.2                      |
-| `latest`                                 | 干净安装并严格检查原生 ESM/CJS SSR          | 以当次工具结果为准                       |
+| 配置       | 依赖                                          | 检查范围                                                   |
+| ---------- | --------------------------------------------- | ---------------------------------------------------------- |
+| 本地已验证 | Vue 3.5.42、Element Plus 2.14.9、Node 24.19.0 | 打包后的 ESM/CJS 导入与类型、SSR、构建体积和 Chromium 交互 |
+| `minimum`  | Vue 3.5.3、Element Plus 2.14.9                | 可选的注册表干净安装配置，验证浏览器打包、双格式声明和 SSR |
+| `latest`   | 注册表当前 peer 版本                          | 可选的注册表干净安装配置，执行同一套消费检查               |
 
-两种类型格式都在最低组合检查。`minimum` 的浏览器打包通过不代表对旧依赖执行了整套浏览器交互验收；本轮交互验收使用上表的本地组合。原生 ESM 的区别来自上游分发格式，保留浏览器与 CJS 用户的现有 peer 范围。CI 任务名和检查输出明确标识覆盖范围。
+本地消费检查将打包文件解压到独立项目，并链接本机已安装的 peer 依赖。需要验证注册表干净安装时，运行 `bun run check:consumer-contracts minimum` 或 `bun run check:consumer-contracts latest`。
 
 ### TypeScript 构建与消费
 
@@ -85,7 +85,7 @@ bun run lint:eslint      # ESLint 存量规则审计
 bun run verify           # 类型、测试、导出和构建全量验证
 ```
 
-消费端预算包含 Vue 和 Naive UI，各入口独立测量，不能相加当作同一应用的体积。`C_Form/base` 为单输入字段，`C_Table/base` 为单列单行展示表格；搜索、操作栏、树、组织图、选择器与流程等也有对应的最小消费场景。基础样式排除内置富文本编辑器样式。动态 JS 会完成构建检查，但不计入首屏；DataPicker、UserPicker 与 AntV 还分别检查首次打开的增量。此检查衡量传输体积，不替代真实浏览器的交互性能测量。`verify` 和发布前生命周期均包含该门禁。
+消费端预算包含 Vue 和 Element Plus，各入口独立测量，不能相加当作同一应用的体积。`C_Form/base` 为单输入字段，`C_Table/base` 为单列单行展示表格；搜索、操作栏、树、组织图、选择器与流程等也有对应的最小消费场景。基础样式排除内置富文本编辑器样式。动态 JS 会完成构建检查，但不计入首屏；DataPicker、UserPicker 与 AntV 还分别检查首次打开的增量。此检查衡量传输体积，不替代真实浏览器的交互性能测量。`verify` 和发布前生命周期均包含该门禁。
 
 ### 项目结构
 
@@ -132,17 +132,18 @@ naive-ui-components/
 
 ### 发布
 
+同步包清单、中英文 README 和变更日志的版本。完成依赖审计和提交后的全量验证，再生成并发布 tarball。
+
 ```bash
-bun run changeset       # 记录变更及版本级别
-bun run version         # 更新版本号与 CHANGELOG
-bun run verify          # 发布前完整验证
-bun run test:browser    # 在正式构建产物上运行三浏览器回归
-bun run test:performance # 校验组织图、多表联动与编辑性能
-npm pack --dry-run      # 核对 npm 包的实际文件清单
-bun run release         # 发布 Changesets 中待发布版本
+npm whoami
+bun run check:element-plus
+bun run check:audit
+bun run verify
+bun pm pack --ignore-scripts --filename ./robot-element-plus.tgz
+npm publish ./robot-element-plus.tgz --access public --tag latest
 ```
 
-生成版本后，将中英文 README 的仓库版本同步到 `package.json`。`verify` 会校验版本一致性，并通过 ESM、CJS 和 TypeScript 消费项目检查实际打包文件。Changesets 使用本地生成器生成变更日志。发布前通过 `npm whoami` 确认当前身份，发布后核对 npm 的版本和 `latest` 标签。
+发布后核对 npm 上的版本、完整性和 `latest` 标签。该包的 Git 发布标签使用 `element-plus-v<版本>`，例如 `element-plus-v0.43.8`。
 
 ## 文档资源
 

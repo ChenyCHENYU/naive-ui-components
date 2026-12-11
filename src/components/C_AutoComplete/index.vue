@@ -1,27 +1,26 @@
 <template>
   <div
     class="c-auto-complete"
+    :class="status ? `c-auto-complete--${status}` : undefined"
     :style="componentTheme"
+    @keydown.esc.capture="remote.close"
   >
-    <NAutoComplete
+    <ElAutocomplete
       ref="input"
-      :get-show="showSuggestions"
-      v-bind="$attrs"
-      :value="text"
-      :options="suggestions"
-      :render-label="renderLabel ? renderSuggestion : undefined"
+      v-bind="nativeAttributes"
+      :model-value="text"
+      :fetch-suggestions="fetchSuggestions"
+      :debounce="0"
+      highlight-first-item
       :disabled="blocked"
-      :loading="loading || remote.loading.value"
       :clearable="clearable"
       :placeholder="placeholder"
       :size="resolvedSize"
-      :status="status"
-      :input-props="inputProps"
-      :show-empty="Boolean(source)"
-      @update:value="update"
+      @update:model-value="update"
       @select="selectRow"
       @focus="focus"
-      @blur="remote.close"
+      @blur="blur"
+      @clear="remote.close"
     >
       <template
         v-for="(_, name) in forwardedSlots"
@@ -32,11 +31,38 @@
           v-bind="slotProps ?? {}"
         />
       </template>
+      <template #default="{ item }">
+        <slot
+          name="default"
+          :item="item.row"
+        >
+          <RenderSuggestion :entry="item" />
+        </slot>
+      </template>
       <template
-        v-if="source || $slots.suffix"
+        v-if="disabledEntries.length || $slots.footer"
+        #footer
+      >
+        <div
+          v-for="entry in disabledEntries"
+          :key="entry.key"
+          class="c-auto-complete__disabled"
+          aria-disabled="true"
+        >
+          <RenderSuggestion :entry="entry" />
+        </div>
+        <slot name="footer" />
+      </template>
+      <template
+        v-if="source || loading || $slots.suffix"
         #suffix
       >
         <slot name="suffix" />
+        <span
+          v-if="loading"
+          role="status"
+          >{{ t('common.loading') }}</span
+        >
         <OptionStatus
           :style="componentTheme"
           v-if="source"
@@ -50,29 +76,30 @@
           @more="remote.loadMore"
         />
       </template>
-      <template
-        v-if="source || $slots.empty"
-        #empty
-      >
-        <slot name="empty">
-          <OptionStatus
-            :style="componentTheme"
-            v-if="source"
-            :active="remote.active.value"
-            :loading="remote.loading.value"
-            :error="remote.error.value"
-            :has-more="false"
-            :incomplete="
-              remote.search.value.trim().length < remote.minChars.value
-            "
-            :min-chars="remote.minChars.value"
-            empty
-            :locale="locale"
-            @retry="remote.retry"
-          />
-        </slot>
-      </template>
-    </NAutoComplete>
+    </ElAutocomplete>
+    <div
+      v-if="
+        focused && mayShow && !suggestions.length && (source || $slots.empty)
+      "
+      class="c-auto-complete__empty"
+    >
+      <slot name="empty">
+        <OptionStatus
+          :style="componentTheme"
+          :active="remote.active.value"
+          :loading="remote.loading.value"
+          :error="remote.error.value"
+          :has-more="false"
+          :incomplete="
+            remote.search.value.trim().length < remote.minChars.value
+          "
+          :min-chars="remote.minChars.value"
+          empty
+          :locale="locale"
+          @retry="remote.retry"
+        />
+      </slot>
+    </div>
   </div>
 </template>
 
@@ -88,12 +115,21 @@
     >
   "
 >
-  import { computed, ref, useSlots, useTemplateRef, watch } from 'vue'
-  import { NAutoComplete, type AutoCompleteInst } from 'naive-ui'
+  import {
+    computed,
+    ref,
+    toRaw,
+    useAttrs,
+    useSlots,
+    useTemplateRef,
+    watch,
+  } from 'vue'
+  import { ElAutocomplete, type AutocompleteInstance } from 'element-plus'
   import { useRemoteOptions } from '../../composables/useRemoteOptions'
   import { resolveComponentDensity } from '../../core/density'
   import { useComponentDensity } from '../../composables/useComponentDensity'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
+  import { useComponentLocale } from '../../composables/useComponentLocale'
   import OptionStatus from '../../internal/OptionStatus.vue'
   import type { AutoCompleteOptionItem, AutoCompleteProps } from './types'
 
@@ -114,39 +150,49 @@
     'update:modelValue': [value: string]
     select: [row: SuggestionRow]
   }>()
+  const attrs = useAttrs()
+  const nativeAttributes = computed<Record<string, unknown>>(() => ({
+    ...props.inputProps,
+    ...attrs,
+  }))
   const slots = useSlots()
   const forwardedSlots = computed(() =>
     Object.fromEntries(
       Object.entries(slots).filter(
-        ([name]) => name !== 'suffix' && name !== 'empty'
+        ([name]) => !['suffix', 'empty', 'default', 'footer'].includes(name)
       )
     )
   )
-  const input = useTemplateRef<AutoCompleteInst>('input')
+  const input = useTemplateRef<AutocompleteInstance>('input')
   const text = ref(props.modelValue ?? '')
+  const focused = ref(false)
   const blocked = computed(() => props.disabled || props.readonly)
-  const showSuggestions = () => !blocked.value
+  const mayShow = computed(() => !blocked.value && props.getShow?.() !== false)
   const remote = useRemoteOptions({
     source: () => props.source,
     disabled: blocked,
   })
-  const componentTheme = useComponentTheme()
+  const componentTheme = useElementComponentTheme()
+  const { t } = useComponentLocale(() => props.locale)
   const density = useComponentDensity(() => props.density)
-  const resolvedSize = computed(
-    () =>
+  const resolvedSize = computed(() => {
+    const size =
       props.size ??
       (density.value ? resolveComponentDensity(density.value).size : undefined)
-  )
-  const local = computed(() =>
+    return size === 'medium' ? 'default' : size === 'tiny' ? 'small' : size
+  })
+  const localEntries = computed(() =>
     (props.options ?? []).map(option =>
       typeof option === 'string'
         ? {
+            key: option,
             value: option,
             label: option,
             row: { value: option, label: option } as SuggestionRow,
             disabled: false,
           }
         : {
+            key: option.value,
             value: option.value,
             label: option.label ?? option.value,
             row: option as SuggestionRow,
@@ -154,77 +200,85 @@
           }
     )
   )
-  const entries = computed(() =>
-    props.source
-      ? remote.rows.value.map(row => ({
-          key: JSON.stringify([
-            typeof props.source!.value(row),
-            props.source!.value(row),
-          ]),
-          label: props.source!.label(row),
-          text: props.source!.label(row),
-          row,
-          disabled: false,
-        }))
-      : local.value
-          .filter(
-            option =>
-              !props.filterable ||
-              option.label
-                .toLocaleLowerCase()
-                .includes(text.value.toLocaleLowerCase())
-          )
-          .map(row => ({
-            key: row.value,
-            label: row.label,
-            text: row.value,
-            row: row.row,
-            disabled: row.disabled,
-          }))
-  )
+  const remoteEntries = computed(() => {
+    const { source } = props
+    return source
+      ? remote.rows.value.map(row => {
+          const value = source.value(row)
+          const label = source.label(row)
+          return {
+            key: JSON.stringify([typeof value, value]),
+            label,
+            value: label,
+            row,
+            disabled: false,
+          }
+        })
+      : []
+  })
+  const entries = computed(() => {
+    if (props.source) return remoteEntries.value
+    const query = text.value.toLocaleLowerCase()
+    return props.filterable
+      ? localEntries.value.filter(option =>
+          option.label.toLocaleLowerCase().includes(query)
+        )
+      : localEntries.value
+  })
   const suggestions = computed(() =>
-    entries.value.map(entry => ({
-      value: entry.key,
-      label: entry.label,
-      disabled: entry.disabled,
-    }))
+    entries.value.filter(entry => !entry.disabled)
   )
-  const entriesByValue = computed(
-    () => new Map(entries.value.map(entry => [entry.key, entry]))
+  // Element 的 Autocomplete 没有禁选项协议。只把可选项交给原生导航。
+  const disabledEntries = computed(() =>
+    entries.value.filter(entry => entry.disabled)
   )
-  const renderSuggestion = (option: { value?: string | number }) => {
-    const entry =
-      typeof option.value === 'string'
-        ? entriesByValue.value.get(option.value)
-        : undefined
-    return entry && props.renderLabel
-      ? props.renderLabel(entry.row)
-      : (entry?.label ?? '')
+  type Entry = (typeof entries.value)[number]
+  const RenderSuggestion = ({ entry }: { entry: Entry }) =>
+    props.renderLabel ? props.renderLabel(entry.row) : entry.label
+  function fetchSuggestions(
+    query: string,
+    callback: (results: Entry[]) => void
+  ) {
+    if (!mayShow.value || !focused.value) {
+      callback([])
+      return
+    }
+    if (props.source) {
+      remote.setSearch(query)
+      remote.open()
+    }
+    callback(suggestions.value)
   }
-  let selectionText: string | undefined
-  function update(value: string | null) {
+  function update(value: string | number) {
     if (blocked.value) return
-    const selected = selectionText !== undefined
-    text.value = selectionText ?? value ?? ''
-    selectionText = undefined
-    remote.setSearch(text.value)
-    if (!selected) remote.open()
+    text.value = String(value)
     emit('update:modelValue', text.value)
   }
-  function selectRow(value: string | number) {
-    if (blocked.value) return
-    const entry =
-      typeof value === 'string' ? entriesByValue.value.get(value) : undefined
-    if (!entry || entry.disabled) return
-    selectionText = entry.text
+  function selectRow(selection: unknown) {
+    const options = props.source ? remoteEntries.value : localEntries.value
+    const entry = options.find(option => option === toRaw(selection))
+    if (blocked.value || !entry || entry.disabled) return
     remote.close()
     emit('select', entry.row)
   }
   function focus() {
-    if (blocked.value) return
-    remote.setSearch(text.value)
-    remote.open()
+    focused.value = true
   }
+  function blur() {
+    focused.value = false
+    remote.close()
+  }
+  watch(mayShow, show => {
+    if (!show) {
+      input.value?.close()
+      remote.close()
+    }
+  })
+  // 搜索由来源控制；分页与异步响应更新原生列表，输入值继续单独管理。
+  watch(suggestions, () => {
+    if (props.source && mayShow.value && focused.value && remote.active.value)
+      void input.value?.getData(text.value)
+  })
   watch(
     () => props.modelValue,
     value => {
@@ -243,5 +297,33 @@
   .c-auto-complete {
     min-width: 0;
     width: 100%;
+    position: relative;
+
+    > .el-autocomplete {
+      width: 100%;
+    }
+  }
+  .c-auto-complete--error {
+    --c-auto-complete-border: var(--c-error, var(--c-theme-error));
+  }
+  .c-auto-complete--warning {
+    --c-auto-complete-border: var(--c-warning, var(--c-theme-warning));
+  }
+  .c-auto-complete--error,
+  .c-auto-complete--warning {
+    --el-input-border-color: var(--c-auto-complete-border);
+    --el-input-focus-border-color: var(--c-auto-complete-border);
+  }
+  .c-auto-complete__empty {
+    position: absolute;
+    inset: calc(100% + 4px) 0 auto;
+    z-index: 1;
+    border: 1px solid var(--c-border, var(--c-theme-border));
+    border-radius: var(--c-radius, var(--c-theme-radius));
+    background: var(--c-bg-surface, var(--c-theme-bg-surface));
+    box-shadow: var(--c-shadow-sm, var(--c-theme-shadow-sm));
+  }
+  .c-auto-complete__disabled {
+    color: var(--el-text-color-disabled);
   }
 </style>

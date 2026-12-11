@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { NDataTable, type DataTableProps } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
+import { type TableResize } from '../../src/components/C_Table/tableSurfaceTypes'
 import { h, ref } from 'vue'
 import C_Table from '../../src/components/C_Table/index.vue'
 import { allocateColumnWidths } from '../../src/components/C_Table/composables/columnLayout'
@@ -22,7 +23,7 @@ afterEach(() => vi.useRealTimers())
 /** 检查实际交给 Naive 的叶列，而不是测宽中间结果。 */
 const leaves = (wrapper: VueWrapper) =>
   flattenTableColumns(
-    wrapper.getComponent(NDataTable).props('columns') as TableColumn[]
+    wrapper.getComponent(TableSurface).props('columns') as TableColumn[]
   )
 
 function expectManagedWidths(wrapper: VueWrapper) {
@@ -31,11 +32,11 @@ function expectManagedWidths(wrapper: VueWrapper) {
     widths.every(width => typeof width === 'number' && Number.isFinite(width))
   ).toBe(true)
   const total = widths.reduce<number>((sum, width) => sum + Number(width), 0)
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(total)
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(total)
   expect(wrapper.attributes('style')).toContain(
     `--c-table-native-width: ${total}px`
   )
-  expect(wrapper.getComponent(NDataTable).props('tableLayout')).toBe('fixed')
+  expect(wrapper.getComponent(TableSurface).props('tableLayout')).toBe('fixed')
   return widths
 }
 
@@ -144,7 +145,7 @@ test('opening an editor clears a stale native resize without writing its tempora
     },
   })
   await flushPromises()
-  const table = wrapper.getComponent(NDataTable)
+  const table = wrapper.getComponent(TableSurface)
   const resize = table.props('onUnstableColumnResize')!
   resize(
     105,
@@ -204,7 +205,7 @@ for (const virtualScrollX of [false, true]) {
     })
     await flushPromises()
     expectManagedWidths(wrapper)
-    expect(wrapper.getComponent(NDataTable).props('columns')).toHaveLength(2)
+    expect(wrapper.getComponent(TableSurface).props('columns')).toHaveLength(2)
   })
 }
 
@@ -241,10 +242,8 @@ test('pointer widths update the same canvas immediately and do not jump on the 1
   const target = leaves(wrapper)[1]
   const initialWidth = Number(target.width)
   const resize = wrapper
-    .getComponent(NDataTable)
-    .props('onUnstableColumnResize') as NonNullable<
-    DataTableProps['onUnstableColumnResize']
-  >
+    .getComponent(TableSurface)
+    .props('onUnstableColumnResize') as NonNullable<TableResize>
   await [initialWidth + 1, initialWidth + 40, initialWidth + 10].reduce(
     async (previous, width) => {
       await previous
@@ -282,7 +281,7 @@ test.each([
     },
   })
   await flushPromises()
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(1050)
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(1050)
   expect(wrapper.attributes('style')).toContain('--c-table-native-width: 100%')
 })
 
@@ -296,7 +295,7 @@ test('a native percentage column retains native scrollX and width metadata', asy
   })
   await flushPromises()
   expect(leaves(wrapper)[1].width).toBe('25%')
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(1050)
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(1050)
   expect(wrapper.attributes('style')).toContain('--c-table-native-width: 100%')
 })
 
@@ -313,7 +312,7 @@ test('switching reports flushes the old pending width without carrying it into t
   const initial = expectManagedWidths(wrapper)
   const target = leaves(wrapper)[1]
   const resize = wrapper
-    .getComponent(NDataTable)
+    .getComponent(TableSurface)
     .props('onUnstableColumnResize')!
   resize(183, 183, target as Parameters<typeof resize>[2], () => 80)
   await flushPromises()
@@ -343,7 +342,7 @@ test('reset cancels pending width storage and returns the native cache to measur
   const initial = expectManagedWidths(wrapper)
   const target = leaves(wrapper)[1]
   const resize = wrapper
-    .getComponent(NDataTable)
+    .getComponent(TableSurface)
     .props('onUnstableColumnResize')!
   resize(183, 183, target as Parameters<typeof resize>[2], () => 80)
   await flushPromises()
@@ -375,8 +374,8 @@ test('changing an explicit native layout switches width ownership without remoun
   expectManagedWidths(wrapper)
   tableLayout.value = 'auto'
   await flushPromises()
-  expect(wrapper.getComponent(NDataTable).props('tableLayout')).toBe('auto')
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(1050)
+  expect(wrapper.getComponent(TableSurface).props('tableLayout')).toBe('auto')
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(1050)
   expect(wrapper.attributes('style')).toContain('--c-table-native-width: 100%')
   tableLayout.value = undefined
   await flushPromises()
@@ -411,7 +410,7 @@ test('resizing does not resample offscreen values in untouched automatic columns
   const initial = sampled
   const target = leaves(wrapper)[1]
   const resize = wrapper
-    .getComponent(NDataTable)
+    .getComponent(TableSurface)
     .props('onUnstableColumnResize')!
   await [120, 121, 160, 140].reduce(async (previous, width) => {
     await previous
@@ -438,7 +437,7 @@ test('saving a manual width never removes an automatic column single-line displa
   expect(target.minWidth).toBe(80)
   expect(target.ellipsis).toEqual({ tooltip: true })
   const resize = wrapper
-    .getComponent(NDataTable)
+    .getComponent(TableSurface)
     .props('onUnstableColumnResize')!
   resize(112, 112, target as Parameters<typeof resize>[2], () =>
     Number(target.width)
@@ -478,7 +477,7 @@ test('restoring a nested column preference preserves its display policy and lowe
     ellipsis: { tooltip: true },
   })
   const resize = wrapper
-    .getComponent(NDataTable)
+    .getComponent(TableSurface)
     .props('onUnstableColumnResize')!
   const limited = Math.max(40, Number(target.minWidth))
   resize(40, limited, target as Parameters<typeof resize>[2], () => 112)
@@ -524,7 +523,7 @@ test.each([{ width: 110 }, { ellipsis: false }, { autoWidth: false }])(
     const target = leaves(wrapper)[1]
     const policy = { minWidth: target.minWidth, ellipsis: target.ellipsis }
     const resize = wrapper
-      .getComponent(NDataTable)
+      .getComponent(TableSurface)
       .props('onUnstableColumnResize')!
     resize(140, 140, target as Parameters<typeof resize>[2], () =>
       Number(target.width)

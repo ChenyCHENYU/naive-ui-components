@@ -115,12 +115,14 @@ test('nested split tables recover their measured width after hidden resize', asy
   await expect
     .poll(() => layout.evaluate(element => element.clientWidth))
     .toBeLessThan(before!.width)
-  const panels = await layout.locator('.n-data-table').evaluateAll(elements =>
-    elements.map(element => {
-      const rect = element.getBoundingClientRect()
-      return { width: rect.width, height: rect.height }
-    })
-  )
+  const panels = await layout
+    .locator('.c-table-surface')
+    .evaluateAll(elements =>
+      elements.map(element => {
+        const rect = element.getBoundingClientRect()
+        return { width: rect.width, height: rect.height }
+      })
+    )
   expect(panels).toHaveLength(3)
   for (const panel of panels) {
     expect(panel.width).toBeGreaterThan(150)
@@ -366,7 +368,7 @@ test('material navigation cancels drafts, returns focus, and commits only the co
   await expect(dialog).toBeVisible()
   await dialog.getByText('合金', { exact: true }).click()
   const alloy = dialog.getByRole('row').filter({ hasText: 'M-6' })
-  await alloy.locator('.n-radio').click()
+  await alloy.locator('.el-radio').click()
   await expect(alloy.getByRole('radio')).toBeChecked()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
@@ -376,7 +378,7 @@ test('material navigation cancels drafts, returns focus, and commits only the co
   )
   await trigger.click()
   await dialog.getByText('合金', { exact: true }).click()
-  await alloy.locator('.n-radio').click()
+  await alloy.locator('.el-radio').click()
   await expect(alloy.getByRole('radio')).toBeChecked()
   await dialog.getByRole('button', { name: '确定', exact: true }).click()
   await expect(dialog).toBeHidden()
@@ -395,7 +397,7 @@ test('organization selection distinguishes same-name people by the configured co
   await expect(dialog).toBeVisible()
   await dialog.getByText('轧钢班组', { exact: true }).first().click()
   const person = dialog.getByRole('row').filter({ hasText: 'U002' })
-  await person.locator('.n-radio').click()
+  await person.locator('.el-radio').click()
   await expect(person.getByRole('radio')).toBeChecked()
   await dialog.getByRole('button', { name: '确定', exact: true }).click()
   await expect(dialog).toBeHidden()
@@ -415,7 +417,7 @@ test('quick picker Escape preserves committed data and a new scope replaces old 
     popup.getByRole('row').filter({ hasText: 'M0002' })
   ).toBeVisible()
   const candidate = popup.getByRole('row').filter({ hasText: 'M0002' })
-  await candidate.locator('.n-checkbox').click()
+  await candidate.locator('.el-checkbox').click()
   await expect(candidate.getByRole('checkbox')).toBeChecked()
   await page.keyboard.press('Escape')
   await expect(popup).toBeHidden()

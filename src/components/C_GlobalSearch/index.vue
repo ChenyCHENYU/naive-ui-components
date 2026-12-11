@@ -26,7 +26,7 @@
         <div
           v-if="showDialog"
           class="robot-dialog-overlay"
-          :style="themeStyle"
+          :style="dialogTheme"
           @click="closeDialog"
           @keydown="handleDialogKeydown"
         >
@@ -405,6 +405,7 @@
 </template>
 
 <script setup lang="ts">
+  import { useElementOverlayTheme } from '../../adapters/element-plus/theme'
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { computed, nextTick, ref, useId, watch } from 'vue'
   import type { VirtualListInst } from 'vueuc'
@@ -467,6 +468,10 @@
     (source, item) => emit('command-select', source, item)
   )
   const themeStyle = useComponentTheme(() => (isDark.value ? 'dark' : 'light'))
+  const dialogTheme = useElementOverlayTheme(
+    () => themeStyle.value,
+    () => showDialog.value
+  )
   function retryCommands() {
     refreshCommands()
     searchInputRef.value?.focus()

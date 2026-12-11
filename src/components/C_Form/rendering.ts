@@ -1,18 +1,17 @@
 import { defineAsyncComponent, type Component } from 'vue'
 import {
-  NButton,
-  NCheckbox,
-  NCheckboxGroup,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NRadio,
-  NRadioGroup,
-  NSelect,
-  NSpace,
-  NSwitch,
-  NTooltip,
-} from 'naive-ui'
+  ElButton,
+  ElCheckbox,
+  ElCheckboxGroup,
+  ElFormItem,
+  ElInput,
+  ElInputNumber,
+  ElRadio,
+  ElRadioGroup,
+  ElSpace,
+  ElSwitch,
+  ElTooltip,
+} from 'element-plus'
 import type { ComponentMap } from './composables/useFormRenderer'
 import type { LayoutType } from './types'
 import DefaultLayout from './layouts/Default/index.vue'
@@ -28,41 +27,58 @@ export const SYNCHRONOUS_FORM_LAYOUTS: readonly LayoutType[] = [
 
 /** Definitions are shared; each async module loads only when its field is used. */
 export const FORM_COMPONENTS: ComponentMap = {
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NSelect,
-  NCheckboxGroup,
-  NCheckbox,
-  NRadioGroup,
-  NRadio,
-  NButton,
-  NSpace,
-  NTooltip,
+  ElFormItem,
+  ElInput,
+  ElInputNumber,
+  ElSwitch,
+  ElCheckboxGroup,
+  ElCheckbox,
+  ElRadioGroup,
+  ElRadio,
+  ElButton,
+  ElSpace,
+  ElTooltip,
   C_Select,
   C_AutoComplete,
-  NSlider: defineAsyncComponent(
-    () => import('../../internal/naive-fields/slider')
+  ElSlider: defineAsyncComponent(() =>
+    import('element-plus/es/components/slider/index.mjs').then(
+      module => module.ElSlider
+    )
   ),
-  NRate: defineAsyncComponent(() => import('../../internal/naive-fields/rate')),
-  NDatePicker: defineAsyncComponent(
-    () => import('../../internal/naive-fields/date-picker')
+  ElRate: defineAsyncComponent(() =>
+    import('element-plus/es/components/rate/index.mjs').then(
+      module => module.ElRate
+    )
   ),
-  NTimePicker: defineAsyncComponent(
-    () => import('../../internal/naive-fields/time-picker')
+  ElDatePicker: defineAsyncComponent(() =>
+    import('element-plus/es/components/date-picker/index.mjs').then(
+      module => module.ElDatePicker
+    )
   ),
-  NCascader: defineAsyncComponent(
-    () => import('../../internal/naive-fields/cascader')
+  ElTimePicker: defineAsyncComponent(() =>
+    import('element-plus/es/components/time-picker/index.mjs').then(
+      module => module.ElTimePicker
+    )
   ),
-  NTreeSelect: defineAsyncComponent(
-    () => import('../../internal/naive-fields/tree-select')
+  ElCascader: defineAsyncComponent(() =>
+    import('element-plus/es/components/cascader/index.mjs').then(
+      module => module.ElCascader
+    )
   ),
-  NColorPicker: defineAsyncComponent(
-    () => import('../../internal/naive-fields/color-picker')
+  ElTreeSelect: defineAsyncComponent(() =>
+    import('element-plus/es/components/tree-select/index.mjs').then(
+      module => module.ElTreeSelect
+    )
   ),
-  NUpload: defineAsyncComponent(
-    () => import('../../internal/naive-fields/upload')
+  ElColorPicker: defineAsyncComponent(() =>
+    import('element-plus/es/components/color-picker/index.mjs').then(
+      module => module.ElColorPicker
+    )
+  ),
+  ElUpload: defineAsyncComponent(() =>
+    import('element-plus/es/components/upload/index.mjs').then(
+      module => module.ElUpload
+    )
   ),
   C_Editor: defineAsyncComponent(() =>
     import('../C_Editor').then(module => module.C_Editor)

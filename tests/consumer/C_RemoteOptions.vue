@@ -3,11 +3,11 @@
   import {
     C_Select,
     type OptionSource,
-  } from '@robot-admin/naive-ui-components/C_Select'
+  } from '@robot-admin/element-plus-components/C_Select'
   import {
     C_AutoComplete,
     type AutoCompleteProps,
-  } from '@robot-admin/naive-ui-components/C_AutoComplete'
+  } from '@robot-admin/element-plus-components/C_AutoComplete'
 
   interface Customer {
     id: number

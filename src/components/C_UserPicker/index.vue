@@ -56,7 +56,7 @@
     shallowRef,
     watch,
   } from 'vue'
-  import { NButton, useThemeVars } from 'naive-ui'
+  import { ElButton } from 'element-plus'
   import C_DataPicker from '../C_DataPicker/index.vue'
   import SelectedPeople from './SelectedPeople.vue'
   import { createPersonColumns } from './personColumns'
@@ -86,12 +86,11 @@
   const picker = shallowRef<DataPickerExpose>()
   const { t } = useComponentLocale(() => props.locale)
   const componentTheme = useComponentTheme()
-  const theme = useThemeVars()
   const themeStyle = computed(() => ({
     ...componentTheme.value,
-    '--c-user-picker-muted': theme.value.textColor3,
-    '--c-user-picker-border': theme.value.borderColor,
-    '--c-user-picker-error': theme.value.errorColor,
+    '--c-user-picker-muted': 'var(--c-theme-text-3)',
+    '--c-user-picker-border': 'var(--c-theme-border)',
+    '--c-user-picker-error': 'var(--c-theme-error)',
   }))
   const C_Tree = defineAsyncComponent(() =>
     import('../C_Tree/index.vue').then(module => module.default<O>)
@@ -112,7 +111,7 @@
             title ?? t('userPicker.organization')
           ),
           h(
-            NButton,
+            ElButton,
             {
               text: true,
               size: 'small',

@@ -35,15 +35,16 @@
               >{{ entry.view.title }}</button
             >
             <strong v-else>{{ entry.view.title }}</strong>
-            <NTag
+            <ElTag
               v-if="entry.view.status"
               size="small"
               round
-              :bordered="false"
+              disable-transitions
+              effect="light"
               :type="
                 typeof entry.view.status === 'string'
-                  ? 'default'
-                  : entry.view.status.type
+                  ? 'info'
+                  : tagTypes[entry.view.status.type ?? 'default']
               "
             >
               {{
@@ -51,7 +52,7 @@
                   ? entry.view.status
                   : entry.view.status.label
               }}
-            </NTag>
+            </ElTag>
           </div>
           <slot
             name="description"
@@ -85,9 +86,9 @@
 
 <script setup lang="ts" generic="T extends object, K extends RecordListKey">
   import { computed } from 'vue'
-  import { NTag } from 'naive-ui'
+  import { ElTag } from 'element-plus'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { useComponentDensity } from '../../composables/useComponentDensity'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
   import { useScopedComponentLocale } from '../_shared/useScopedComponentLocale'
   import { CHINESE, ENGLISH } from './locale'
   import type {
@@ -104,9 +105,16 @@
     description?: (context: RecordListItemContext<T, K>) => unknown
     actions?: (context: RecordListItemContext<T, K>) => unknown
   }>()
-  const theme = useComponentTheme()
+  const theme = useElementComponentTheme()
   const density = useComponentDensity(() => props.density)
   const { t } = useScopedComponentLocale(CHINESE, ENGLISH, () => props.locale)
+  const tagTypes = {
+    default: 'info',
+    info: 'primary',
+    success: 'success',
+    warning: 'warning',
+    error: 'danger',
+  } as const
 
   // Derive presentation separately so changing the active key does not rerun the business formatter.
   const views = computed(() =>

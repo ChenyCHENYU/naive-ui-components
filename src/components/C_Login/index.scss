@@ -202,11 +202,6 @@
 }
 
 .c-login__mode-btn {
-  --n-border: none !important;
-  --n-border-hover: none !important;
-  --n-border-pressed: none !important;
-  --n-border-focus: none !important;
-  --n-box-shadow-focus: none !important;
   border-radius: 9px !important;
   border: none !important;
   box-shadow: none !important;
@@ -237,70 +232,42 @@
 .c-login__form-item {
   margin-bottom: 6px !important;
 
-  /* 彻底干掉 NaiveUI FormItem 内置间距 CSS 变量 */
-  :deep(.n-form-item) {
-    --n-feedback-padding: 2px 0 0 0 !important;
-    --n-feedback-height: 0 !important;
-    --n-blank-height: 0 !important;
-    --n-label-height: 0 !important;
-  }
-
-  :deep(.n-form-item-label) {
-    display: none;
-  }
-
-  /* 校验信息减少占用 */
-  :deep(.n-form-item-feedback-wrapper) {
-    min-height: 0 !important;
-    padding-top: 0 !important;
+  :deep(.el-form-item__error) {
+    position: static;
+    width: 100%;
+    padding-top: 2px;
+    font-size: 11px;
     line-height: 1.4;
   }
 
-  :deep(.n-form-item-feedback) {
-    font-size: 11px !important;
-    line-height: 1.4;
+  :deep(.el-input) {
+    --el-input-bg-color: var(--cl-input-bg);
+    --el-input-text-color: var(--cl-input-text);
+    --el-input-placeholder-color: var(--cl-input-placeholder);
   }
 
-  :deep(.n-form-item-blank) {
-    min-height: 0 !important;
-  }
-
-  /* 底线风格输入框 */
-  :deep(.n-input) {
-    --n-border: none !important;
-    --n-border-hover: none !important;
-    --n-border-focus: none !important;
-    --n-border-disabled: none !important;
-    --n-box-shadow: none !important;
-    --n-color: var(--cl-input-bg) !important;
-    --n-text-color: var(--cl-input-text) !important;
-    --n-placeholder-color: var(--cl-input-placeholder) !important;
-    --n-caret-color: var(--cl-tab-bar) !important;
-    background: var(--cl-input-bg) !important;
-    border-bottom: 1px solid var(--cl-input-underline) !important;
-    border-radius: 0 !important;
-    padding: 5px 2px !important;
+  :deep(.el-input__wrapper) {
+    border-bottom: 1px solid var(--cl-input-underline);
+    border-radius: 0;
+    padding: 5px 2px;
+    box-shadow: none;
     transition: border-color 0.25s ease;
 
     &:hover {
-      border-bottom-color: var(--cl-input-underline-hover) !important;
+      border-bottom-color: var(--cl-input-underline-hover);
     }
 
-    &:focus-within {
-      border-bottom-color: var(--cl-input-underline-focus) !important;
+    &.is-focus {
+      border-bottom-color: var(--cl-input-underline-focus);
     }
 
-    .n-input__input-el {
-      color: var(--cl-input-text) !important;
-
-      &::placeholder {
-        color: var(--cl-input-placeholder) !important;
-      }
+    .el-input__inner {
+      caret-color: var(--cl-tab-bar);
     }
 
-    .n-input__prefix,
-    .n-input__suffix {
-      color: var(--cl-input-icon) !important;
+    .el-input__prefix,
+    .el-input__suffix {
+      color: var(--cl-input-icon);
     }
   }
 }
@@ -315,14 +282,12 @@
 }
 
 .c-login__remember {
-  :deep(.n-checkbox__label) {
+  :deep(.el-checkbox__label) {
     color: var(--cl-text-secondary) !important;
     font-size: 13px;
   }
 
-  :deep(.n-checkbox-box) {
-    --n-border: 1px solid var(--cl-input-underline) !important;
-  }
+  --el-checkbox-input-border: 1px solid var(--cl-input-underline);
 }
 
 .c-login__forgot {
@@ -574,11 +539,10 @@
 .c-login__divider {
   margin: 12px 10px 10px !important;
 
-  :deep(.n-divider__line) {
-    background: var(--cl-divider-color) !important;
-  }
+  border-color: var(--cl-divider-color);
 
-  :deep(.n-divider__title) {
+  :deep(.el-divider__text) {
+    background: var(--cl-card-bg, transparent);
     color: var(--cl-text-hint) !important;
     font-size: 12px;
     white-space: nowrap;

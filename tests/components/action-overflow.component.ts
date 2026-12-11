@@ -1,7 +1,8 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { NDropdown } from 'naive-ui'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
+import { ElDropdown } from 'element-plus'
 import { expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
+import ActionMenu from '../../src/components/C_ActionBar/ActionMenu.vue'
 import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
 import type { ActionItem } from '../../src/components/C_ActionBar/types'
 
@@ -32,6 +33,43 @@ test('button directives preserve their optional value, argument and modifiers', 
     expect(binding).toHaveBeenCalledExactlyOnceWith('review', 'permission', {
       quiet: true,
     })
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+test('the Element dropdown opens with the keyboard and runs a visible menu item', async () => {
+  const onClick = vi.fn()
+  const wrapper = mount(C_ActionBar, {
+    attachTo: document.body,
+    props: {
+      actions: [
+        {
+          key: 'more',
+          dropdown: [
+            { key: 'export', label: 'Export', onClick },
+            { key: 'blocked', label: 'Blocked', disabled: true },
+            { key: 'hidden', label: 'Hidden', show: false },
+          ],
+        },
+      ],
+    },
+  })
+  try {
+    const trigger = wrapper.get('button')
+    const body = new DOMWrapper(document.body)
+    trigger.element.focus()
+    await trigger.trigger('keydown', { code: 'ArrowDown', key: 'ArrowDown' })
+    await vi.waitFor(() => {
+      expect(trigger.attributes('aria-expanded')).toBe('true')
+      expect(body.findAll('[role="menuitem"]')).toHaveLength(2)
+    })
+    const [visible, disabled] = body.findAll('[role="menuitem"]')
+    expect(visible.text()).toBe('Export')
+    expect(disabled.attributes('aria-disabled')).toBe('true')
+    await visible.trigger('click')
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(wrapper.emitted('dropdown-click')).toHaveLength(1)
   } finally {
     wrapper.unmount()
   }
@@ -87,11 +125,11 @@ test('only marked simple actions move into the overflow menu and keep their orig
     await resize(310)
     expect(wrapper.text()).toContain('打印')
     expect(wrapper.text()).not.toContain('导出')
-    const dropdown = wrapper.getComponent(NDropdown)
-    const [entry] = dropdown.props('options') ?? []
+    const dropdown = wrapper.getComponent(ElDropdown)
+    const [entry] = wrapper.getComponent(ActionMenu).props('options') ?? []
     expect(entry?.label).toBe('导出')
-    dropdown.vm.$emit('select', entry?.key, entry)
-    dropdown.vm.$emit('select', entry?.key, entry)
+    dropdown.vm.$emit('command', entry?.key, entry)
+    dropdown.vm.$emit('command', entry?.key, entry)
     await nextTick()
     expect(onExport).toHaveBeenCalledTimes(1)
     await resize(750)

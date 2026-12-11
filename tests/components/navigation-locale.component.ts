@@ -1,17 +1,18 @@
+import {
+  ElAvatar,
+  ElButton,
+  ElCheckbox,
+  ElDivider,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElText,
+  ElTooltip,
+} from 'element-plus'
 import { expect, test, vi } from 'vitest'
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, KeepAlive, nextTick, reactive, ref } from 'vue'
-import {
-  NAvatar,
-  NButton,
-  NCheckbox,
-  NDivider,
-  NForm,
-  NFormItem,
-  NInput,
-  NText,
-  NTooltip,
-} from 'naive-ui'
+
 import Avatar from '../../src/components/C_AvatarGroup/index.vue'
 import City from '../../src/components/C_City/index.vue'
 import Guide from '../../src/components/C_Guide/index.vue'
@@ -21,15 +22,15 @@ import Search from '../../src/components/C_GlobalSearch/index.vue'
 import { COMPONENT_LOCALE_KEY } from '../../src/context'
 import type { ComponentLocale } from '../../src/core/contracts'
 const components = {
-  NAvatar,
-  NButton,
-  NCheckbox,
-  NDivider,
-  NForm,
-  NFormItem,
-  NInput,
-  NText,
-  NTooltip,
+  ElAvatar,
+  ElButton,
+  ElCheckbox,
+  ElDivider,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElText,
+  ElTooltip,
 }
 const features = {
   captchaVerify: false,
@@ -52,20 +53,27 @@ test('language menu opens by native button activation and retains its hover shor
   const body = new DOMWrapper(document.body)
   button.element.focus()
   await button.trigger('click', { detail: 0 })
-  expect(button.attributes('aria-expanded')).toBe('true')
-  expect(body.get('.n-dropdown-menu').text()).toContain('English')
+  await vi.waitFor(() =>
+    expect(button.attributes('aria-expanded')).toBe('true')
+  )
+  expect(body.get('.el-dropdown-menu').text()).toContain('English')
+  expect(body.get('[aria-current="true"]').text()).toBe('简体中文')
   await button.trigger('keydown', { key: 'Escape' })
-  expect(button.attributes('aria-expanded')).toBe('false')
+  await vi.waitFor(() =>
+    expect(button.attributes('aria-expanded')).toBe('false')
+  )
   expect(document.activeElement).toBe(button.element)
 
   await button.trigger('mouseenter')
   await vi.waitFor(() =>
     expect(button.attributes('aria-expanded')).toBe('true')
   )
-  await body.findAll('.n-dropdown-option-body').at(-1)!.trigger('click')
+  await body.findAll('.el-dropdown-menu__item').at(-1)!.trigger('click')
   expect(wrapper.emitted('update:modelValue')).toEqual([['en']])
   expect(wrapper.emitted('change')).toEqual([['en']])
-  expect(button.attributes('aria-expanded')).toBe('false')
+  await vi.waitFor(() =>
+    expect(button.attributes('aria-expanded')).toBe('false')
+  )
 })
 
 test('pending language hover cannot open a menu after a cached page is left', async () => {
@@ -94,6 +102,7 @@ test('pending language hover cannot open a menu after a cached page is left', as
     active.value = true
     await nextTick()
     await wrapper.get('button').trigger('click')
+    await vi.advanceTimersByTimeAsync(250)
     expect(document.body.textContent).toContain('English cache probe')
   } finally {
     vi.useRealTimers()

@@ -3,31 +3,34 @@
     class="c-select-field"
     :style="componentTheme"
   >
-    <NSelect
+    <component
+      :is="virtualScroll ? ElSelectV2 : ElSelect"
       ref="select"
-      v-bind="$attrs"
+      v-bind="{ ...inputProps, ...$attrs }"
       class="c-select"
-      :class="{ 'c-select--bounded': summarizeTags }"
-      :value="binding.value"
-      :options="binding.options"
+      :class="statusClass"
+      :model-value="modelValue"
+      :options="nativeOptions"
       :multiple="multiple"
-      :max-tag-count="summarizeTags ? 1 : maxTagCount"
+      :collapse-tags="collapseTags"
+      :max-collapse-tags="typeof maxTagCount === 'number' ? maxTagCount : 1"
+      collapse-tags-tooltip
       :filterable="filterable ?? Boolean(source)"
-      :remote="source ? true : props.remote"
-      :show="show"
-      :tag="tag"
+      :remote="remoteEnabled"
+      :remote-method="search"
+      :debounce="source ? 0 : undefined"
+      :automatic-dropdown="show === true"
+      :allow-create="tag"
       :clearable="clearable"
+      :empty-values="emptyValues"
+      :value-on-clear="null"
       :disabled="blocked"
       :loading="loading || remote.loading.value"
       :size="resolvedSize"
       :placeholder="placeholder"
-      :virtual-scroll="virtualScroll"
-      :status="status ?? (remote.error.value != null ? 'error' : undefined)"
-      :input-props="inputProps"
-      :fallback-option="binding.resolveFallbackOption(fallbackOption)"
-      @update:value="update"
-      @update:show="updateShow"
-      @search="remote.setSearch"
+      @update:model-value="update"
+      @visible-change="updateShow"
+      @input="onNativeInput"
     >
       <template
         v-for="(_, name) in forwardedSlots"
@@ -38,9 +41,16 @@
           v-bind="slotProps ?? {}"
         />
       </template>
+      <template #label="item">
+        <slot
+          name="label"
+          v-bind="item"
+          >{{ currentLabel(item.value) }}</slot
+        >
+      </template>
       <template
-        v-if="source || $slots.action"
-        #action
+        v-if="source || $slots.action || $slots.footer"
+        #footer
       >
         <OptionStatus
           :style="componentTheme"
@@ -57,9 +67,28 @@
           @retry="remote.retry"
           @more="remote.loadMore"
         />
+        <slot name="footer" />
         <slot name="action" />
       </template>
-    </NSelect>
+      <template
+        v-if="source || $slots.empty"
+        #empty
+      >
+        <slot name="empty">
+          <OptionStatus
+            :style="componentTheme"
+            :active="remote.active.value"
+            :loading="false"
+            :error="null"
+            :has-more="false"
+            :empty="
+              !remote.loading.value && remote.error.value == null && !incomplete
+            "
+            :locale="locale"
+          />
+        </slot>
+      </template>
+    </component>
   </div>
 </template>
 
@@ -74,24 +103,34 @@
     F extends object = Record<string, unknown>
   "
 >
-  import { computed, useSlots, useTemplateRef, watch } from 'vue'
-  import { NSelect, type SelectInst } from 'naive-ui'
   import {
-    createOptionValueBinder,
-    flattenOptionItems,
-  } from '../../core/options'
-  import { shouldSummarizeSelectTags } from '../../core/selectPresentation'
+    computed,
+    nextTick,
+    onMounted,
+    useAttrs,
+    useSlots,
+    useTemplateRef,
+    watch,
+  } from 'vue'
+  import {
+    ElSelect,
+    ElSelectV2,
+    type SelectInstance,
+    type SelectV2Instance,
+  } from 'element-plus'
+  import { flattenOptionItems } from '../../core/options'
   import type {
     SelectModelValue,
     SelectProps,
     SelectValue,
     SelectOptionItem,
+    SelectOptionNode,
     SelectSelection,
   } from './types'
   import { useRemoteOptions } from '../../composables/useRemoteOptions'
   import { resolveComponentDensity } from '../../core/density'
   import { useComponentDensity } from '../../composables/useComponentDensity'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import OptionStatus from '../../internal/OptionStatus.vue'
 
   defineOptions({ name: 'C_Select', inheritAttrs: false })
@@ -100,22 +139,28 @@
     filterable: undefined,
     remote: undefined,
     show: undefined,
+    fallbackOption: undefined,
   })
   const emit = defineEmits<{
     'update:modelValue': [value: SelectModelValue<V, M, T>]
     'update:show': [show: boolean]
+    search: [query: string]
     select: [selection: SelectSelection<R, M>]
   }>()
+  const attrs = useAttrs()
+  const emptyValues = [null, undefined]
   const slots = useSlots()
   const forwardedSlots = computed(() =>
     Object.fromEntries(
-      Object.entries(slots).filter(([name]) => name !== 'action')
+      Object.entries(slots).filter(
+        ([name]) => !['action', 'footer', 'empty', 'label'].includes(name)
+      )
     )
   )
-  const select = useTemplateRef<SelectInst>('select')
+  const select = useTemplateRef<SelectInstance | SelectV2Instance>('select')
   const blocked = computed(() => props.disabled || props.readonly)
-  const summarizeTags = computed(() =>
-    shouldSummarizeSelectTags(props.multiple, props.maxTagCount)
+  const collapseTags = computed(
+    () => props.multiple && props.maxTagCount !== 'responsive'
   )
   const selectedValues = computed(
     () =>
@@ -130,24 +175,53 @@
     values: selectedValues,
     disabled: blocked,
   })
-  const componentTheme = useComponentTheme()
+  const componentTheme = useElementComponentTheme()
+  const remoteEnabled = computed(() => Boolean(props.source || props.remote))
+  const incomplete = computed(
+    () => remote.search.value.trim().length < remote.minChars.value
+  )
+  const statusClass = computed(() => {
+    const status =
+      props.status ?? (remote.error.value != null ? 'error' : undefined)
+    return status ? `c-select--${status}` : undefined
+  })
   const density = useComponentDensity(() => props.density)
-  const resolvedSize = computed(
-    () =>
+  const resolvedSize = computed(() => {
+    const size =
       props.size ??
       (density.value ? resolveComponentDensity(density.value).size : undefined)
+    return size === 'medium' ? 'default' : size === 'tiny' ? 'small' : size
+  })
+  const resolvedOptions = computed<readonly SelectOptionNode<V>[] | undefined>(
+    () =>
+      props.source
+        ? remote.available.value.map(row => ({
+            value: props.source!.value(row),
+            label: props.source!.label(row),
+          }))
+        : props.options
   )
-  const resolvedOptions = computed(() =>
-    props.source
-      ? remote.available.value.map(row => ({
-          value: props.source!.value(row),
-          label: props.source!.label(row),
-        }))
-      : props.options
-  )
-  const bindOptions = computed(() =>
-    createOptionValueBinder(resolvedOptions.value)
-  )
+  const nativeOptions = computed(() => {
+    const options = resolvedOptions.value ?? []
+    const leaf = (item: SelectOptionItem<V>) => ({
+      value: item.value,
+      label: item.label,
+      disabled: item.disabled,
+    })
+    return options.map(item =>
+      item.type === 'group' &&
+      'children' in item &&
+      Array.isArray(item.children)
+        ? {
+            label: item.label,
+            // SelectV2 checks values for duplicate identities at the top level,
+            // including nonselectable groups. A symbol cannot collide with a leaf.
+            value: Symbol(item.label),
+            options: item.children.map(leaf),
+          }
+        : leaf(item as SelectOptionItem<V>)
+    )
+  })
   const localRows = computed(() => {
     const rows = props.options ? flattenOptionItems(props.options) : []
     const index = new Map<V, SelectOptionItem<V>>()
@@ -156,30 +230,59 @@
       if ('value' in row && !index.has(row.value)) index.set(row.value, row)
     return index
   })
+  // 原生选择器会缓存标签，业务候选变更后以当前来源与回显记录为准。
+  function currentLabel(value: V) {
+    const { source } = props
+    const row = source ? remote.rowFor(value) : undefined
+    if (source && row) return source.label(row)
+    const label = localRows.value.get(value)?.label
+    if (label !== undefined) return label
+    const { fallbackOption } = props
+    if (fallbackOption === false) return ''
+    return fallbackOption?.(value)?.label ?? String(value)
+  }
   function updateShow(show: boolean) {
     if (show && !blocked.value) remote.open()
     else remote.close()
     emit('update:show', show)
   }
-  watch(
-    [() => props.show, blocked],
-    ([show, disabled]) => {
-      if (show && !disabled) remote.open()
-      else if (show === false) remote.close()
-    },
-    { immediate: true }
-  )
-  const binding = computed(() => bindOptions.value(props.modelValue))
+  function search(query: string) {
+    if (props.source) remote.setSearch(query)
+    else {
+      const handler = attrs.remoteMethod ?? attrs['remote-method']
+      if (typeof handler === 'function') handler(query)
+    }
+    emit('search', query)
+  }
+  function onNativeInput(event: Event) {
+    if (!remoteEnabled.value && event.target instanceof HTMLInputElement)
+      emit('search', event.target.value)
+  }
+  function syncVisibility() {
+    if (props.show && !blocked.value) {
+      remote.open()
+      select.value?.focus()
+    } else if (props.show === false || blocked.value) {
+      remote.close()
+      select.value?.blur()
+    }
+  }
+  onMounted(() => void nextTick(syncVisibility))
+  watch([() => props.show, blocked], syncVisibility, { flush: 'post' })
 
-  function update(
-    value: string | number | Array<string | number> | null,
-    selected?: unknown
-  ): void {
+  function update(value: unknown): void {
     if (blocked.value) return
-    const decoded = binding.value.decode(value, selected)
-    const values = (
-      Array.isArray(decoded) ? decoded : decoded == null ? [] : [decoded]
-    ) as V[]
+    const candidates = Array.isArray(value)
+      ? value
+      : value == null
+        ? []
+        : [value]
+    const values = candidates.filter(
+      (entry): entry is V =>
+        typeof entry === 'string' ||
+        typeof entry === 'number' ||
+        typeof entry === 'boolean'
+    )
     const rows = values.flatMap(value => {
       const row = props.source
         ? remote.rowFor(value)
@@ -189,7 +292,7 @@
     remote.retain(values)
     emit(
       'update:modelValue',
-      (props.multiple && decoded === null ? [] : decoded) as SelectModelValue<
+      (props.multiple ? values : (values[0] ?? null)) as SelectModelValue<
         V,
         M,
         T

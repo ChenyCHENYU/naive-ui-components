@@ -1,5 +1,5 @@
 import { h, nextTick, toRaw, type Ref } from 'vue'
-import { NButton, NPopconfirm, NTag } from 'naive-ui'
+import { ElButton, ElPopconfirm, ElTag } from 'element-plus'
 import C_Icon from '../../C_Icon/index.vue'
 import type {
   ActionConfig,
@@ -89,9 +89,9 @@ export function useTreeNodeRendering<T extends object>(
         return status?.text
           ? [
               h(
-                NTag,
+                ElTag,
                 {
-                  type: status.type,
+                  type: status.type === 'error' ? 'danger' : status.type,
                   size: 'small',
                   class: 'c-tree-node-status',
                 },
@@ -139,11 +139,16 @@ export function useTreeNodeRendering<T extends object>(
     const state = actionState(action, target)
     const button = () =>
       h(
-        NButton,
+        ElButton,
         {
-          size: 'tiny',
-          type: action.type ?? 'default',
-          quaternary: true,
+          size: 'small',
+          type:
+            action.type === 'error'
+              ? 'danger'
+              : action.type === 'default'
+                ? undefined
+                : action.type,
+          text: true,
           ...state,
           'aria-label': action.text || action.key,
           title: action.text,
@@ -156,15 +161,16 @@ export function useTreeNodeRendering<T extends object>(
       )
     return action.confirm
       ? h(
-          NPopconfirm,
+          ElPopconfirm,
           {
             disabled: state.disabled,
+            title: action.confirm,
             // 弹层打开后权限和 busy 仍可能改变，确认时读取最新节点与操作配置。
-            onPositiveClick: () => {
+            onConfirm: () => {
               invokeAction(action.key, target, revision)
             },
           },
-          { trigger: button, default: () => action.confirm }
+          { reference: button }
         )
       : button()
   }

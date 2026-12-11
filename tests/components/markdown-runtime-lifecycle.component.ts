@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick, defineComponent, h, ref } from 'vue'
-import { NConfigProvider, darkTheme } from 'naive-ui'
+import { ElementThemeScope } from './elementThemeScope'
 import { MdEditor, type ExposeParam } from 'md-editor-v3'
 import C_Markdown from '../../src/components/C_Markdown/index.vue'
 
@@ -301,8 +301,8 @@ test('real Markdown theme follows Provider while explicit false stays light with
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
-          { theme: dark.value ? darkTheme : null },
+          ElementThemeScope,
+          { mode: dark.value ? 'dark' : 'light' },
           {
             default: () =>
               h(C_Markdown, {
@@ -320,16 +320,16 @@ test('real Markdown theme follows Provider while explicit false stays light with
   const editor = wrapper.getComponent(MdEditor)
   const runtime = editor.vm as unknown as ExposeParam
   const view = runtime.getEditorView()
-  expect(editor.vm.$.props.theme).toBe('dark')
+  await vi.waitFor(() => expect(editor.vm.$.props.theme).toBe('dark'))
   explicit.value = false
   await nextTick()
   expect(editor.vm.$.props.theme).toBe('light')
   explicit.value = undefined
   dark.value = false
   await nextTick()
-  expect(editor.vm.$.props.theme).toBe('light')
+  await vi.waitFor(() => expect(editor.vm.$.props.theme).toBe('light'))
   dark.value = true
   await nextTick()
-  expect(editor.vm.$.props.theme).toBe('dark')
+  await vi.waitFor(() => expect(editor.vm.$.props.theme).toBe('dark'))
   expect(runtime.getEditorView()).toBe(view)
 })

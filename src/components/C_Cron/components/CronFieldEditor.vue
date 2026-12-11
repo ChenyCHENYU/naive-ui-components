@@ -27,40 +27,48 @@
     <div class="cron-field-editor__parameters">
       <template v-if="modelValue.mode === 'step'">
         <span>从</span
-        ><NInputNumber
-          :value="modelValue.stepStart"
+        ><ElInputNumber
+          :value-on-clear="null"
+          :model-value="modelValue.stepStart"
           :min="meta.min"
           :max="meta.max"
           :disabled="disabled"
-          :input-props="{ 'aria-label': '起始值' }"
-          @update:value="value => update({ stepStart: value ?? meta.min })"
+          v-bind="{ 'aria-label': '起始值' }"
+          @update:model-value="
+            value => update({ stepStart: value ?? meta.min })
+          "
         /><span>{{ meta.label }}开始，每隔</span
-        ><NInputNumber
-          :value="modelValue.stepInterval"
+        ><ElInputNumber
+          :value-on-clear="null"
+          :model-value="modelValue.stepInterval"
           :min="1"
           :max="meta.max - meta.min + 1"
           :disabled="disabled"
-          :input-props="{ 'aria-label': '间隔值' }"
-          @update:value="value => update({ stepInterval: value ?? 1 })"
+          v-bind="{ 'aria-label': '间隔值' }"
+          @update:model-value="value => update({ stepInterval: value ?? 1 })"
         /><span>{{ meta.label }}执行</span>
       </template>
       <template v-else-if="modelValue.mode === 'range'">
         <span>从</span
-        ><NInputNumber
-          :value="modelValue.rangeStart"
+        ><ElInputNumber
+          :value-on-clear="null"
+          :model-value="modelValue.rangeStart"
           :min="meta.min"
           :max="modelValue.rangeEnd"
           :disabled="disabled"
-          :input-props="{ 'aria-label': '范围起点' }"
-          @update:value="value => update({ rangeStart: value ?? meta.min })"
+          v-bind="{ 'aria-label': '范围起点' }"
+          @update:model-value="
+            value => update({ rangeStart: value ?? meta.min })
+          "
         /><span>到</span
-        ><NInputNumber
-          :value="modelValue.rangeEnd"
+        ><ElInputNumber
+          :value-on-clear="null"
+          :model-value="modelValue.rangeEnd"
           :min="modelValue.rangeStart"
           :max="meta.max"
           :disabled="disabled"
-          :input-props="{ 'aria-label': '范围终点' }"
-          @update:value="value => update({ rangeEnd: value ?? meta.max })"
+          v-bind="{ 'aria-label': '范围终点' }"
+          @update:model-value="value => update({ rangeEnd: value ?? meta.max })"
         />
       </template>
       <template v-else-if="modelValue.mode === 'specific'"
@@ -103,8 +111,10 @@
   </div>
 </template>
 <script setup lang="ts">
+  import { ElInputNumber } from 'element-plus'
+
   import { computed } from 'vue'
-  import { NInputNumber } from 'naive-ui'
+
   import type { CronFieldMeta, CronFieldValue, CronFieldMode } from '../types'
   defineOptions({ name: 'CronFieldEditor' })
   const props = defineProps<{

@@ -1,7 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick, type VNode } from 'vue'
-import { NDataTable, NInputNumber } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
+import { ElInputNumber } from 'element-plus'
 import C_Table from '../../src/components/C_Table/index.vue'
 import C_Form from '../../src/components/C_Form/index.vue'
 import { renderEditComponent } from '../../src/components/C_Table/editRenderer'
@@ -23,7 +24,7 @@ const config = {
 }
 
 function renderQuantity(
-  columns: import('naive-ui').DataTableColumn[],
+  columns: import('../../src/components/C_Table/tableSurfaceTypes').DataTableColumn[],
   row: DataRecord
 ) {
   const column = flattenTableColumns(columns).find(
@@ -61,7 +62,7 @@ test('nested grouped headers preserve utility widths, leaf editors and runtime p
     props: { columns, data: [row], rowKey: 'id', config },
   })
   await flushPromises()
-  const native = wrapper.getComponent(NDataTable).props('columns') ?? []
+  const native = wrapper.getComponent(TableSurface).props('columns') ?? []
   expect(wrapper.text()).toContain('计量')
   expect(wrapper.text()).toContain('明细')
   expect(
@@ -71,12 +72,15 @@ test('nested grouped headers preserve utility widths, leaf editors and runtime p
   expect(cell.props?.class).toBe('cell-edit-wrapper')
   await wrapper.find('.cell-edit-icon').trigger('click')
   await nextTick()
-  expect(wrapper.getComponent(NInputNumber).props('precision')).toBe(3)
+  expect(wrapper.getComponent(ElInputNumber).props('precision')).toBe(3)
   await wrapper.find('.cell-action-cancel').trigger('click')
   row.locked = true
   await wrapper.setProps({ data: [{ ...row }] })
   expect(
-    renderQuantity(wrapper.getComponent(NDataTable).props('columns') ?? [], row)
+    renderQuantity(
+      wrapper.getComponent(TableSurface).props('columns') ?? [],
+      row
+    )
   ).toBe('1.125')
   wrapper.unmount()
 })

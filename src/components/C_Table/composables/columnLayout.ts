@@ -1,4 +1,4 @@
-import type { DataTableColumn, DataTableRowKey } from 'naive-ui'
+import type { DataTableColumn, DataTableRowKey } from '../tableSurfaceTypes'
 import { flattenTableColumns, mapTableColumnLeaves } from '../helpers'
 
 // 留出单行控件、保存/取消及表格留白所需的宽度。

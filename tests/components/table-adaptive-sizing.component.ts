@@ -1,10 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import {
-  NDataTable,
-  type DataTableColumn,
-  type DataTableCreateSummary,
-} from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
+import type {
+  DataTableColumn,
+  DataTableCreateSummary,
+} from '../../src/components/C_Table/tableSurfaceTypes'
 import { h, ref, KeepAlive } from 'vue'
 import C_Table from '../../src/components/C_Table/index.vue'
 import { allocateColumnWidths } from '../../src/components/C_Table/composables/columnLayout'
@@ -21,7 +21,7 @@ import type {
 
 const leaves = (wrapper: VueWrapper) =>
   flattenTableColumns(
-    wrapper.getComponent(NDataTable).props('columns') as TableColumn[]
+    wrapper.getComponent(TableSurface).props('columns') as TableColumn[]
   )
 const widths = (wrapper: VueWrapper) =>
   leaves(wrapper).map(column => Number(column.width))
@@ -39,9 +39,7 @@ function controlViewport() {
     targets: Set<Element>
   }> = []
   const isBody = (element: HTMLElement) =>
-    element.matches(
-      '.n-data-table-base-table-body .n-scrollbar-container, .n-data-table-base-table-body .v-vl'
-    )
+    element.matches('.c-table-surface__viewport')
   const originalClientWidth = Object.getOwnPropertyDescriptor(
     HTMLElement.prototype,
     'clientWidth'
@@ -144,7 +142,7 @@ test('only the dragged column changes through persistence; gutter changes retain
   await flushPromises()
   const initial = widths(wrapper)
   const resize = wrapper
-    .getComponent(NDataTable)
+    .getComponent(TableSurface)
     .props('onUnstableColumnResize')!
   const target = leaves(wrapper)[1]
   const expected = initial.map((width, index) =>
@@ -178,7 +176,9 @@ test('zero-effect resize leaves automatic columns adaptive and reset returns a m
   })
   await flushPromises()
   const initial = widths(wrapper)
-  let resize = wrapper.getComponent(NDataTable).props('onUnstableColumnResize')!
+  let resize = wrapper
+    .getComponent(TableSurface)
+    .props('onUnstableColumnResize')!
   resize(
     initial[1],
     initial[1],
@@ -189,7 +189,7 @@ test('zero-effect resize leaves automatic columns adaptive and reset returns a m
   await viewport.resize(1100)
   expect(widths(wrapper)[1]).toBeGreaterThan(initial[1])
   const adaptive = widths(wrapper)
-  resize = wrapper.getComponent(NDataTable).props('onUnstableColumnResize')!
+  resize = wrapper.getComponent(TableSurface).props('onUnstableColumnResize')!
   resize(
     100,
     100,
@@ -238,7 +238,7 @@ test('native percentage widths retain native ownership, even after a resize call
   })
   await flushPromises()
   const resize = wrapper
-    .getComponent(NDataTable)
+    .getComponent(TableSurface)
     .props('onUnstableColumnResize')!
   resize(
     190,
@@ -247,7 +247,7 @@ test('native percentage widths retain native ownership, even after a resize call
     () => 190
   )
   await flushPromises()
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(1050)
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(1050)
   expect(wrapper.attributes('style')).toContain('--c-table-native-width: 100%')
 })
 
@@ -276,7 +276,7 @@ test('wide adaptive columns remain freely resizable past the former implicit 500
   expect(initial[2]).toBeGreaterThan(500)
   expect(target.maxWidth).toBeUndefined()
   const resize = wrapper
-    .getComponent(NDataTable)
+    .getComponent(TableSurface)
     .props('onUnstableColumnResize')!
   resize(
     initial[2] + 1,
@@ -327,7 +327,7 @@ test('forwarding an absent native tableLayout never disables the managed fixed l
     props: { columns, data, config },
   })
   await flushPromises()
-  expect(wrapper.getComponent(NDataTable).props('tableLayout')).toBe('fixed')
+  expect(wrapper.getComponent(TableSurface).props('tableLayout')).toBe('fixed')
   expect(widths(wrapper).reduce((sum, width) => sum + width, 0)).toBeCloseTo(
     900
   )
@@ -408,10 +408,10 @@ test.each(['leaf', 'group', 'preference'] as const)(
     expect(widths(wrapper).reduce((sum, width) => sum + width, 0)).toBeCloseTo(
       900
     )
-    expect(wrapper.getComponent(NDataTable).props('scrollX')).toBeCloseTo(900)
+    expect(wrapper.getComponent(TableSurface).props('scrollX')).toBeCloseTo(900)
     if (mode !== 'preference') {
       await wrapper.setProps({ columns: [...columns, native] })
-      expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(1050)
+      expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(1050)
       expect(wrapper.attributes('style')).toContain(
         '--c-table-native-width: 100%'
       )
@@ -442,7 +442,7 @@ test('right-fixed actions retain a full native canvas while a manual gesture cha
     leaves(wrapper).filter(column => column.className !== 'c-table-layout-gap')
   const initial = logical().map(column => column.width)
   const resize = wrapper
-    .getComponent(NDataTable)
+    .getComponent(TableSurface)
     .props('onUnstableColumnResize')!
   resize(112, 112, logical()[1] as Parameters<typeof resize>[2], () =>
     Number(initial[1])
@@ -460,14 +460,14 @@ test('right-fixed actions retain a full native canvas while a manual gesture cha
     width: 124,
     fixed: 'right',
   })
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(900)
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(900)
   expect(wrapper.get('td.c-table-layout-gap').attributes('aria-hidden')).toBe(
     'true'
   )
   await vi.advanceTimersByTimeAsync(150)
   await flushPromises()
   expect(logical().map(column => column.width)).toEqual(expected)
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(900)
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(900)
   expect(localStorage.getItem('c_table_cols_right-gap')).not.toContain(
     '__c_table_layout_gap__'
   )
@@ -564,12 +564,12 @@ test('grouped native headers and summary rows preserve their logical merged-cell
   expect(wrapper.get('th[data-col-key="spec"]').attributes('colspan')).toBe('3')
   expect(
     wrapper
-      .get('tbody tr:not(.n-data-table-tr--summary) [data-col-key="spec"]')
+      .get('tbody tr:not(.c-table-surface__summary) [data-col-key="spec"]')
       .attributes('colspan')
   ).toBe('3')
   expect(
     wrapper
-      .get('.n-data-table-tr--summary [data-col-key="spec"]')
+      .get('.c-table-surface__summary [data-col-key="spec"]')
       .attributes('colspan')
   ).toBe('3')
   expect(summary.spec.colSpan).toBe(2)
@@ -605,7 +605,7 @@ test.each([true, false])(
     })
     await flushPromises()
     const invoke = () =>
-      wrapper.getComponent(NDataTable).props('summary')!(data)
+      wrapper.getComponent(TableSurface).props('summary')!(data)
     let before = first.mock.calls.length
     expect(invoke()).toEqual({
       name: { value: 'first', colSpan: withGap ? 3 : 2 },
@@ -622,7 +622,7 @@ test.each([true, false])(
     expect(first.mock.calls.length).toBe(prior)
     summary.value = undefined
     await flushPromises()
-    expect(wrapper.getComponent(NDataTable).props('summary')).toBeUndefined()
+    expect(wrapper.getComponent(TableSurface).props('summary')).toBeUndefined()
   }
 )
 
@@ -641,9 +641,9 @@ test('changing only gap width reuses summary projection and delegates each reque
     },
   })
   await flushPromises()
-  const summary = wrapper.getComponent(NDataTable).props('summary')
+  const summary = wrapper.getComponent(TableSurface).props('summary')
   const resize = wrapper
-    .getComponent(NDataTable)
+    .getComponent(TableSurface)
     .props('onUnstableColumnResize')!
   resize(
     120,
@@ -652,7 +652,7 @@ test('changing only gap width reuses summary projection and delegates each reque
     () => 100
   )
   await flushPromises()
-  expect(wrapper.getComponent(NDataTable).props('summary')).toBe(summary)
+  expect(wrapper.getComponent(TableSurface).props('summary')).toBe(summary)
   const calls = callback.mock.calls.length
   summary!(data)
   expect(callback.mock.calls.length).toBe(calls + 1)
@@ -673,20 +673,13 @@ test('horizontal virtualization receives the same gap geometry and unchanged bus
     },
   })
   await flushPromises()
-  // happy-dom 没有真实布局；向虚拟列表发送浏览器已有的可见高度。
-  wrapper
-    .getComponent({ name: 'VirtualList' })
-    .getComponent({ name: 'ResizeObserver' })
-    .props('onResize')({
-    target: wrapper.get('.v-vl').element,
-    contentRect: { width: 900, height: 200 },
-  })
-  await flushPromises()
-  expect(wrapper.getComponent(NDataTable).props('virtualScrollX')).toBe(true)
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(900)
+  expect(wrapper.getComponent(TableSurface).props('virtualScrollX')).toBe(true)
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(900)
   expect(leaves(wrapper).map(column => column.width)).toEqual([100, 680, 120])
   expect(
-    wrapper.get('.n-data-table-td.c-table-layout-gap').attributes('aria-hidden')
+    wrapper
+      .get('.c-table-surface__cell.c-table-layout-gap')
+      .attributes('aria-hidden')
   ).toBe('true')
 })
 
@@ -773,7 +766,7 @@ test('a leading decorative gap never receives the logical tree expansion control
   })
   await flushPromises()
   const trigger = wrapper.get(
-    '.n-data-table-tbody .n-data-table-expand-trigger'
+    '.c-table-surface__body .c-table-surface__expand-button'
   )
   expect(trigger.element.closest('td')?.getAttribute('data-col-key')).toBe(
     'name'

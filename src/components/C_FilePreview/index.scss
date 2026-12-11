@@ -153,7 +153,7 @@
     flex-wrap: wrap;
   }
 
-  .preview-meta > :deep(.n-ellipsis) {
+  .preview-meta > :deep(.el-text) {
     max-width: min(300px, 100%);
   }
 
@@ -213,5 +213,38 @@
     :deep(.excel-info) {
       overflow: auto;
     }
+  }
+}
+
+/* Keep the interactive overlay scoped to this preview and preserve its existing viewport sizing. */
+:global(.c-file-preview-dialog.el-dialog) {
+  --el-dialog-padding-primary: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:global(.c-file-preview-dialog-header) {
+  display: none;
+}
+
+:global(.c-file-preview-dialog-body) {
+  padding: 0;
+}
+
+.preview-loading {
+  width: 100%;
+  min-height: 120px;
+}
+
+.preview-action-icon {
+  margin-inline-end: 4px;
+  vertical-align: middle;
+}
+
+.file-actions,
+.modal-actions,
+.preview-header {
+  :deep(.el-button + .el-button) {
+    margin-inline-start: 0;
   }
 }

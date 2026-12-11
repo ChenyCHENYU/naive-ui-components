@@ -88,3 +88,22 @@ test('custom icons leave controlled current, disabled clicks and non-clickable b
   await items()[0].trigger('click')
   expect(wrapper.emitted('change')).toEqual([[2]])
 })
+
+test('step surfaces inherit the local Element theme and keep accessible controls', () => {
+  const wrapper = mount(Steps, {
+    props: {
+      steps: [{ title: 'First' }, { title: 'Disabled', disabled: true }],
+      clickable: true,
+      connected: true,
+      direction: 'vertical',
+    },
+  })
+  expect(wrapper.classes()).toEqual(
+    expect.arrayContaining(['steps-vertical', 'steps-connected'])
+  )
+  expect(wrapper.element.style.getPropertyValue('--c-theme-primary')).toContain(
+    '--el-color-primary'
+  )
+  expect(wrapper.get('button[aria-current="step"]').text()).toContain('First')
+  expect(wrapper.get('button[disabled]').text()).toContain('Disabled')
+})

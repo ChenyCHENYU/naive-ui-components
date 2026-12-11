@@ -2,103 +2,78 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2025-05-28
  * @Description: 日期选择器组件
- * @Migration: naive-ui-components 组件库迁移版本
  * Copyright (c) 2025 by CHENY, All Rights Reserved.
 -->
 <template>
   <div class="inline-block">
-    <NDatePicker
-      v-if="mode === 'date'"
-      v-model:formatted-value="singleDateModel"
-      type="date"
-      :placeholder="placeholder || '请选择日期'"
+    <ElDatePicker
+      v-if="mode !== 'smart-range'"
+      v-bind="pickerAttrs()"
+      :model-value="pickerModel"
+      :type="mode"
+      :placeholder="
+        placeholder || (mode === 'datetime' ? '请选择日期时间' : '请选择日期')
+      "
+      :start-placeholder="
+        startPlaceholder ||
+        (mode === 'datetimerange' ? '开始日期时间' : '开始日期')
+      "
+      :end-placeholder="
+        endPlaceholder ||
+        (mode === 'datetimerange' ? '结束日期时间' : '结束日期')
+      "
       :disabled="disabled"
-      :value-format="resolvedValueFormat"
       :readonly="readonly"
       :size="resolvedSize"
-      :format="format"
+      :format="pickerFormat"
+      :value-format="undefined"
       :clearable="clearable"
-      v-bind="$attrs"
-      :is-date-disabled="basicDisabledDate"
-    />
-
-    <NDatePicker
-      v-else-if="mode === 'datetime'"
-      v-model:formatted-value="singleDateTimeModel"
-      type="datetime"
-      :placeholder="placeholder || '请选择日期时间'"
-      :disabled="disabled"
-      :value-format="resolvedValueFormat"
-      :readonly="readonly"
-      :size="resolvedSize"
-      :format="format"
-      :clearable="clearable"
-      v-bind="$attrs"
-      :is-date-disabled="basicDisabledDate"
-    />
-
-    <NDatePicker
-      v-else-if="mode === 'daterange'"
-      v-model:formatted-value="dateRangeModel"
-      type="daterange"
-      :start-placeholder="startPlaceholder || '开始日期'"
-      :end-placeholder="endPlaceholder || '结束日期'"
-      :disabled="disabled"
-      :value-format="resolvedValueFormat"
-      :readonly="readonly"
-      :size="resolvedSize"
-      :format="format"
-      :clearable="clearable"
-      v-bind="$attrs"
-      :is-date-disabled="basicDisabledDate"
-    />
-
-    <NDatePicker
-      v-else-if="mode === 'datetimerange'"
-      v-model:formatted-value="dateTimeRangeModel"
-      type="datetimerange"
-      :start-placeholder="startPlaceholder || '开始日期时间'"
-      :end-placeholder="endPlaceholder || '结束日期时间'"
-      :disabled="disabled"
-      :value-format="resolvedValueFormat"
-      :readonly="readonly"
-      :size="resolvedSize"
-      :format="format"
-      :clearable="clearable"
-      v-bind="$attrs"
-      :is-date-disabled="basicDisabledDate"
+      :disabled-date="basicDisabledDate"
+      @update:model-value="updatePicker"
     />
 
     <div
-      v-else-if="mode === 'smart-range'"
-      class="inline-block"
+      v-else
+      class="flex gap-2.5 items-center"
     >
-      <div class="flex gap-2.5 items-center">
-        <NDatePicker
-          class="flex-1"
-          :formatted-value="startDate"
-          @update:formatted-value="updateSmartStart"
-          type="date"
-          :placeholder="startPlaceholder || '请选择开始日期'"
-          v-bind="{ size: resolvedSize, format, clearable, ...startDateProps }"
-          :disabled="disabled || startDateProps.disabled === true"
-          :readonly="readonly || startDateProps.readonly === true"
-          :is-date-disabled="smartStartDisabledDate"
-          :value-format="resolvedValueFormat"
-        />
-        <NDatePicker
-          class="flex-1"
-          :formatted-value="endDate"
-          @update:formatted-value="updateSmartEnd"
-          type="date"
-          :placeholder="endPlaceholder || '请选择结束日期'"
-          v-bind="{ size: resolvedSize, format, clearable, ...endDateProps }"
-          :disabled="endDateDisabled || endDateProps.disabled === true"
-          :readonly="readonly || endDateProps.readonly === true"
-          :is-date-disabled="endDisabledDate"
-          :value-format="resolvedValueFormat"
-        />
-      </div>
+      <ElDatePicker
+        class="flex-1"
+        v-bind="startDateProps"
+        :model-value="startPickerModel"
+        type="date"
+        :placeholder="
+          startDateProps.placeholder ?? (startPlaceholder || '请选择开始日期')
+        "
+        :size="toElementSize(startDateProps.size ?? resolvedSize)"
+        :format="
+          toElementDateFormat(startDateProps.format ?? resolvedDisplayFormat)
+        "
+        :value-format="undefined"
+        :clearable="startDateProps.clearable ?? clearable"
+        :disabled="disabled || startDateProps.disabled === true"
+        :readonly="readonly || startDateProps.readonly === true"
+        :disabled-date="smartStartDisabledDate"
+        @update:model-value="updateSmartStart"
+      />
+      <ElDatePicker
+        class="flex-1"
+        v-bind="endDateProps"
+        :model-value="endPickerModel"
+        type="date"
+        :placeholder="
+          endDateProps.placeholder ?? (endPlaceholder || '请选择结束日期')
+        "
+        :size="toElementSize(endDateProps.size ?? resolvedSize)"
+        :format="
+          toElementDateFormat(endDateProps.format ?? resolvedDisplayFormat)
+        "
+        :value-format="undefined"
+        :clearable="endDateProps.clearable ?? clearable"
+        :disabled="endDateDisabled || endDateProps.disabled === true"
+        :readonly="readonly || endDateProps.readonly === true"
+        :disabled-date="endDisabledDate"
+        @update:model-value="updateSmartEnd"
+      />
     </div>
   </div>
 </template>
@@ -107,9 +82,9 @@
   import { ref, watch, computed, useAttrs } from 'vue'
   import { useComponentDensity } from '../../composables/useComponentDensity'
   import { resolveComponentDensity } from '../../core/density'
-  import { NDatePicker } from 'naive-ui'
-  import { parseLocalTime } from '../../utils/localTime'
-  import { localDayStart } from './dateUtils'
+  import { ElDatePicker } from 'element-plus'
+  import { formatLocalTime, parseLocalTime } from '../../utils/localTime'
+  import { localDayStart, toElementDateFormat } from './dateUtils'
   import type {
     DateRuntimeProps,
     DatePickerMode,
@@ -118,6 +93,7 @@
     DateValue,
     DateEmits,
     DateExpose,
+    DateEndpointProps,
   } from './types'
 
   defineOptions({ name: 'C_Date' })
@@ -142,13 +118,28 @@
   const emits = defineEmits<DateEmits<M>>()
   const attrs = useAttrs()
   const density = useComponentDensity()
-  // 未设置区域密度时保留 undefined，让 Naive Form 继续决定控件尺寸。
-  const resolvedSize = computed(
-    () =>
+  // 未设置区域密度时，让宿主的表单继续决定控件尺寸。
+  const resolvedSize = computed(() =>
+    toElementSize(
       props.size ??
-      (density.value ? resolveComponentDensity(density.value).size : undefined)
+        (density.value
+          ? resolveComponentDensity(density.value).size
+          : undefined)
+    )
   )
   const mode = computed(() => props.mode ?? 'date')
+  function pickerAttrs() {
+    const native = { ...attrs }
+    delete native.class
+    delete native.style
+    delete native.isDateDisabled
+    delete native['is-date-disabled']
+    return native
+  }
+
+  function toElementSize(size?: 'small' | 'medium' | 'default' | 'large' | '') {
+    return size === 'medium' ? 'default' : size
+  }
 
   /** 模式分支确定值形状；类型转换仅留在包的事件桥接边界。 */
   const modeValue = (value: DateModelValue): DateModelValue<M> =>
@@ -160,6 +151,25 @@
       ? 'yyyy-MM-dd HH:mm:ss'
       : 'yyyy-MM-dd'
   })
+
+  const resolvedDisplayFormat = computed(
+    () =>
+      props.format ??
+      (mode.value.includes('datetime') ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd')
+  )
+  const pickerFormat = computed(() =>
+    toElementDateFormat(resolvedDisplayFormat.value)
+  )
+
+  function toNativeDate(value: DateValue) {
+    if (value === null) return null
+    const timestamp = parseLocalTime(value, resolvedValueFormat.value)
+    return timestamp === null ? null : new Date(timestamp)
+  }
+
+  function fromNativeDate(value: Date) {
+    return formatLocalTime(value.getTime(), resolvedValueFormat.value)
+  }
 
   /** 标准模型优先，保留各旧双向绑定及其原有通知顺序。 */
   function bindDateValue<V extends DateModelValue>(
@@ -194,9 +204,64 @@
     value => emits('update:dateTimeRange', value)
   )
 
+  const pickerModel = computed(() => {
+    switch (mode.value) {
+      case 'date':
+        return toNativeDate(singleDateModel.value)
+      case 'datetime':
+        return toNativeDate(singleDateTimeModel.value)
+      case 'daterange':
+        return toNativeRange(dateRangeModel.value)
+      case 'datetimerange':
+        return toNativeRange(dateTimeRangeModel.value)
+      default:
+        return null
+    }
+  })
+
+  function toNativeRange(value: DateRangeValue) {
+    if (value === null) return null
+    const start = toNativeDate(value[0])
+    const end = toNativeDate(value[1])
+    return start && end ? [start, end] : null
+  }
+
+  function updatePicker(value: unknown) {
+    if (props.disabled || props.readonly) return
+    switch (mode.value) {
+      case 'date':
+        singleDateModel.value =
+          value instanceof Date ? fromNativeDate(value) : null
+        break
+      case 'datetime':
+        singleDateTimeModel.value =
+          value instanceof Date ? fromNativeDate(value) : null
+        break
+      case 'daterange':
+        dateRangeModel.value = fromNativeRange(value)
+        break
+      case 'datetimerange':
+        dateTimeRangeModel.value = fromNativeRange(value)
+        break
+    }
+  }
+
+  function fromNativeRange(value: unknown): DateRangeValue {
+    if (!Array.isArray(value) || value.length !== 2) return null
+    const [start, end] = value
+    if (!(start instanceof Date) || !(end instanceof Date)) return null
+    const startValue = fromNativeDate(start)
+    const endValue = fromNativeDate(end)
+    return startValue === null || endValue === null
+      ? null
+      : [startValue, endValue]
+  }
+
   // —— smart-range：两个独立 ref（prop 名为 smartRange，start/endDate 无命名冲突）——
   const startDate = ref<DateValue>(null)
   const endDate = ref<DateValue>(null)
+  const startPickerModel = computed(() => toNativeDate(startDate.value))
+  const endPickerModel = computed(() => toNativeDate(endDate.value))
   const endDateDisabled = computed(
     () => props.disabled || startDate.value === null
   )
@@ -238,35 +303,24 @@
     emits('change', modeValue(value))
   }
 
-  function updateSmartStart(value: DateValue, timestamp?: number | null) {
+  function updateSmartStart(value: unknown) {
     if (smartEndpointLocked(props.startDateProps)) return
-    const start =
-      value === null
-        ? null
-        : (timestamp ?? parseLocalTime(value, resolvedValueFormat.value))
-    if (value !== null && (start === null || smartStartDisabledDate(start)))
-      return
-    startDate.value = value
-    const end =
-      endDate.value === null
-        ? null
-        : parseLocalTime(endDate.value, resolvedValueFormat.value)
+    const start = value instanceof Date ? value.getTime() : null
+    if (value instanceof Date && smartStartDisabledDate(value, 'input')) return
+    startDate.value = value instanceof Date ? fromNativeDate(value) : null
+    const end = endPickerModel.value?.getTime() ?? null
     if (!isOrderedRange(start, end)) endDate.value = null
     publishSmartRange()
   }
 
-  function updateSmartEnd(value: DateValue, timestamp?: number | null) {
+  function updateSmartEnd(value: unknown) {
     if (endDateDisabled.value || smartEndpointLocked(props.endDateProps)) return
-    const end =
-      value === null
-        ? null
-        : (timestamp ?? parseLocalTime(value, resolvedValueFormat.value))
-    if (value !== null && (end === null || endDisabledDate(end))) return
-    endDate.value = value
+    if (value instanceof Date && endDisabledDate(value, 'input')) return
+    endDate.value = value instanceof Date ? fromNativeDate(value) : null
     publishSmartRange()
   }
 
-  function smartEndpointLocked(endpoint: Record<string, unknown>): boolean {
+  function smartEndpointLocked(endpoint: DateEndpointProps): boolean {
     return (
       props.disabled ||
       props.readonly ||
@@ -283,10 +337,10 @@
     )
   }
 
-  const singleDisabledDate = (timestamp: number): boolean => {
+  const singleDisabledDate = (value: Date): boolean => {
     if (!props.disabledBeforeToday && !props.disabledAfterToday) return false
     const today = localDayStart(Date.now())
-    const day = localDayStart(timestamp)
+    const day = localDayStart(value.getTime())
     return (
       (props.disabledBeforeToday && day < today) ||
       (props.disabledAfterToday && day > today)
@@ -294,59 +348,59 @@
   }
 
   function customDisabledDate(
-    timestamp: number,
-    endpoint: Record<string, unknown>,
-    details: unknown[]
+    value: Date,
+    endpoint: DateEndpointProps,
+    source: 'date' | 'input' = 'date'
   ): boolean {
-    const disabledDate =
-      endpoint.isDateDisabled ??
-      endpoint['is-date-disabled'] ??
-      attrs.isDateDisabled ??
-      attrs['is-date-disabled']
+    const legacy = endpoint.isDateDisabled ?? endpoint['is-date-disabled']
+    const native = endpoint.disabledDate ?? endpoint['disabled-date']
+    if (native) return native(value) === true
+    if (!legacy && props.disabledDate) return props.disabledDate(value) === true
+    return legacyDisabledDate(
+      legacy ?? attrs.isDateDisabled ?? attrs['is-date-disabled'],
+      value,
+      source
+    )
+  }
+
+  function legacyDisabledDate(
+    disabledDate: unknown,
+    value: Date,
+    source: 'date' | 'input'
+  ): boolean {
     return (
       typeof disabledDate === 'function' &&
-      disabledDate(timestamp, ...details) === true
+      disabledDate(value.getTime(), {
+        type: source,
+        ...(source === 'date' && {
+          year: value.getFullYear(),
+          month: value.getMonth() + 1,
+          date: value.getDate(),
+        }),
+      }) === true
     )
   }
 
-  const basicDisabledDate = (
-    timestamp: number,
-    ...details: unknown[]
-  ): boolean => {
-    return (
-      singleDisabledDate(timestamp) ||
-      customDisabledDate(timestamp, {}, details)
-    )
-  }
+  const basicDisabledDate = (value: Date) =>
+    singleDisabledDate(value) || customDisabledDate(value, {})
 
   const smartStartDisabledDate = (
-    timestamp: number,
-    ...details: unknown[]
-  ): boolean => {
-    return (
-      singleDisabledDate(timestamp) ||
-      customDisabledDate(
-        timestamp,
-        props.startDateProps,
-        details.length ? details : [{ type: 'input' }]
-      )
-    )
-  }
+    value: Date,
+    source: 'date' | 'input' = 'date'
+  ) =>
+    singleDisabledDate(value) ||
+    customDisabledDate(value, props.startDateProps, source)
 
   const endDisabledDate = (
-    timestamp: number,
-    ...details: unknown[]
+    value: Date,
+    source: 'date' | 'input' = 'date'
   ): boolean => {
     const start = startDay.value
     return (
       start === null ||
-      localDayStart(timestamp) < start ||
-      singleDisabledDate(timestamp) ||
-      customDisabledDate(
-        timestamp,
-        props.endDateProps,
-        details.length ? details : [{ type: 'input' }]
-      )
+      localDayStart(value.getTime()) < start ||
+      singleDisabledDate(value) ||
+      customDisabledDate(value, props.endDateProps, source)
     )
   }
 

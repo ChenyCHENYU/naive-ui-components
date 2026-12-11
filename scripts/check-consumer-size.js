@@ -22,7 +22,7 @@ const cases = [
     budget: 16 * 1024,
     cssBudget: 0,
     forbiddenComponents:
-      /(?:\/(?:C_[^/]+|fieldRenderers|formModal)\.js$|\/naive-ui\/(?:es|lib)\/(?:dialog|data-table|tree)\/)/,
+      /(?:\/(?:C_[^/]+|fieldRenderers|formModal)\.js$|\/element-plus\/(?:es|lib)\/components\/(?:dialog|table|tree)\/)/,
   })),
   {
     name: 'C_Breadcrumb',
@@ -218,8 +218,8 @@ const cases = [
 // Measure initial transfer and, where specified, the first deferred interaction.
 const forbiddenInitial =
   /(?:node_modules\/(?:@wangeditor[^/]*|@wangeditor-next|xlsx|html2canvas|print-js|mammoth)\/|\/(?:C_Editor\d*\.(?:js|vue)|xlsx\d*\.(?:js|cjs))$)/
-const deferredNaiveFields =
-  /\/naive-ui\/(?:es|lib)\/(?:auto-complete|date-picker|time-picker|slider|rate|cascader|tree-select|color-picker|upload)\//
+const deferredElementFields =
+  /\/element-plus\/(?:es|lib)\/components\/(?:autocomplete|date-picker|time-picker|slider|rate|cascader|tree-select|color-picker|upload)\//
 
 function visitStaticImports(byName, seen, filename) {
   const chunk = byName.get(filename)
@@ -303,9 +303,10 @@ for (const scenario of cases) {
     .map(filename => filename.replaceAll('\\', '/'))
     .filter(
       filename =>
+        /\/node_modules\/naive-ui\//.test(filename) ||
         forbiddenInitial.test(filename) ||
         scenario.forbiddenComponents?.test(filename) ||
-        (scenario.lazyFields && deferredNaiveFields.test(filename))
+        (scenario.lazyFields && deferredElementFields.test(filename))
     )
   if (gzipBytes > scenario.budget) {
     failures.push(`${scenario.name}: initial JS exceeds budget`)
@@ -370,4 +371,4 @@ if (failures.length) {
   console.error(`Consumer size budget failed:\n${failures.join('\n')}`)
   process.exit(1)
 }
-console.log('Consumer size budget passed (Vue and Naive UI included).')
+console.log('Consumer size budget passed (Vue and Element Plus included).')

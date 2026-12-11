@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NPagination } from 'naive-ui'
+import { ElPagination } from 'element-plus'
 import WordViewer from '../../src/components/C_FilePreview/components/WordViewer/index.vue'
 import ExcelViewer from '../../src/components/C_FilePreview/components/ExcelViewer/index.vue'
 import { processExcelSheet } from '../../src/components/C_FilePreview/excel'
@@ -40,17 +40,17 @@ test('Excel projects a cross-page merged anchor and spans without changing parse
     props: { sheets: [sheet] },
     global: { stubs: { C_Icon: true } },
   })
-  const pagination = wrapper.getComponent(NPagination)
+  const pagination = wrapper.getComponent(ElPagination)
   const anchor = () =>
     wrapper.findAll('.excel-cell').find(cell => cell.text() === '业务组')!
   expect(anchor().attributes('rowspan')).toBe('2')
   expect(anchor().attributes('colspan')).toBe('2')
-  pagination.vm.$emit('update:page', 2)
+  pagination.vm.$emit('update:current-page', 2)
   await flushPromises()
   expect(anchor().attributes('rowspan')).toBe('50')
   expect(anchor().attributes('colspan')).toBe('2')
   expect(anchor().attributes('style') ?? '').not.toContain('display: none')
-  pagination.vm.$emit('update:page', 3)
+  pagination.vm.$emit('update:current-page', 3)
   await flushPromises()
   expect(anchor().attributes('rowspan')).toBe('3')
   pagination.vm.$emit('update:page-size', 100)
@@ -78,7 +78,7 @@ test('Excel limits wide-sheet DOM across column and row pages and keeps clipped 
     props: { sheets: [sheet] },
     global: { stubs: { C_Icon: true } },
   })
-  const [columns, rows] = wrapper.findAllComponents(NPagination)
+  const [columns, rows] = wrapper.findAllComponents(ElPagination)
   const cell = (text: string) =>
     wrapper.findAll('.excel-cell').find(cell => cell.text() === text)!
   expect(wrapper.findAll('th, td').length).toBeLessThanOrEqual(3000)
@@ -88,7 +88,7 @@ test('Excel limits wide-sheet DOM across column and row pages and keeps clipped 
 
   const table = wrapper.get('.excel-table-wrapper').element
   table.scrollLeft = 100
-  columns.vm.$emit('update:page', 2)
+  columns.vm.$emit('update:current-page', 2)
   await flushPromises()
   expect(table.scrollLeft).toBe(0)
   expect(wrapper.get('.excel-column-pagination').text()).toContain('BF–')
@@ -96,7 +96,7 @@ test('Excel limits wide-sheet DOM across column and row pages and keeps clipped 
   expect(cell('跨列分组').attributes('colspan')).toBe('2')
   expect(cell('跨行列分组').attributes('colspan')).toBe('2')
 
-  rows.vm.$emit('update:page', 2)
+  rows.vm.$emit('update:current-page', 2)
   await flushPromises()
   expect(cell('跨行列分组').attributes('rowspan')).toBe('1')
   expect(cell('跨行列分组').attributes('colspan')).toBe('2')
@@ -104,7 +104,7 @@ test('Excel limits wide-sheet DOM across column and row pages and keeps clipped 
 
   rows.vm.$emit('update:page-size', 100)
   await flushPromises()
-  expect(wrapper.findAllComponents(NPagination)).toHaveLength(2)
+  expect(wrapper.findAllComponents(ElPagination)).toHaveLength(2)
   expect(wrapper.get('.excel-pagination').text()).toContain('100')
   expect(cell('跨行列分组').attributes('rowspan')).toBe('3')
   expect(wrapper.findAll('th, td').length).toBeLessThanOrEqual(3000)

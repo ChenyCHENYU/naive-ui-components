@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { NInput, NSelect, NDatePicker } from 'naive-ui'
+import { ElInput, ElSelectV2, ElDatePicker } from 'element-plus'
 import FormSearchComponent from '../../src/components/C_FormSearch/index.vue'
 import type {
   SearchFormItem,
@@ -88,14 +88,14 @@ test('native clear events keep text and multiple selections in their declared mo
       formItemList: fields,
     },
   })
-  wrapper.getComponent(NInput).vm.$emit('update:value', '')
-  const [roles, enabled] = wrapper.findAllComponents(NSelect)
-  roles.vm.$emit('update:value', null, null)
-  enabled.vm.$emit('update:value', null, null)
+  wrapper.getComponent(ElInput).vm.$emit('update:modelValue', '')
+  const [roles, enabled] = wrapper.findAllComponents(ElSelectV2)
+  roles.vm.$emit('update:modelValue', null)
+  enabled.vm.$emit('update:modelValue', null)
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NDatePicker).exists()).toBe(true)
+    expect(wrapper.findComponent(ElDatePicker).exists()).toBe(true)
   )
-  wrapper.getComponent(NDatePicker).vm.$emit('update:value', null, null)
+  wrapper.getComponent(ElDatePicker).vm.$emit('update:modelValue', null)
   await flushPromises()
   expect(wrapper.vm.formParams).toEqual({
     keyword: '',
@@ -127,7 +127,7 @@ test('nonnullable select uses its explicit default when reset or an unexpected n
       ],
     },
   })
-  wrapper.getComponent(NSelect).vm.$emit('update:value', null, null)
+  wrapper.getComponent(ElSelectV2).vm.$emit('update:modelValue', null)
   expect(wrapper.vm.formParams.enabled).toBe(false)
   await wrapper.setProps({ modelValue: { enabled: true } })
   wrapper.vm.cleanFn()

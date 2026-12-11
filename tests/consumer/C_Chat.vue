@@ -3,7 +3,7 @@
     C_Chat,
     type ChatMessage,
     type ChatProps,
-  } from '@robot-admin/naive-ui-components/C_Chat'
+  } from '@robot-admin/element-plus-components/C_Chat'
   const messages: ChatMessage[] = [
     {
       id: 'hello',

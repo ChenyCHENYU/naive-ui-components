@@ -9,7 +9,7 @@
     >
       <div class="toolbar-section">
         <div class="toolbar-group">
-          <NButton
+          <ElButton
             @click="clearAll"
             :disabled="readonly"
             size="small"
@@ -21,10 +21,10 @@
               />
             </template>
             清空
-          </NButton>
+          </ElButton>
         </div>
         <div class="toolbar-group">
-          <NButton
+          <ElButton
             @click="centerContent"
             size="small"
           >
@@ -35,8 +35,8 @@
               />
             </template>
             居中
-          </NButton>
-          <NButton
+          </ElButton>
+          <ElButton
             @click="zoomToFit"
             size="small"
           >
@@ -47,14 +47,14 @@
               />
             </template>
             适应
-          </NButton>
+          </ElButton>
         </div>
         <div class="toolbar-group">
-          <NDropdown
+          <OptionMenu
             :options="exportOptions"
             @select="(key: string) => handleExport(key, getCurrentData)"
           >
-            <NButton size="small">
+            <ElButton size="small">
               <template #icon>
                 <C_Icon
                   name="mdi:export"
@@ -62,8 +62,8 @@
                 />
               </template>
               导出
-            </NButton>
-          </NDropdown>
+            </ElButton>
+          </OptionMenu>
         </div>
       </div>
     </div>
@@ -108,14 +108,14 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch, onMounted } from 'vue'
-  import { NButton, NDropdown } from 'naive-ui'
+  import { ElButton } from 'element-plus'
+  import OptionMenu from '../../../../adapters/element-plus/OptionMenu.vue'
+
+  import { ref, watch, onMounted } from 'vue'
+
   import { Graph } from '@antv/x6'
   import { useGraphBase } from '../../composables/useGraphBase'
-  import {
-    useComponentTheme,
-    useComponentColorMode,
-  } from '../../../../composables/useComponentTheme'
+  import { useComponentTheme } from '../../../../composables/useComponentTheme'
   import { useGraphExport } from '../../composables/useGraphExport'
   import { useEdgeInteraction } from '../../composables/useEdgeInteraction'
   import { bindReadonlyGuard } from '../../composables/readonlyGraph'
@@ -174,16 +174,8 @@
   // ==================== Composables ====================
   const containerRef = ref<HTMLDivElement>()
   const componentTheme = useComponentTheme(() => props.theme)
-  const colorMode = useComponentColorMode(() => props.theme)
-  const isDark = computed(() => colorMode.value === 'dark')
-  const {
-    graph,
-    initGraph,
-    centerContent,
-    zoomToFit,
-    scheduleZoomToFit,
-    themeOptions,
-  } = useGraphBase(containerRef, isDark)
+  const { graph, initGraph, centerContent, zoomToFit, scheduleZoomToFit } =
+    useGraphBase(containerRef)
   const { exportOptions, handleExport } = useGraphExport(graph, 'bpmn-diagram')
   const { bindInteractions } = useEdgeInteraction(graph, {
     portPositions,
@@ -400,7 +392,6 @@
     const bpmnConfig = getGraphConfig()
     await initGraph({
       ...bpmnConfig,
-      ...themeOptions.value,
       interacting: () => !props.readonly,
       connecting: {
         ...bpmnConfig.connecting,

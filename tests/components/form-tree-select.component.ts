@@ -1,9 +1,9 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NTreeSelect, type TreeSelectOption } from 'naive-ui'
+import { ElTreeSelect } from 'element-plus'
 import C_Form from '../../src/components/C_Form/index.vue'
 import C_FormSearch from '../../src/components/C_FormSearch/index.vue'
-import type { FormOption } from '../../src/components/C_Form'
+import type { FormOption, FormTreeOption } from '../../src/components/C_Form'
 import type { SearchFormItem } from '../../src/components/C_FormSearch'
 
 interface Model {
@@ -11,7 +11,7 @@ interface Model {
   departments: number[]
 }
 
-const tree = (): TreeSelectOption[] => [
+const tree = (): FormTreeOption[] => [
   {
     key: 10,
     label: '总部',
@@ -22,9 +22,7 @@ const tree = (): TreeSelectOption[] => [
   },
 ]
 const openTree = {
-  show: true,
-  to: false,
-  virtualScroll: false,
+  teleported: false,
   defaultExpandAll: true,
 }
 const settle = async () => {
@@ -49,9 +47,11 @@ test('Form renders native tree keys including zero and follows controlled parent
     },
   })
   await settle()
-  const select = wrapper.getComponent(NTreeSelect)
+  const select = wrapper.getComponent(ElTreeSelect)
+  await select.get('.el-select__wrapper').trigger('click')
+  await flushPromises()
   const leaf = select
-    .findAll('.n-tree-node-content__text')
+    .findAll('.el-select-dropdown__item')
     .find(node => node.text() === '研发')!
   await leaf.trigger('click')
   await flushPromises()
@@ -60,12 +60,12 @@ test('Form renders native tree keys including zero and follows controlled parent
     department: 0,
     departments: [],
   })
-  expect(select.get('.n-base-selection-label').text()).toContain('研发')
+  expect(select.get('.el-select__placeholder').text()).toContain('研发')
   await wrapper.setProps({
     modelValue: { department: 10, departments: [] },
   })
-  expect(select.props('value')).toBe(10)
-  expect(select.get('.n-base-selection-label').text()).toContain('总部')
+  expect(select.props('modelValue')).toBe(10)
+  expect(select.get('.el-select__placeholder').text()).toContain('总部')
 })
 
 test('Form keeps async results above attrs.options above children without rewriting custom keys', async () => {
@@ -76,8 +76,8 @@ test('Form keeps async results above attrs.options above children without rewrit
     { id: 0, name: '原生', nodes: [{ id: 2, name: '原生子项' }] },
   ]
   const loaded = [{ id: 0, name: '远程', nodes: [{ id: 2, name: '远程子项' }] }]
-  let complete!: (rows: TreeSelectOption[]) => void
-  const pending = new Promise<TreeSelectOption[]>(resolve => {
+  let complete!: (rows: FormTreeOption[]) => void
+  const pending = new Promise<FormTreeOption[]>(resolve => {
     complete = resolve
   })
   const asyncOptions = vi
@@ -107,22 +107,21 @@ test('Form keeps async results above attrs.options above children without rewrit
     },
   })
   await settle()
-  const select = wrapper.getComponent(NTreeSelect)
-  expect(select.props('options')).toEqual(nativeOptions)
-  expect(select.get('.n-base-selection-label').text()).toContain('原生')
+  const select = wrapper.getComponent(ElTreeSelect)
+  expect(select.props('data')).toEqual(nativeOptions)
+  expect(select.get('.el-select__placeholder').text()).toContain('原生')
   expect(select.props()).toMatchObject({
-    keyField: 'id',
-    labelField: 'name',
-    childrenField: 'nodes',
-    value: 0,
+    nodeKey: 'id',
+    modelValue: 0,
+    props: { value: 'id', label: 'name', children: 'nodes' },
   })
   complete(loaded)
   await flushPromises()
-  expect(select.props('options')).toEqual(loaded)
-  expect(select.get('.n-base-selection-label').text()).toContain('远程')
+  expect(select.props('data')).toEqual(loaded)
+  expect(select.get('.el-select__placeholder').text()).toContain('远程')
   await wrapper.vm.reloadOptions('department')
   await flushPromises()
-  expect(select.props('options')).toEqual([])
+  expect(select.props('data')).toEqual([])
   expect(wrapper.vm.getModel().department).toBe(0)
   expect(JSON.stringify([children, nativeOptions, loaded])).toBe(original)
 })
@@ -150,15 +149,20 @@ test('Form forwards native cascade, child strategy and disabled-node rules', asy
     },
   })
   await settle()
-  const select = wrapper.getComponent(NTreeSelect)
-  await select.findAll('.n-checkbox')[0]!.trigger('click')
+  const select = wrapper.getComponent(ElTreeSelect)
+  await select.get('.el-select__wrapper').trigger('click')
+  await flushPromises()
+  await select.get('input[type=checkbox]').setValue(true)
   await flushPromises()
   expect(wrapper.vm.getModel().departments).toEqual([0])
-  await select.findAll('.n-checkbox').at(-1)!.trigger('click')
+  expect(
+    select.findAll<HTMLInputElement>('input[type=checkbox]').at(-1)?.element
+      .disabled
+  ).toBe(true)
   expect(wrapper.vm.getModel().departments).toEqual([0])
   await wrapper.setProps({ config: { readonly: true, showActions: false } })
   expect(select.props('disabled')).toBe(true)
-  select.vm.$emit('update:value', [10])
+  select.vm.$emit('update:modelValue', [10])
   expect(wrapper.vm.getModel().departments).toEqual([0])
 })
 
@@ -179,8 +183,8 @@ test('legacy value tree options remain usable through the native keyField', asyn
     },
   })
   await settle()
-  expect(wrapper.getComponent(NTreeSelect).props('value')).toBe(0)
-  expect(wrapper.get('.n-base-selection-label').text()).toContain('旧选项')
+  expect(wrapper.getComponent(ElTreeSelect).props('modelValue')).toBe(0)
+  expect(wrapper.get('.el-select__placeholder').text()).toContain('旧选项')
 })
 
 test('Search preserves native options precedence, custom mappings and controlled zero values', async () => {
@@ -203,17 +207,19 @@ test('Search preserves native options precedence, custom mappings and controlled
     },
   })
   await settle()
-  const select = wrapper.getComponent(NTreeSelect)
-  expect(select.props('value')).toBe(0)
-  expect(select.get('.n-base-selection-label').text()).toContain('原生')
+  const select = wrapper.getComponent(ElTreeSelect)
+  expect(select.props('modelValue')).toBe(0)
+  expect(select.get('.el-select__placeholder').text()).toContain('原生')
   await wrapper.setProps({
     formItemList: [
       { ...fields[0], attrs: { keyField: 'id', labelField: 'name' } },
     ],
   })
-  expect(select.get('.n-base-selection-label').text()).toContain('列表')
+  await vi.waitFor(() =>
+    expect(select.get('.el-select__placeholder').text()).toContain('列表')
+  )
   await wrapper.setProps({ modelValue: { department: null, departments: [] } })
-  expect(select.props('value')).toBeNull()
+  expect(select.props('modelValue')).toBeNull()
 })
 
 test('Search keeps native parent-child checking and fixed-field protection', async () => {
@@ -223,7 +229,8 @@ test('Search keeps native parent-child checking and fixed-field protection', asy
       prop: 'departments',
       list: tree(),
       attrs: {
-        ...openTree,
+        teleported: false,
+        defaultExpandAll: true,
         multiple: true,
         checkable: true,
         cascade: true,
@@ -238,12 +245,14 @@ test('Search keeps native parent-child checking and fixed-field protection', asy
     },
   })
   await settle()
-  const select = wrapper.getComponent(NTreeSelect)
-  await select.findAll('.n-checkbox')[0]!.trigger('click')
+  const select = wrapper.getComponent(ElTreeSelect)
+  await select.get('.el-select__wrapper').trigger('click')
+  await flushPromises()
+  await select.get('.el-tree-node .el-checkbox input').setValue(true)
   await flushPromises()
   expect(wrapper.vm.formParams.departments).toEqual([0])
   await wrapper.setProps({ formItemList: [{ ...fields[0], fixed: true }] })
   expect(select.props('disabled')).toBe(true)
-  select.vm.$emit('update:value', [])
+  select.vm.$emit('update:modelValue', [])
   expect(wrapper.vm.formParams.departments).toEqual([0])
 })

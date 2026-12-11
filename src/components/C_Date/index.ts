@@ -40,4 +40,5 @@ export type {
   DateValue,
   DateEmits,
   DateExpose,
+  DateEndpointProps,
 } from './types'

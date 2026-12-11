@@ -1,16 +1,15 @@
+import {
+  ElAlert,
+  ElButton,
+  ElCard,
+  ElEmpty,
+  ElMenu,
+  ElSpace,
+} from 'element-plus'
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, isRef, ref } from 'vue'
-import {
-  NAlert,
-  NButton,
-  NCard,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NMenu,
-  NSpace,
-} from 'naive-ui'
+
 import C_Table from '../../src/components/C_Table/index.vue'
 import C_Form from '../../src/components/C_Form/index.vue'
 import C_Time from '../../src/components/C_Time/index.vue'
@@ -63,14 +62,12 @@ test('modal editor enforces rules declared on editProps', async () => {
     attachTo: document.body,
     global: {
       components: {
-        NAlert,
-        NButton,
-        NCard,
-        NEmpty,
-        NGrid,
-        NGridItem,
-        NMenu,
-        NSpace,
+        ElAlert,
+        ElButton,
+        ElCard,
+        ElEmpty,
+        ElMenu,
+        ElSpace,
       },
     },
     props: {
@@ -102,14 +99,14 @@ test('modal editor enforces rules declared on editProps', async () => {
 test('time and menu public instances unwrap top-level refs', async () => {
   const time = mount(C_Time, { props: { mode: 'single', modelValue: 1234 } })
   const menu = mount(C_Menu, {
-    global: { components: { NMenu } },
+    global: { components: { ElMenu } },
     props: { options: [{ label: 'A', key: 'a' }] },
   })
   await flushPromises()
   expect(isRef(time.vm.singleTime)).toBe(false)
   expect(time.vm.singleTime).toBe(1234)
   expect(isRef(menu.vm.menuRef)).toBe(false)
-  expect(typeof menu.vm.menuRef?.showOption).toBe('function')
+  expect(typeof menu.vm.menuRef?.open).toBe('function')
 })
 
 test('workflow rejects imported whitespace-only conditions', () => {
@@ -163,7 +160,7 @@ test('utility columns do not become invalid modal fields', async () => {
   const wrapper = mount(C_Table, {
     attachTo: document.body,
     global: {
-      components: { NAlert, NButton, NCard, NEmpty, NGrid, NGridItem, NSpace },
+      components: { ElAlert, ElButton, ElCard, ElEmpty, ElSpace },
       config: { errorHandler: error => errors.push(String(error)) },
     },
     props: {
@@ -197,7 +194,7 @@ test.each(['row', 'cell'] as const)(
     const onSave = vi.fn()
     const wrapper = mount(C_Table, {
       global: {
-        components: { NButton, NCard, NAlert, NGrid, NGridItem, NSpace },
+        components: { ElButton, ElCard, ElAlert, ElSpace },
       },
       props: {
         data: [{ id: 1, name: 'Original' }],

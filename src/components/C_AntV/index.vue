@@ -12,7 +12,6 @@
   >
     <component
       :is="currentComponent"
-      :style="componentTheme"
       v-bind="componentProps"
       @ready="handleReady"
       @data-change="handleDataChange"
@@ -24,10 +23,7 @@
 <script setup lang="ts">
   import { ref, computed, defineAsyncComponent, type Component } from 'vue'
   import type { Graph } from '@antv/x6'
-  import {
-    useComponentTheme,
-    useComponentColorMode,
-  } from '../../composables/useComponentTheme'
+  import { useComponentTheme } from '../../composables/useComponentTheme'
   import type { DiagramConfig, DiagramData, DiagramExpose } from './types'
   import { fromBpmnCells, toBpmnCells, type BpmnCell } from './bpmnAdapter'
 
@@ -45,7 +41,6 @@
     (e: 'data-change', data: DiagramData): void
   }>()
   const componentTheme = useComponentTheme(() => props.theme)
-  const colorMode = useComponentColorMode(() => props.theme)
 
   const layoutRef = ref<{
     getGraph: () => Graph | null | undefined
@@ -72,7 +67,7 @@
       height: props.height,
       readonly: props.readonly,
       showToolbar: props.showToolbar,
-      theme: colorMode.value,
+      theme: props.theme,
     }
 
     const adaptedData =

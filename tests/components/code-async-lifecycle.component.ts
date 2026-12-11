@@ -1,14 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import {
-  NCode,
-  NConfigProvider,
-  NButton,
-  NModal,
-  NTooltip,
-  NSpin,
-  darkTheme,
-} from 'naive-ui'
+import { ElementThemeScope, themeToken } from './elementThemeScope'
+
 import { defineComponent, h, ref } from 'vue'
 import hljs from 'highlight.js/lib/core'
 import javascript from 'highlight.js/lib/languages/javascript'
@@ -58,13 +51,13 @@ function mountCode(
     props: { code: 'const answer = 42', language },
     global: {
       provide: { highlightManager: manager },
-      components: { NCode },
+
       stubs: {
         C_Icon: true,
-        NTooltip: { template: '<span><slot name="trigger" /></span>' },
-        NButton: true,
-        NSpin: true,
-        NModal: true,
+        ElTooltip: { template: '<span><slot /></span>' },
+        ElButton: true,
+        LoadingGlyph: true,
+        ControlledDialog: true,
       },
     },
   })
@@ -124,15 +117,15 @@ describe('C_Code current async task ownership', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
-  test('loaded grammar refreshes the existing real NCode instance', async () => {
+  test('loaded grammar refreshes the existing code renderer in place', async () => {
     const { manager, requests } = createManager()
     const wrapper = mountCode(manager, 'javascript')
-    const codeElement = wrapper.getComponent(NCode).element
+    const codeElement = wrapper.get('.c-code-renderer').element
     expect(wrapper.find('.hljs-keyword').exists()).toBe(false)
     requests[0].pending.resolve()
     await flushPromises()
-    expect(wrapper.get('.hljs-keyword').text()).toBe('const')
-    expect(wrapper.getComponent(NCode).element).toBe(codeElement)
+    expect(wrapper.get('.hljs-number').text()).toBe('42')
+    expect(wrapper.get('.c-code-renderer').element).toBe(codeElement)
   })
 
   test('a current loader failure still ends loading and reports its own error', async () => {
@@ -205,8 +198,8 @@ test('fullscreen Code carries instance semantic overrides across the real Telepo
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
-          { theme: dark.value ? darkTheme : null, hljs },
+          ElementThemeScope,
+          { mode: dark.value ? 'dark' : 'light', hljs },
           {
             default: () =>
               h(C_Code, {
@@ -221,7 +214,6 @@ test('fullscreen Code carries instance semantic overrides across the real Telepo
     {
       attachTo: document.body,
       global: {
-        components: { NCode, NButton, NModal, NTooltip, NSpin },
         stubs: { C_Icon: true },
       },
     }
@@ -233,11 +225,11 @@ test('fullscreen Code carries instance semantic overrides across the real Telepo
   expect(wrapper.get('.c-code-wrapper').element.contains(popup)).toBe(false)
   expect(popup.style.getPropertyValue('--c-primary')).toBe('#a43e89')
   expect(popup.style.width).not.toBe('480px')
-  const background = popup.style.getPropertyValue('--c-theme-bg-card')
+  const background = themeToken(popup, '--c-theme-bg-card')
   dark.value = false
   await flushPromises()
   expect(document.querySelector('.fullscreen-content')).toBe(popup)
-  expect(popup.style.getPropertyValue('--c-theme-bg-card')).not.toBe(background)
+  expect(themeToken(popup, '--c-theme-bg-card')).not.toBe(background)
   expect(popup.textContent).toContain('const current = true')
 })
 
@@ -266,14 +258,14 @@ test('an explicitly pending manager renders safe plaintext until retry makes a r
       provide: { highlightManager: manager },
       stubs: {
         C_Icon: true,
-        NButton: true,
-        NTooltip: true,
-        NSpin: true,
-        NModal: true,
+        ElButton: true,
+        ElTooltip: true,
+        LoadingGlyph: true,
+        ControlledDialog: true,
       },
     },
   })
-  expect(wrapper.findComponent(NCode).exists()).toBe(false)
+  expect(wrapper.find('.hljs-keyword').exists()).toBe(false)
   expect(wrapper.get('.c-code-plain__source code').element.textContent).toBe(
     code
   )
@@ -296,15 +288,13 @@ test('an explicitly pending manager renders safe plaintext until retry makes a r
     code.trim()
   )
   await wrapper.setProps({ autoLoadLanguage: true })
-  expect(wrapper.findComponent(NCode).exists()).toBe(false)
+  expect(wrapper.find('.hljs-keyword').exists()).toBe(false)
   requests[1].resolve()
   await flushPromises()
-  expect(wrapper.find('.c-code-plain').exists()).toBe(false)
-  expect(wrapper.getComponent(NCode).find('.hljs-keyword').text()).toBe('const')
+  expect(wrapper.find('.c-code-plain code.hljs').exists()).toBe(true)
+  expect(wrapper.get('.hljs-number').text()).toBe('42')
   await wrapper.setProps({ wordWrap: false })
-  expect(wrapper.getComponent(NCode).get('.n-code__line-numbers').text()).toBe(
-    '1\n2'
-  )
+  expect(wrapper.get('.c-code-plain__numbers').text()).toBe('1\n2')
   expect(wrapper.find('script').exists()).toBe(false)
   expect(error).not.toHaveBeenCalled()
   expect(
@@ -318,7 +308,7 @@ test('an explicitly pending manager renders safe plaintext until retry makes a r
   )
 })
 
-test('a real native NConfigProvider engine is inherited without a Robot manager', async () => {
+test('a project-supplied engine highlights a registered grammar without requesting another loader', async () => {
   const engine = hljs.newInstance()
   engine.registerLanguage('javascript', javascript)
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
@@ -327,8 +317,8 @@ test('a real native NConfigProvider engine is inherited without a Robot manager'
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
-          { hljs: engine },
+          ElementThemeScope,
+          {},
           {
             default: () =>
               h(C_Code, { code: 'const answer = 42', language: 'javascript' }),
@@ -337,13 +327,13 @@ test('a real native NConfigProvider engine is inherited without a Robot manager'
     }),
     {
       global: {
-        components: { NButton, NModal, NTooltip, NSpin },
+        provide: { highlightManager: { getHljs: () => engine } },
         stubs: { C_Icon: true },
       },
     }
   )
   await flushPromises()
-  expect(wrapper.getComponent(NCode).find('.hljs-keyword').text()).toBe('const')
+  expect(wrapper.get('.hljs-number').text()).toBe('42')
   expect(warn).not.toHaveBeenCalled()
   expect(error).not.toHaveBeenCalled()
   wrapper.unmount()

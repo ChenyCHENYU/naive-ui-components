@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { computed, effectScope, h, nextTick, ref } from 'vue'
-import type { FormInst, FormItemInst, FormItemRule } from 'naive-ui/es/form'
+import type { FormInstance, FormItemInstance, FormItemRule } from 'element-plus'
+import Schema from 'async-validator'
 import {
   resolveFormConfig,
   type FormConfig,
@@ -88,7 +89,7 @@ describe('C_Form renderer registry isolation', () => {
         visibleOptions: computed(() => []),
         config: computed(() => resolveFormConfig()),
         handleFieldChange: () => undefined,
-        componentMap: { NInput: nativeInput },
+        componentMap: { ElInput: nativeInput },
         asyncOptionsCache: ref({}),
         asyncLoadingMap: ref({}),
         renderers: computed(() => instanceRenderers.value),
@@ -181,7 +182,7 @@ describe('C_Form state engine', () => {
           { type: 'inputNumber', prop: 'profile.age', value: 18 },
         ]),
         computed(() => resolveFormConfig()),
-        ref<FormInst | null>(null),
+        ref<FormInstance | null>(null),
         () => undefined,
         computed(() => ({ profile: { name: 'Ada' } }))
       )
@@ -198,10 +199,10 @@ describe('C_Form state engine', () => {
     ])
     const validated: string[] = []
     const restored: string[] = []
-    const formRef = ref<FormInst>({
-      validate: async () => ({ warnings: undefined }),
-      restoreValidation: () => undefined,
-    })
+    const formRef = ref<FormInstance>({
+      validate: async () => true,
+      clearValidate: () => undefined,
+    } as FormInstance)
     const scope = effectScope()
     const state = scope.run(() =>
       useFormState(
@@ -212,20 +213,15 @@ describe('C_Form state engine', () => {
       )
     )!
 
-    const createFormItem = (field: string): FormItemInst =>
+    const createFormItem = (field: string): FormItemInstance =>
       ({
-        path: field,
+        prop: field,
         validate: async () => {
           validated.push(field)
-          return { warnings: undefined }
+          return true
         },
-        restoreValidation: () => restored.push(field),
-        internalValidate: async () => ({
-          valid: true,
-          errors: undefined,
-          warnings: undefined,
-        }),
-      }) as FormItemInst
+        clearValidate: () => restored.push(field),
+      }) as FormItemInstance
 
     state.setFormItemRef('name', createFormItem('name'))
     state.setFormItemRef('email', createFormItem('email'))
@@ -248,7 +244,7 @@ describe('C_Form state engine', () => {
       useFormState(
         computed(() => options.value),
         computed(() => resolveFormConfig()),
-        ref<FormInst | null>(null),
+        ref<FormInstance | null>(null),
         () => undefined,
         computed(() => external.value)
       )
@@ -281,7 +277,7 @@ describe('C_Form state engine', () => {
         computed(() =>
           resolveFormConfig({ onError: error => errors.push(error) })
         ),
-        ref<FormInst | null>(null),
+        ref<FormInstance | null>(null),
         () => undefined
       )
     )!
@@ -334,7 +330,7 @@ describe('C_Form state engine', () => {
       useFormState(
         computed(() => options.value),
         computed(() => resolveFormConfig()),
-        ref<FormInst | null>(null),
+        ref<FormInstance | null>(null),
         () => undefined
       )
     )!
@@ -371,7 +367,7 @@ describe('C_Form state engine', () => {
     }
   })
 
-  test('required flag generates a native rule with a field key', () => {
+  test('required flag generates a native rule with change and blur triggers', () => {
     const option: FormOption = {
       type: 'input',
       prop: 'name',
@@ -383,19 +379,30 @@ describe('C_Form state engine', () => {
       useFormState(
         computed(() => [option]),
         computed(() => resolveFormConfig()),
-        ref<FormInst | null>(null),
+        ref<FormInstance | null>(null),
         () => undefined
       )
     )!
     const rules = state.formRules.name as FormItemRule[]
 
     expect(rules[0]?.required).toBe(true)
-    expect(rules[0]?.key).toBe('name')
+    expect(rules[0]?.trigger).toEqual(['change', 'blur'])
     scope.stop()
   })
 })
 
 describe('C_Form 验证库与提交生命周期', () => {
+  async function validateRule(rule: FormItemRule, value: unknown) {
+    try {
+      await new Schema({ field: rule }).validate(
+        { field: value },
+        { suppressWarning: true }
+      )
+    } catch (failure) {
+      const { errors } = failure as { errors: Array<{ message: string }> }
+      throw new Error(errors[0]?.message)
+    }
+  }
   /** 无 UI 的表单实例用于验证实际状态引擎的时序和对外事件。 */
   function createForm(config: FormConfig = {}, fields?: FormOption[]) {
     const events: Array<{ event: string; payload: unknown }> = []
@@ -404,10 +411,10 @@ describe('C_Form 验证库与提交生命周期', () => {
         { type: 'input', prop: 'name', label: '名称', value: '初始值' },
       ]
     )
-    const formRef = ref<FormInst>({
-      validate: async () => ({ warnings: undefined }),
-      restoreValidation: () => undefined,
-    })
+    const formRef = ref<FormInstance>({
+      validate: async () => true,
+      clearValidate: () => undefined,
+    } as FormInstance)
     const scope = effectScope()
     const state = scope.run(() =>
       useFormState(
@@ -430,14 +437,10 @@ describe('C_Form 验证库与提交生命周期', () => {
     expect(rules[0]).not.toBe(native)
     expect(rules[0].trigger).not.toBe(native.trigger)
     await expect(
-      rules[1].validator!(rules[1], 'a@example.com', () => undefined)
+      validateRule(rules[1], 'a@example.com')
     ).resolves.toBeUndefined()
-    await expect(
-      rules[1].validator!(rules[1], '无效邮箱', () => undefined)
-    ).rejects.toThrow('邮箱')
-    await expect(
-      rules[2].validator!(rules[2], '太长的名称', () => undefined)
-    ).rejects.toThrow()
+    await expect(validateRule(rules[1], '无效邮箱')).rejects.toThrow('邮箱')
+    await expect(validateRule(rules[2], '太长的名称')).rejects.toThrow()
     expect(spec).toHaveProperty('validate')
     expect(native).toEqual({ min: 2, trigger: ['blur'] })
   })
@@ -450,16 +453,14 @@ describe('C_Form 验证库与提交生命周期', () => {
       const rule = (fixture.state.formRules.name as FormItemRule[])[0]
       await Promise.all(
         ['', '   ', [], new Set()].map(async empty => {
-          await expect(
-            rule.validator!(rule, empty, () => undefined)
-          ).rejects.toThrow('名称不能为空')
+          await expect(validateRule(rule, empty)).rejects.toThrow(
+            '名称不能为空'
+          )
         })
       )
       await Promise.all(
         [0, false, ['已选择']].map(async value => {
-          await expect(
-            rule.validator!(rule, value, () => undefined)
-          ).resolves.toBeUndefined()
+          await expect(validateRule(rule, value)).resolves.toBeUndefined()
         })
       )
     } finally {
@@ -476,21 +477,15 @@ describe('C_Form 验证库与提交生命周期', () => {
       'change'
     )
     const [textRule, countRule] = resolveFormRules([text, count])
-    expect(textRule.trigger).toEqual(['blur'])
-    expect(textRule.trigger).not.toBe(text.trigger)
+    expect(textRule.trigger).toBe('blur')
+    expect(text.trigger).toEqual(['blur'])
     expect(countRule.trigger).toBe('change')
-    await expect(
-      textRule.validator!(textRule, 123, () => undefined)
-    ).rejects.toThrow('请填写炉号')
-    await expect(
-      textRule.validator!(textRule, '   ', () => undefined)
-    ).rejects.toThrow('请填写炉号')
-    await expect(
-      countRule.validator!(countRule, '0', () => undefined)
-    ).rejects.toThrow('请填写 0 至 20 的整数')
-    await expect(
-      countRule.validator!(countRule, 0, () => undefined)
-    ).resolves.toBeUndefined()
+    await expect(validateRule(textRule, 123)).rejects.toThrow('请填写炉号')
+    await expect(validateRule(textRule, '   ')).rejects.toThrow('请填写炉号')
+    await expect(validateRule(countRule, '0')).rejects.toThrow(
+      '请填写 0 至 20 的整数'
+    )
+    await expect(validateRule(countRule, 0)).resolves.toBeUndefined()
   })
 
   test('规则回调失败会阻止提交，修复配置后可重新提交', async () => {
@@ -531,7 +526,7 @@ describe('C_Form 验证库与提交生命周期', () => {
   })
 
   test('等待校验时新增必填规则，旧结果不能提交空字段', async () => {
-    const finished = Promise.withResolvers<{ warnings: undefined }>()
+    const finished = Promise.withResolvers<boolean>()
     let submitted = 0
     const fixture = createForm({ onSubmit: () => submitted++ }, [
       { type: 'input', prop: 'code' },
@@ -541,7 +536,7 @@ describe('C_Form 验证库与提交生命周期', () => {
       const pending = fixture.state.submit()
       fixture.options.value[0].required = true
       await nextTick()
-      finished.resolve({ warnings: undefined })
+      finished.resolve(true)
 
       expect(await pending).toBe(false)
       expect(submitted).toBe(0)
@@ -555,7 +550,7 @@ describe('C_Form 验证库与提交生命周期', () => {
   })
 
   test('等待校验时只更新字段文案和候选，仍可完成提交', async () => {
-    const finished = Promise.withResolvers<{ warnings: undefined }>()
+    const finished = Promise.withResolvers<boolean>()
     const field: FormOption = {
       type: 'select',
       prop: 'site',
@@ -576,7 +571,7 @@ describe('C_Form 验证库与提交生命周期', () => {
         },
       ]
       await nextTick()
-      finished.resolve({ warnings: undefined })
+      finished.resolve(true)
 
       expect(await pending).toBe(true)
       expect(fixture.events.map(event => event.event)).toContain('submit')
@@ -684,7 +679,7 @@ describe('C_Form 验证库与提交生命周期', () => {
   })
 
   test('校验等待期间卸载，不继续调用业务提交', async () => {
-    const validated = Promise.withResolvers<{ warnings: undefined }>()
+    const validated = Promise.withResolvers<boolean>()
     let calls = 0
     const fixture = createForm({
       onSubmit: () => {
@@ -694,7 +689,7 @@ describe('C_Form 验证库与提交生命周期', () => {
     fixture.formRef.value.validate = () => validated.promise
     const pending = fixture.state.submit()
     fixture.scope.stop()
-    validated.resolve({ warnings: undefined })
+    validated.resolve(true)
     expect(await pending).toBe(false)
     expect(calls).toBe(0)
     expect(fixture.events).toEqual([])

@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { expect, test, vi } from 'vitest'
+import { ElButton } from 'element-plus'
 import C_Descriptions from '../../src/components/C_Descriptions/index.vue'
 import type { DescriptionField } from '../../src/components/C_Descriptions/types'
 
@@ -82,6 +83,7 @@ test('copy uses the displayed text and a stale copy request does not announce ag
     props: { data: order, fields, locale: { locale: 'en-US' } },
   })
   const copyButton = () => wrapper.get('button[aria-label="Copy Order number"]')
+  expect(wrapper.getComponent(ElButton).element).toBe(copyButton().element)
   await copyButton().trigger('click')
   expect(writeText).toHaveBeenCalledWith('00091')
   await wrapper.setProps({ data: { ...order, code: '00092' } })

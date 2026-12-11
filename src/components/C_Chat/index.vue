@@ -26,8 +26,8 @@
 
       <!-- 搜索框 -->
       <div class="c-chat__search">
-        <NInput
-          v-model:value="searchKeyword"
+        <ElInput
+          v-model="searchKeyword"
           :placeholder="t('chat.search')"
           clearable
           size="small"
@@ -38,7 +38,7 @@
               :size="16"
             />
           </template>
-        </NInput>
+        </ElInput>
       </div>
 
       <VVirtualList
@@ -111,7 +111,7 @@
             <div
               v-if="index === 0 && mergedProps.loadingHistory"
               class="c-chat__load-more"
-              ><NSpin size="small"
+              ><LoadingGlyph :size="18"
             /></div>
             <ChatMessageItem
               :msg="messageList[index]"
@@ -152,7 +152,7 @@
           <div
             v-if="mergedProps.loadingHistory"
             class="c-chat__load-more"
-            ><NSpin size="small"
+            ><LoadingGlyph :size="18"
           /></div>
           <div
             v-if="!messageList.length && !mergedProps.loadingHistory"
@@ -191,8 +191,8 @@
       <div class="c-chat__input-area">
         <div class="c-chat__input-actions">
           <slot name="input-actions">
-            <NButton
-              quaternary
+            <ElButton
+              text
               circle
               size="small"
               :aria-label="t('chat.emoji')"
@@ -204,9 +204,9 @@
                   :size="18"
                 />
               </template>
-            </NButton>
-            <NButton
-              quaternary
+            </ElButton>
+            <ElButton
+              text
               circle
               size="small"
               :aria-label="t('chat.attach')"
@@ -218,21 +218,21 @@
                   :size="18"
                 />
               </template>
-            </NButton>
+            </ElButton>
           </slot>
         </div>
 
         <div class="c-chat__input-wrap">
-          <NInput
-            v-model:value="inputText"
+          <ElInput
+            v-model="inputText"
             :placeholder="mergedProps.placeholder"
             type="textarea"
-            :autosize="{ minRows: 1, maxRows: 4 }"
+            :rows="1"
             @keydown.enter.exact="handleSend"
           />
         </div>
 
-        <NButton
+        <ElButton
           v-if="mergedProps.showSendBtn"
           type="primary"
           :disabled="!inputText.trim()"
@@ -246,7 +246,7 @@
               :size="16"
             />
           </template>
-        </NButton>
+        </ElButton>
       </div>
     </div>
 
@@ -266,6 +266,9 @@
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElInput } from 'element-plus'
+  import LoadingGlyph from '../C_Loading/index.vue'
+
   import { useComponentLocale } from '../../component-config'
   import { computed, ref, watch } from 'vue'
   import { useComponentTheme } from '../../composables/useComponentTheme'
@@ -390,7 +393,7 @@
     emit('select-contact', id)
   }
 
-  const handleSend = (event?: KeyboardEvent | MouseEvent) => {
+  const handleSend = (event?: Event) => {
     if (
       event instanceof KeyboardEvent &&
       (event.isComposing || event.keyCode === 229)

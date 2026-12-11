@@ -1,3 +1,4 @@
+import type { TimePickerDefaultPropsPublic } from 'element-plus'
 import type { TemporalValueMode } from '../../core/temporalField'
 
 export type TimeMode = 'range' | 'single'
@@ -13,6 +14,23 @@ export type TimeModelValue<
   M extends TimeMode | undefined = TimeMode,
   V extends TemporalValueMode = 'timestamp',
 > = M extends 'single' ? TimeValue<V> | null : TimeRangeValue<V> | null
+
+/** 原生 Element Plus 时间面板配置，值和范围模式由 C_Time 管理。 */
+export type TimePickerPassThrough = Omit<
+  TimePickerDefaultPropsPublic,
+  'modelValue' | 'type' | 'isRange' | 'size'
+> & {
+  size?: TimePickerDefaultPropsPublic['size'] | 'medium'
+  hours?: number[]
+  minutes?: number[]
+  seconds?: number[]
+  /** @deprecated 使用 disabledHours。 */
+  isHourDisabled?: (hour: number) => boolean
+  /** @deprecated 使用 disabledMinutes。 */
+  isMinuteDisabled?: (minute: number, hour: number) => boolean
+  /** @deprecated 使用 disabledSeconds。 */
+  isSecondDisabled?: (second: number, minute: number, hour: number) => boolean
+}
 
 export interface TimeRuntimeProps<
   M extends TimeMode | undefined = TimeMode,
@@ -37,9 +55,9 @@ export interface TimeRuntimeProps<
   hourStep?: number
   minuteStep?: number
   secondStep?: number
-  startTimeProps?: Record<string, unknown>
-  endTimeProps?: Record<string, unknown>
-  attrs?: Record<string, unknown>
+  startTimeProps?: TimePickerPassThrough
+  endTimeProps?: TimePickerPassThrough
+  attrs?: TimePickerPassThrough
   defaultStartTime?: number | null
   defaultEndTime?: number | null
   defaultSingleTime?: number | null

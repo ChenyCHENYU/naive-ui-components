@@ -3,8 +3,8 @@
   import {
     C_TaskPanel,
     type TaskPanelTask,
-  } from '@robot-admin/naive-ui-components/C_TaskPanel'
-  import '@robot-admin/naive-ui-components/C_TaskPanel/style.css'
+  } from '@robot-admin/element-plus-components/C_TaskPanel'
+  import '@robot-admin/element-plus-components/C_TaskPanel/style.css'
 
   const tasks = ref<TaskPanelTask[]>([
     { key: 'sales', title: '销售明细导出', status: 'running', progress: 0 },

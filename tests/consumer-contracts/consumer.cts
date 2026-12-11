@@ -1,13 +1,13 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Exercise the published CommonJS types with TypeScript's require syntax. */
-import Components = require('@robot-admin/naive-ui-components')
-import Actions = require('@robot-admin/naive-ui-components/C_ActionBar')
-import TableApi = require('@robot-admin/naive-ui-components/C_Table')
-import Form = require('@robot-admin/naive-ui-components/C_Form')
-import Search = require('@robot-admin/naive-ui-components/C_FormSearch')
-import Menu = require('@robot-admin/naive-ui-components/C_Menu')
-import Resolver = require('@robot-admin/naive-ui-components/resolver')
+import Components = require('@robot-admin/element-plus-components')
+import Actions = require('@robot-admin/element-plus-components/C_ActionBar')
+import TableApi = require('@robot-admin/element-plus-components/C_Table')
+import Form = require('@robot-admin/element-plus-components/C_Form')
+import Search = require('@robot-admin/element-plus-components/C_FormSearch')
+import Menu = require('@robot-admin/element-plus-components/C_Menu')
+import Resolver = require('@robot-admin/element-plus-components/resolver')
 import Vue = require('vue')
-import Naive = require('naive-ui')
+import Element = require('element-plus')
 import Validation = require('@robot-admin/form-validate')
 
 interface Model {
@@ -29,8 +29,8 @@ const invalidField: Form.FieldPath<Model> = 'missing'
 
 declare const menu: Menu.MenuExpose
 declare const search: ReturnType<typeof Search.useSearchState>
-menu.menuRef?.showOption('settings')
-search.formRef.value?.restoreValidation()
+menu.menuRef?.open('settings')
+search.formRef.value?.clearValidate()
 const highlight: Components.HighlightAPI = Components.createHighlight({
   autoDetect: true,
 })
@@ -42,7 +42,7 @@ Vue.createApp({ render: () => null }).use(Components.default, pluginOptions)
 void [
   Components.default.install,
   Form.C_Form,
-  Resolver.RobotNaiveUiResolver,
+  Resolver.RobotElementPlusResolver,
   name,
   field,
   invalidField,
@@ -187,8 +187,13 @@ void [
 ]
 
 // Generated validation rules must assign directly to the official UI contracts.
-const nativeRule: Naive.FormItemRule = Validation.PRESET_RULES.required('Name')
-const nativeRules: Naive.FormRules = {
-  name: [nativeRule, ...Validation.NAIVE_COMBOS.username()],
-}
-void nativeRules
+const nativeRule: Element.FormItemRule = { required: true, message: 'Required' }
+const nativeRules: Element.FormRules = { name: [nativeRule] }
+const mixedRules = Form.defineFormOptions<Model>([
+  {
+    prop: 'name',
+    type: 'input',
+    rules: [nativeRule, ...Validation.ELEMENT_COMBOS.username()],
+  },
+])
+void [nativeRules, mixedRules]

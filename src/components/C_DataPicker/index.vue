@@ -12,9 +12,9 @@
       class="c-data-picker__label-error"
       role="status"
       >{{ t('picker.labelFailed') }}
-      <NButton
+      <ElButton
         text
-        size="tiny"
+        size="small"
         @click="labels.reload"
       >
         <template #icon
@@ -23,18 +23,29 @@
             aria-hidden="true"
         /></template>
         {{ t('common.retry') }}
-      </NButton></span
+      </ElButton></span
     >
     <component
-      v-if="!inline || opened"
+      v-if="!suspended && (!inline || opened)"
       :is="surfaceComponent"
       v-bind="surfaceProps"
     >
       <template
         v-if="popover && !fullModal"
-        #trigger
-        ><component :is="renderTrigger"
-      /></template>
+        #reference
+      >
+        <div
+          ref="triggerRoot"
+          class="c-data-picker__reference"
+        >
+          <component :is="renderTrigger" />
+        </div>
+      </template>
+      <template
+        v-if="inline && inlineTitle"
+        #header
+        >{{ inlineTitle }}</template
+      >
       <PickerPanel
         v-if="opened"
         ref="panelRef"
@@ -90,19 +101,29 @@
     computed,
     h,
     nextTick,
+    onActivated,
     onDeactivated,
     onScopeDispose,
     shallowRef,
     useId,
     watch,
     type Component,
+    type CSSProperties,
   } from 'vue'
-  import { NButton, NCard, NInput, NModal, NPopover, NTag } from 'naive-ui'
+  import {
+    ElButton,
+    ElCard,
+    ElInput,
+    ElDialog,
+    ElPopover,
+    ElTag,
+  } from 'element-plus'
   import type { TableInstance } from '../C_Table/types'
   import { resolveComponentDensity } from '../../core/density'
   import { useFormGlobalConfig } from '../C_Form/composables/useFormConfig'
   import { useComponentLocale } from '../../composables/useComponentLocale'
   import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { useElementOverlayTheme } from '../../adapters/element-plus/theme'
   import { useComponentDensity } from '../../composables/useComponentDensity'
   import type {
     DataPickerProps,
@@ -148,17 +169,24 @@
   }>()
   const tableRef = shallowRef<TableInstance<T> | null>(null)
   const panelRef = shallowRef<{
+    $el: HTMLElement
     focus: () => void
     navigate: (direction: 1 | -1, origin: HTMLElement) => void
   } | null>(null)
   const triggerRoot = shallowRef<HTMLElement | null>(null)
   const panelId = useId()
+  const popupWidthMeasured = shallowRef(0)
   const inline = computed(() => props.presentation === 'inline')
   const popover = computed(() => props.presentation === 'popover')
   const blocked = computed(() => props.disabled || props.readonly)
   const fullModal = shallowRef(false)
+  const suspended = shallowRef(false)
   const surfaceComponent = computed<Component>(() =>
-    popover.value && !fullModal.value ? NPopover : inline.value ? NCard : NModal
+    popover.value && !fullModal.value
+      ? ElPopover
+      : inline.value
+        ? ElCard
+        : ElDialog
   )
   const globalFormConfig = useFormGlobalConfig()
   const componentTheme = useComponentTheme()
@@ -167,6 +195,9 @@
     () => inheritedDensity.value ?? globalFormConfig.density ?? 'compact'
   )
   const density = computed(() => resolveComponentDensity(resolvedDensity.value))
+  const controlSize = computed(() =>
+    density.value.size === 'medium' ? 'default' : density.value.size
+  )
   const { t } = useComponentLocale(() => props.locale)
   const state = useDataPicker(
     props,
@@ -177,6 +208,10 @@
   )
   const { opened, close, confirm, clear, searchDraft, query, labels, display } =
     state
+  const overlayTheme = useElementOverlayTheme(
+    () => componentTheme.value,
+    () => opened.value && !inline.value
+  )
   let opening: { trigger: HTMLElement | null; pending: boolean } | undefined
   let suppressFocusOpen = false
   let searchTimer: ReturnType<typeof setTimeout> | undefined
@@ -190,7 +225,14 @@
     opening = undefined
     clearTimeout(searchTimer)
   })
-  onDeactivated(() => (opening = undefined))
+  onActivated(() => {
+    suspended.value = false
+  })
+  onDeactivated(() => {
+    opening = undefined
+    // Remove the teleported surface even while KeepAlive pauses the host's view.
+    suspended.value = true
+  })
   function open(event?: Event) {
     if (opened.value || blocked.value) return
     const trigger = event?.currentTarget ?? globalThis.document?.activeElement
@@ -278,7 +320,8 @@
     }
     open()
   }
-  function onQuickKey(event: KeyboardEvent) {
+  function onQuickKey(event: Event | KeyboardEvent) {
+    if (!(event instanceof KeyboardEvent)) return
     if (blocked.value || event.defaultPrevented || event.isComposing) return
     if (event.key === 'Escape') {
       if (!opened.value) return
@@ -319,35 +362,33 @@
       state.committedItems.value.length > 0
   )
   const renderQuickInput = () =>
-    h(NInput, {
+    h(ElInput, {
       key: 'input',
-      value: opened.value
+      modelValue: opened.value
         ? searchDraft.value
         : showValueTags.value
           ? ''
           : display.value,
       placeholder: props.placeholder ?? t('picker.quickSearch'),
-      size: density.value.size,
+      size: controlSize.value,
       disabled: props.disabled,
       readonly: props.readonly,
-      inputProps: {
-        'aria-label': props.title ?? t('picker.title'),
-        'aria-expanded': opened.value,
-        'aria-haspopup': 'dialog',
-        'aria-controls': opened.value ? panelId : undefined,
-      },
-      'onUpdate:value': quickSearch,
-      onFocus: onQuickFocus,
+      ariaLabel: props.title ?? t('picker.title'),
+      'aria-expanded': opened.value,
+      'aria-haspopup': 'dialog',
+      'aria-controls': opened.value ? panelId : undefined,
+      'onUpdate:modelValue': quickSearch,
+      onFocusin: onQuickFocus,
       onClick: () => open(),
       onKeydown: onQuickKey,
     })
   const renderOpenButton = () =>
     h(
-      NButton,
+      ElButton,
       {
         key: 'open',
         class: 'c-data-picker__open',
-        size: density.value.size,
+        size: controlSize.value,
         disabled: props.disabled,
         'aria-readonly': props.readonly,
         'aria-expanded': inline.value ? opened.value : undefined,
@@ -377,7 +418,7 @@
     return h('div', { key: 'tags', class: 'c-data-picker__value-tags' }, [
       ...items.slice(0, limit).map(item =>
         h(
-          NTag,
+          ElTag,
           {
             key: `${typeof item.value}:${item.value}`,
             class: 'c-data-picker__value-tag',
@@ -419,11 +460,11 @@
     if (popover.value)
       nodes.push(
         h(
-          NButton,
+          ElButton,
           {
             key: 'more',
             class: 'c-data-picker__more',
-            size: density.value.size,
+            size: controlSize.value,
             disabled: blocked.value,
             onClick: fullOpen,
           },
@@ -437,11 +478,11 @@
     )
       nodes.push(
         h(
-          NButton,
+          ElButton,
           {
             key: 'clear',
             class: 'c-data-picker__clear',
-            size: density.value.size,
+            size: controlSize.value,
             disabled: blocked.value,
             'aria-label': t('picker.clear'),
             onClick: clear,
@@ -450,11 +491,7 @@
             h('span', { class: 'i-mdi:close w-4 h-4', 'aria-hidden': 'true' })
         )
       )
-    return h(
-      'div',
-      { class: 'c-data-picker__trigger', ref: triggerRoot },
-      nodes
-    )
+    return h('div', { class: 'c-data-picker__trigger' }, nodes)
   }
   function panelKeydown(event: KeyboardEvent) {
     if (event.key !== 'Escape' || event.defaultPrevented) return
@@ -462,22 +499,47 @@
     event.stopPropagation()
     dismiss()
   }
+  // A controlled Element popover leaves outside dismissal to the owner.
+  const clickOutside = (event: PointerEvent) => {
+    if (!opened.value || !popover.value || fullModal.value) return
+    const path = event.composedPath()
+    if (triggerRoot.value && path.includes(triggerRoot.value)) return
+    const panel = panelRef.value?.$el
+    if (panel && path.includes(panel)) return
+    dismiss(false)
+  }
+  watch(
+    () => opened.value && popover.value && !fullModal.value && !suspended.value,
+    (listening, _, cleanup) => {
+      if (!listening || typeof document === 'undefined') return
+      document.addEventListener('pointerdown', clickOutside, true)
+      cleanup(() =>
+        document.removeEventListener('pointerdown', clickOutside, true)
+      )
+    }
+  )
+  watch(
+    [triggerRoot, () => props.popup?.width],
+    ([element, width], _, clean) => {
+      if (!element || width !== 'trigger') return
+      const measure = () => {
+        popupWidthMeasured.value = element.getBoundingClientRect().width
+      }
+      measure()
+      if (typeof ResizeObserver === 'undefined') return
+      const observer = new ResizeObserver(measure)
+      observer.observe(element)
+      clean(() => observer.disconnect())
+    },
+    { flush: 'post' }
+  )
   const popupWidth = computed(() => {
     const width = props.popup?.width
-    return width === 'trigger' ||
-      (typeof width === 'number' && Number.isFinite(width) && width > 0)
+    if (width === 'trigger') return popupWidthMeasured.value || 640
+    return typeof width === 'number' && Number.isFinite(width) && width > 0
       ? width
       : 640
   })
-  const clickOutside = (event: MouseEvent) => {
-    if (
-      event.target instanceof Node &&
-      triggerRoot.value?.contains(event.target)
-    )
-      return
-    // 点到其他控件时，焦点由本次点击决定。
-    dismiss(false)
-  }
   const inlineTitle = computed(() =>
     props.showActions === false && props.showTrigger === false
       ? undefined
@@ -487,19 +549,20 @@
     const title = props.title ?? t('picker.title')
     if (popover.value && !fullModal.value)
       return {
-        show: opened.value,
-        trigger: 'manual',
+        visible: opened.value,
+        persistent: false,
+        trigger: 'click',
         placement: props.popup?.placement ?? 'bottom-start',
         showArrow: false,
         width: popupWidth.value,
-        to: props.popup?.to,
-        style: {
-          ...componentTheme.value,
+        appendTo: props.popup?.to || undefined,
+        teleported: props.popup?.to !== false,
+        popperStyle: {
+          ...overlayTheme.value,
           maxWidth: 'calc(100vw - 24px)',
           maxHeight: 'calc(100vh - 24px)',
           overflow: 'auto',
-        },
-        onClickoutside: clickOutside,
+        } satisfies CSSProperties,
         onKeydown: panelKeydown,
       }
     if (inline.value)
@@ -508,22 +571,20 @@
         class: 'c-data-picker__inline',
         role: 'region',
         'aria-label': title,
-        title: inlineTitle.value,
-        size: 'small',
+        shadow: 'never',
         style: componentTheme.value,
         onKeydown: panelKeydown,
       }
     return {
-      show: opened.value,
-      preset: 'card',
+      modelValue: opened.value,
+      appendToBody: true,
+      destroyOnClose: true,
+      width: `min(${slots.selected ? 1160 : 960}px, calc(100vw - 24px))`,
       class: 'c-data-picker__modal',
       title,
       'aria-label': title,
-      style: {
-        ...componentTheme.value,
-        width: `min(${slots.selected ? 1160 : 960}px, calc(100vw - 24px))`,
-      },
-      'onUpdate:show': (show: boolean) => {
+      style: overlayTheme.value,
+      'onUpdate:modelValue': (show: boolean) => {
         if (!show) dismiss()
       },
     }

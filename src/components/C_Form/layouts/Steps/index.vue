@@ -27,24 +27,34 @@
       :class="{ 'is-vertical': stepsConfig.vertical }"
     >
       <!-- 步骤指示器 -->
-      <NSteps
-        :current="currentStep + 1"
-        :status="stepStatus"
-        :size="stepsConfig.size"
-        :vertical="stepsConfig.vertical"
+      <ElSteps
+        :active="currentStep"
+        :process-status="stepStatus"
+        :data-size="stepsConfig.size"
+        :direction="stepsConfig.vertical ? 'vertical' : 'horizontal'"
         class="steps-indicator"
       >
-        <NStep
+        <ElStep
           v-for="step in stepsWithItems"
           :key="step.config.key"
           :title="step.config.title"
           :description="step.config.description"
-          :disabled="step.config.disabled || loading || submitting || disabled"
+          :class="{
+            'is-disabled':
+              step.config.disabled || loading || submitting || disabled,
+          }"
+          :aria-disabled="
+            step.config.disabled ||
+            loading ||
+            submitting ||
+            disabled ||
+            undefined
+          "
         />
-      </NSteps>
+      </ElSteps>
 
       <!-- 步骤内容区域 -->
-      <NCard
+      <LayoutCard
         class="steps-content"
         :bordered="false"
       >
@@ -77,14 +87,14 @@
             />
           </div>
         </div>
-      </NCard>
+      </LayoutCard>
 
       <!-- 步骤操作按钮 -->
       <div class="steps-actions">
-        <NSpace justify="space-between">
-          <NButton
+        <div class="c-form-layout-actions">
+          <ElButton
             v-if="currentStep > 0"
-            :size="controlSize"
+            :size="nativeSize(controlSize)"
             :disabled="loading || submitting || disabled"
             @click="handlePreviousStep"
           >
@@ -94,14 +104,14 @@
               style="margin-right: 4px"
             />
             {{ stepsConfig.prevButtonText }}
-          </NButton>
+          </ElButton>
 
           <div></div>
 
-          <NSpace>
-            <NButton
+          <ElSpace>
+            <ElButton
               v-if="currentStep < stepsWithItems.length - 1"
-              :size="controlSize"
+              :size="nativeSize(controlSize)"
               type="primary"
               :loading="loading"
               :disabled="submitting || disabled"
@@ -113,7 +123,7 @@
                 :size="16"
                 style="margin-left: 4px"
               />
-            </NButton>
+            </ElButton>
 
             <slot
               name="step-actions"
@@ -125,14 +135,17 @@
               :previous-step="handlePreviousStep"
               :go-to-step="goToStep"
             />
-          </NSpace>
-        </NSpace>
+          </ElSpace>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElStep, ElSteps, ElSpace } from 'element-plus'
+  import LayoutCard from '../LayoutCard.vue'
+  import { nativeSize } from '../../../../adapters/element-plus/fieldProps'
   import {
     ref,
     reactive,

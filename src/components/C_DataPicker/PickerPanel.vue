@@ -31,11 +31,11 @@
                 class="c-data-picker__navigation-title"
                 >{{ options.navigation.title }}</div
               >
-              <NButton
+              <ElButton
                 text
                 :disabled="confirming || options.disabled || options.readonly"
                 @click="navigate(undefined)"
-                >{{ t('picker.allCategories') }}</NButton
+                >{{ t('picker.allCategories') }}</ElButton
               >
               <C_Tree
                 v-if="options.navigation"
@@ -66,17 +66,17 @@
               class="c-data-picker__search"
               @submit.stop.prevent="query"
             >
-              <NInput
-                v-model:value="searchDraft"
-                :size="density.size"
+              <ElInput
+                v-model="searchDraft"
+                :size="controlSize"
                 :placeholder="t('picker.searchPlaceholder')"
-                :input-props="{ 'aria-label': t('picker.searchLabel') }"
+                :aria-label="t('picker.searchLabel')"
                 @keydown.enter="searchOnEnter"
                 clearable
               />
-              <NButton
-                :attr-type="inline ? 'button' : 'submit'"
-                :size="density.size"
+              <ElButton
+                :native-type="inline ? 'button' : 'submit'"
+                :size="controlSize"
                 :loading="list.loading.value"
                 type="primary"
                 @click="inline && query()"
@@ -87,14 +87,14 @@
                     aria-hidden="true"
                 /></template>
                 {{ t('picker.search') }}
-              </NButton>
+              </ElButton>
             </component>
           </slot>
           <PickerBatchPaste
             v-if="batchPaste.enabled.value"
             :state="batchPaste"
             :source="source"
-            :size="density.size"
+            :size="controlSize"
             :confirming="confirming"
             :batch-id="`${panelId}-batch`"
           />
@@ -104,8 +104,8 @@
             role="alert"
           >
             {{ t('picker.loadFailed') }}
-            <NButton
-              :size="density.size"
+            <ElButton
+              :size="controlSize"
               @click="list.reload"
             >
               <template #icon
@@ -114,7 +114,7 @@
                   aria-hidden="true"
               /></template>
               {{ t('common.retry') }}
-            </NButton>
+            </ElButton>
           </div>
           <C_Table
             v-else-if="opened"
@@ -159,13 +159,13 @@
       >
         <div v-if="history.recent.value.length"
           ><span>{{ t('picker.recent') }}</span>
-          <NButton
+          <ElButton
             v-for="item in history.recent.value"
             :key="typeof item.value + ':' + item.value"
-            size="tiny"
+            size="small"
             :disabled="confirming"
             @click="chooseHistory(item.value)"
-            >{{ item.label }}</NButton
+            >{{ item.label }}</ElButton
           >
         </div>
         <div v-if="options.history?.favorites && history.favorites.value.length"
@@ -175,27 +175,27 @@
             :key="typeof item.value + ':' + item.value"
             class="c-data-picker__favorite"
           >
-            <NButton
-              size="tiny"
+            <ElButton
+              size="small"
               :disabled="confirming"
               @click="chooseHistory(item.value)"
-              >{{ item.label }}</NButton
+              >{{ item.label }}</ElButton
             >
-            <NButton
-              size="tiny"
+            <ElButton
+              size="small"
               :disabled="confirming"
               :aria-label="`${t('picker.removeFavorite')} ${item.label}`"
               @click="state.removeFavorite(item.value)"
-              >×</NButton
+              >×</ElButton
             >
           </span>
         </div>
-        <NButton
+        <ElButton
           v-if="options.history?.favorites"
           text
           :disabled="!state.canFavorite.value"
           @click="state.favoriteSelection"
-          >{{ t('picker.favorite') }}</NButton
+          >{{ t('picker.favorite') }}</ElButton
         >
       </div>
       <div class="c-data-picker__result-bar">
@@ -207,14 +207,14 @@
             t('picker.total', { count: total })
           }}</span>
           <span>{{ t('picker.selected', { count: selectedCount }) }}</span>
-          <NTag
+          <ElTag
             v-for="item in $slots.selected ? [] : selected"
             :key="`${typeof item.value}:${item.value}`"
             size="small"
             closable
             :title="item.label"
             @close="remove(item.value)"
-            >{{ item.label }}</NTag
+            >{{ item.label }}</ElTag
           >
           <span v-if="!$slots.selected && selectedCount > 30">{{
             t('picker.moreSelected', { count: selectedCount - 30 })
@@ -225,12 +225,12 @@
           class="c-data-picker__pagination"
           :aria-label="t('picker.pagination')"
         >
-          <NPagination
-            v-model:page="page"
+          <ElPagination
+            v-model:current-page="page"
             :page-size="pageSize"
-            :item-count="total"
-            :page-slot="5"
-            :size="density.size"
+            :total="total"
+            :pager-count="5"
+            :size="controlSize"
           />
         </nav>
       </div>
@@ -240,8 +240,8 @@
       class="c-data-picker__footer"
     >
       <div class="c-data-picker__actions">
-        <NButton
-          :size="density.size"
+        <ElButton
+          :size="controlSize"
           @click="emit('dismiss')"
         >
           <template #icon
@@ -250,10 +250,10 @@
               aria-hidden="true"
           /></template>
           {{ t('common.cancel') }}
-        </NButton>
-        <NButton
+        </ElButton>
+        <ElButton
           type="primary"
-          :size="density.size"
+          :size="controlSize"
           :disabled="!canConfirm"
           :loading="confirming"
           @click="emit('confirm')"
@@ -264,7 +264,7 @@
               aria-hidden="true"
           /></template>
           {{ t('common.confirm') }}
-        </NButton>
+        </ElButton>
       </div>
     </div>
   </div>
@@ -282,7 +282,7 @@
     provide,
     shallowRef,
   } from 'vue'
-  import { NButton, NInput, NPagination, NTag } from 'naive-ui'
+  import { ElButton, ElInput, ElPagination, ElTag } from 'element-plus'
   import type { TableInstance } from '../C_Table/types'
   import type { useDataPicker } from './data'
   import { useComponentLocale } from '../../composables/useComponentLocale'
@@ -291,7 +291,7 @@
     resolveComponentDensity,
     type ComponentDensity,
   } from '../../core/density'
-  import type { DataPickerProps } from './types'
+  import type { DataPickerProps, DataPickerValue } from './types'
   import { getPickerRowKey } from './source'
   import { usePickerKeyboard } from './usePickerKeyboard'
   import PickerBatchPaste from './PickerBatchPaste.vue'
@@ -324,6 +324,9 @@
     },
   })
   const density = computed(() => resolveComponentDensity(props.densityValue))
+  const controlSize = computed(() =>
+    density.value.size === 'medium' ? 'default' : density.value.size
+  )
   const {
     opened,
     page,
@@ -353,10 +356,7 @@
   const immediateSelection = () =>
     props.popup && !!props.options.commitOnSelect && !props.options.multiple
   const selectedRow = props.state.isRowSelected
-  const selectPage = (
-    keys: import('naive-ui').DataTableRowKey[],
-    selectedRows: T[]
-  ) => {
+  const selectPage = (keys: DataPickerValue[], selectedRows: T[]) => {
     if (
       props.state.selectPage(keys, selectedRows) &&
       immediateSelection() &&
@@ -398,8 +398,9 @@
       )
     props.state.setTable(ready ? (instance as TableInstance<T>) : null)
   }
-  function searchOnEnter(event: KeyboardEvent) {
-    if (!props.inline || event.isComposing) return
+  function searchOnEnter(event: Event | KeyboardEvent) {
+    if (!(event instanceof KeyboardEvent) || !props.inline || event.isComposing)
+      return
     event.preventDefault()
     event.stopPropagation()
     query()

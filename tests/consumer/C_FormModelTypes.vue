@@ -5,7 +5,7 @@
     defineFormOptions,
     useCForm,
     type FormOption,
-  } from '@robot-admin/naive-ui-components/C_Form'
+  } from '@robot-admin/element-plus-components/C_Form'
 
   interface Department {
     name: string

@@ -2,24 +2,25 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2025-05-30
  * @Description: 城市选择器组件
- * @Migration: naive-ui-components 组件库迁移版本
  * Copyright (c) 2025 by CHENY, All Rights Reserved.
 -->
 <template>
-  <NPopover
-    :show="visible"
+  <ElPopover
+    :visible="visible"
+    role="dialog"
     :disabled="locked"
     placement="bottom-start"
-    :style="{
+    :popper-style="{
       ...themeStyle,
       width: 'min(430px, calc(100vw - 24px))',
       boxSizing: 'border-box',
     }"
     trigger="click"
     :show-arrow="false"
-    @update:show="updateVisible"
+    :persistent="false"
+    @update:visible="updateVisible"
   >
-    <template #trigger>
+    <template #reference>
       <slot
         name="trigger"
         :value="modelValue"
@@ -47,24 +48,25 @@
       :style="themeStyle"
     >
       <div class="city-selector-header">
-        <NRadioGroup
-          v-model:value="radioValue"
-          :size="resolvedSize ?? 'small'"
+        <ElRadioGroup
+          v-model="radioValue"
+          :size="elementSize ?? 'small'"
         >
-          <NRadioButton value="city">{{ t('city.byCity') }}</NRadioButton>
-          <NRadioButton value="province">{{
+          <ElRadioButton value="city">{{ t('city.byCity') }}</ElRadioButton>
+          <ElRadioButton value="province">{{
             t('city.byProvince')
-          }}</NRadioButton>
-        </NRadioGroup>
-        <NSelect
-          v-model:value="searchValue"
+          }}</ElRadioButton>
+        </ElRadioGroup>
+        <ElSelectV2
+          :model-value="null"
           class="city-selector-search"
           :options="searchOptions"
-          :size="resolvedSize"
+          :size="elementSize"
           filterable
           clearable
+          :teleported="false"
           :placeholder="t('city.search')"
-          @update:value="handleSearchSelect"
+          @update:model-value="handleSearchSelect"
         />
       </div>
 
@@ -83,7 +85,7 @@
         </button>
       </div>
 
-      <NScrollbar class="city-selector-body">
+      <ElScrollbar class="city-selector-body">
         <div
           v-if="radioValue === 'city' && !cityData"
           role="status"
@@ -142,24 +144,23 @@
             </div>
           </div>
         </div>
-      </NScrollbar>
+      </ElScrollbar>
     </div>
-  </NPopover>
+  </ElPopover>
 </template>
 
 <script setup lang="ts">
   import { ref, computed, watch } from 'vue'
   import {
-    NPopover,
-    NRadioGroup,
-    NRadioButton,
-    NSelect,
-    NScrollbar,
-    type SelectOption,
-  } from 'naive-ui'
+    ElPopover,
+    ElRadioGroup,
+    ElRadioButton,
+    ElSelectV2,
+    ElScrollbar,
+  } from 'element-plus'
   import provinceData from './province.json'
   import { useCityLocale } from './locale'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { useComponentDensity } from '../../composables/useComponentDensity'
   import {
     resolveComponentDensity,
@@ -206,12 +207,15 @@
   })
 
   const emit = defineEmits<Emits>()
-  const componentTheme = useComponentTheme()
+  const componentTheme = useElementComponentTheme()
   const density = useComponentDensity(() => props.density)
   const resolvedSize = computed(
     () =>
       props.size ??
       (density.value ? resolveComponentDensity(density.value).size : undefined)
+  )
+  const elementSize = computed(() =>
+    resolvedSize.value === 'medium' ? 'default' : resolvedSize.value
   )
   const themeStyle = computed(() => ({
     ...componentTheme.value,
@@ -222,7 +226,6 @@
   const locked = computed(() => props.disabled || props.readonly)
   const contentRef = ref<HTMLElement | null>(null)
   const radioValue = ref<'city' | 'province'>('city')
-  const searchValue = ref<string | number | null>(null)
 
   function updateVisible(open: boolean) {
     visible.value = open && !locked.value
@@ -276,7 +279,7 @@
   })
 
   // 搜索键用于区分同名地区，公开模型和列表点击仍返回原有名称。
-  const searchOptions = computed<(SelectOption & { name: string })[]>(() =>
+  const searchOptions = computed(() =>
     radioValue.value === 'city'
       ? Object.values(cityDataByLetter.value).flatMap(cities =>
           cities.map(city => ({
@@ -298,15 +301,14 @@
     if (locked.value) return
     emit('update:modelValue', cityName)
     emit('change', cityName)
-    visible.value = false
+    updateVisible(false)
   }
 
-  const handleSearchSelect = (value: string | number | null): void => {
+  const handleSearchSelect = (value: unknown): void => {
     const option = searchOptions.value.find(
       candidate => candidate.value === value
     )
     if (option) handleCitySelect(option.name)
-    searchValue.value = null
   }
 
   const scrollToLetter = (letter: string): void => {

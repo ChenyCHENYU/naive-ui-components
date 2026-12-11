@@ -119,67 +119,96 @@
     width: 100%;
     justify-content: flex-start;
   }
+}
 
-  :deep(.n-button) {
-    flex-shrink: 0;
-    transition:
-      color 0.16s ease,
-      background-color 0.16s ease,
-      border-color 0.16s ease,
-      box-shadow 0.16s ease,
-      transform 0.16s ease;
-    font-weight: 500;
+.c-action-bar :deep(.action-button) {
+  flex-shrink: 0;
+  height: var(--action-height, var(--el-component-size));
+  padding: var(--action-padding, 8px 15px);
+  font-size: var(--action-font-size, var(--el-font-size-base));
+  font-weight: 500;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
 
-    &:hover:not(:disabled) {
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-    }
-
-    &:active:not(:disabled) {
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      .n-icon {
-        transition: transform 0.3s ease;
-      }
-
-      &:hover:not(:disabled) {
-        transform: translateY(-1px);
-
-        .n-icon {
-          transform: scale(1.1);
-        }
-      }
-
-      &:active:not(:disabled) {
-        transform: translateY(0);
-      }
-    }
-
-    &:disabled {
-      cursor: not-allowed;
-      opacity: 0.5;
-    }
-
-    &.n-button--loading {
-      pointer-events: none;
-    }
+  & + .action-button {
+    margin-inline-start: 0;
   }
 
-  :deep(
-    :is(
-      .n-button--primary-type,
-      .n-button--info-type,
-      .n-button--success-type,
-      .n-button--warning-type,
-      .n-button--error-type
-    )
-  ) {
-    &:hover:not(:disabled) {
-      box-shadow: 0 4px 12px
-        color-mix(in srgb, var(--n-color-hover) 30%, transparent);
-    }
+  &:hover:not(:disabled) {
+    box-shadow: 0 2px 8px
+      color-mix(in srgb, var(--el-button-hover-border-color) 22%, transparent);
   }
+
+  &:active:not(:disabled) {
+    box-shadow: none;
+  }
+
+  &.action-button--tiny {
+    height: var(--action-height, 22px);
+    padding: var(--action-padding, 0 6px);
+    font-size: var(--action-font-size, 12px);
+  }
+
+  &.action-button--small {
+    height: var(--action-height, 24px);
+    padding: var(--action-padding, 0 6px);
+    font-size: var(--action-font-size, 12px);
+  }
+
+  &.action-button--large {
+    height: var(--action-height, var(--el-component-size-large));
+    padding: var(--action-padding, 10px 18px);
+  }
+
+  &.action-button--secondary {
+    --el-button-bg-color: color-mix(
+      in srgb,
+      var(--el-button-text-color)
+        calc(var(--action-secondary-opacity, 0.16) * 100%),
+      transparent
+    );
+    --el-button-border-color: transparent;
+    --el-button-hover-bg-color: color-mix(
+      in srgb,
+      var(--el-button-text-color)
+        calc(var(--action-secondary-hover-opacity, 0.21) * 100%),
+      transparent
+    );
+    --el-button-hover-border-color: transparent;
+    --el-button-hover-text-color: var(--el-button-text-color);
+  }
+
+  &.action-button--ghost {
+    --el-button-bg-color: transparent;
+  }
+
+  &.action-button--solid-primary {
+    --el-button-text-color: var(--c-on-solid, var(--c-theme-on-solid));
+    --el-button-hover-text-color: var(--c-on-solid, var(--c-theme-on-solid));
+    --el-button-active-text-color: var(--c-on-solid, var(--c-theme-on-solid));
+  }
+
+  &.action-button--borderless {
+    border-color: transparent;
+  }
+
+  &.action-button--block {
+    width: 100%;
+  }
+
+  &.action-button--strong {
+    font-weight: 600;
+  }
+}
+
+.c-action-bar :deep(.action-button__content) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--action-icon-gap, 4px);
 }
 
 /* ================= 中间插槽区域 ================= */
@@ -211,71 +240,9 @@
   }
 }
 
-/* ================= 下拉菜单优化 ================= */
-:deep(.n-dropdown-option) {
-  transition: all 0.2s ease;
-
-  &:hover {
-    transform: translateX(4px);
-  }
-
-  .n-icon {
-    transition: transform 0.2s ease;
-  }
-
-  &:hover .n-icon {
-    transform: scale(1.15);
-  }
-}
-
-/* ================= 加载动画 ================= */
-@keyframes button-loading {
-  0% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.6;
-  }
-}
-
-:deep(.n-button--loading) {
-  animation: button-loading 1.5s ease-in-out infinite;
-}
-
-/* ================= Tooltip 样式 ================= */
-:deep(.n-tooltip) {
-  .n-tooltip__content {
-    font-size: 12px;
-    padding: 6px 10px;
-    border-radius: 4px;
-    backdrop-filter: blur(8px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  }
-}
-
-/* ================= 暗黑模式适配 ================= */
-html.dark {
-  .c-action-bar {
-    border-color: rgba(255, 255, 255, 0.09);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  }
-
-  .actions-group {
-    :deep(.n-button) {
-      &:hover:not(:disabled) {
-        box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
-      }
-    }
-  }
-
+@media (prefers-reduced-motion: reduce) {
+  .c-action-bar :deep(.action-button),
   .action-divider {
-    opacity: 0.15;
-
-    &:hover {
-      opacity: 0.4;
-    }
+    transition: none;
   }
 }

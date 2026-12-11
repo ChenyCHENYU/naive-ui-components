@@ -29,29 +29,50 @@
       opacity: 0.5;
     }
   }
+  :deep(.c-form-layout-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--c-form-column-gap, 12px);
+  }
+
+  :deep(.dynamic-grid) {
+    display: grid;
+  }
+
   .c-form-actions {
     margin-top: var(--c-form-row-gap, 20px);
+  }
+  .c-form-actions__space {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 
 :is(.c-form--default, .c-form--compact, .c-form--comfortable) {
-  :deep(.c-form-field .n-form-item-feedback-wrapper) {
-    min-height: var(--c-form-item-gap);
+  :deep(.c-form-field.el-form-item) {
+    margin-bottom: var(--c-form-item-gap);
+  }
+  :deep(.c-form-field .el-form-item__error) {
+    position: static;
+    width: 100%;
+    line-height: 1.4;
   }
 
   // 仅表单布局卡片继承密度，字段插槽中的业务卡片不受影响。
   :deep(
     :is(
-      .c-form-card > .n-card,
-      .c-form-card > .form-content > .n-card,
+      .c-form-card > .el-card,
+      .c-form-card > .form-content > .el-card,
       .c-form-steps > .steps-container > .steps-content,
-      .dynamic-controls > .n-card,
-      .dynamic-controls-fallback > .n-card,
-      .custom-layout > .n-card,
-      .custom-layout .form-area > .n-card
+      .dynamic-controls > .el-card,
+      .dynamic-controls-fallback > .el-card,
+      .custom-layout > .el-card,
+      .custom-layout .form-area > .el-card
     )
   ) {
-    > :is(.n-card-content, .n-card__content, .n-card-header) {
+    > :is(.el-card__body, .el-card__header) {
       padding: var(--c-form-padding);
     }
   }

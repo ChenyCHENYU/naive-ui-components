@@ -1,7 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { h, nextTick, ref } from 'vue'
-import { NDataTable, NTag } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
+import { ElTag } from 'element-plus'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type {
   DataRecord,
@@ -12,7 +13,7 @@ const config = { toolbar: { show: false }, pagination: false as const }
 // 原生弹性列以 minWidth 保留同一份内容测宽，其余列仍使用数值 width。
 const columnsOf = (wrapper: VueWrapper) =>
   (
-    wrapper.getComponent(NDataTable).props('columns') as Array<{
+    wrapper.getComponent(TableSurface).props('columns') as Array<{
       key: string
       width: number
       minWidth: number
@@ -60,8 +61,8 @@ test('content widths use displayed labels, bound long content and preserve expli
   expect(widths.get('explicit')).toBe(480)
   expect(widths.get('formatted')).toBeGreaterThan(120)
   expect(widths.get('code')).toBeGreaterThan(180)
-  expect(wrapper.getComponent(NDataTable).props('tableLayout')).toBe('fixed')
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBe(
+  expect(wrapper.getComponent(TableSurface).props('tableLayout')).toBe('fixed')
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBe(
     [...widths.values()].reduce((sum, width) => sum + width, 0)
   )
 })
@@ -110,7 +111,7 @@ test('status shorthand preserves zero, false, formatters, unknown values and cus
     },
   })
   await flushPromises()
-  const tags = wrapper.findAllComponents(NTag)
+  const tags = wrapper.findAllComponents(ElTag)
   expect(tags.map(tag => tag.text())).toEqual([
     '待复核',
     '特殊状态',
@@ -118,9 +119,9 @@ test('status shorthand preserves zero, false, formatters, unknown values and cus
     '__proto__',
   ])
   expect(tags[0].props('type')).toBe('warning')
-  expect(tags[1].props('color')?.textColor).toBe('#8b5cf6')
+  expect((tags[1].element as HTMLElement).style.color).toBe('#8b5cf6')
   expect(tags[2].props('type')).toBe('success')
-  expect(tags[3].props('type')).toBe('default')
+  expect(tags[3].props('type')).toBe('info')
   await wrapper.setProps({
     columns: [
       {
@@ -131,7 +132,7 @@ test('status shorthand preserves zero, false, formatters, unknown values and cus
       },
     ],
   })
-  expect(wrapper.findComponent(NTag).exists()).toBe(false)
+  expect(wrapper.findComponent(ElTag).exists()).toBe(false)
   expect(wrapper.find('mark').text()).toBe('自定义')
 })
 
@@ -229,7 +230,7 @@ test('resizable columns cannot shrink below their header text and controls', asy
     },
   })
   await flushPromises()
-  const column = wrapper.getComponent(NDataTable).props('columns')![1]!
+  const column = wrapper.getComponent(TableSurface).props('columns')![1]!
   expect(column.minWidth).toBeGreaterThan(120)
   expect(column.width).toBe(240)
 })
@@ -257,7 +258,7 @@ test('all headers have a complete text floor, including explicit narrow widths a
     },
   })
   await flushPromises()
-  const columns = wrapper.getComponent(NDataTable).props('columns')!.slice(1)
+  const columns = wrapper.getComponent(TableSurface).props('columns')!.slice(1)
   expect(columns[0].minWidth).toBeGreaterThan(160)
   expect(columns[0].width).toBe(columns[0].minWidth)
   expect(columns[0].maxWidth).toBe(columns[0].minWidth)
@@ -265,7 +266,7 @@ test('all headers have a complete text floor, including explicit narrow widths a
   expect(columns[1].width).toBeGreaterThan(1500)
   expect(columns[2].width).toBe('20%')
   expect(columns[2].minWidth).toBeGreaterThan(100)
-  expect(wrapper.getComponent(NDataTable).props('scrollX')).toBeGreaterThan(
+  expect(wrapper.getComponent(TableSurface).props('scrollX')).toBeGreaterThan(
     1700
   )
 })

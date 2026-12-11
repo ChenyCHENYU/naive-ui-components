@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { NButton, NDropdown, NSelect } from 'naive-ui'
+import { ElButton, ElDropdown, ElSelectV2 } from 'element-plus'
 import FormSearchComponent from '../../src/components/C_FormSearch/index.vue'
 import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
 import type {
@@ -43,7 +43,7 @@ test('search locks validation and request as one task and honors external loadin
   await flushPromises()
   expect(await duplicate).toBe(false)
   expect(onSearch).toHaveBeenCalledTimes(1)
-  expect(wrapper.findAllComponents(NButton)[0].props('loading')).toBe(true)
+  expect(wrapper.findAllComponents(ElButton)[0].props('loading')).toBe(true)
   release()
   expect(await first).toBe(true)
   await wrapper.setProps({ loading: true })
@@ -88,7 +88,7 @@ test('search never dispatches after unmount while async field validation is pend
     },
   })
   const pending = wrapper.vm.searchFn()
-  expect(validate).toHaveBeenCalledTimes(1)
+  await vi.waitFor(() => expect(validate).toHaveBeenCalledTimes(1))
   wrapper.unmount()
   validation.resolve()
   expect(await pending).toBe(false)
@@ -260,13 +260,13 @@ test('ActionBar retains the same task lock when same-key action objects are repl
   await wrapper.get('button').trigger('click')
   expect(onClick).toHaveBeenCalledTimes(1)
   await wrapper.setProps({ actions: [{ ...createAction(), group: 'right' }] })
-  expect(wrapper.getComponent(NButton).props('loading')).toBe(true)
-  expect(wrapper.getComponent(NButton).props('disabled')).toBe(true)
+  expect(wrapper.getComponent(ElButton).props('loading')).toBe(true)
+  expect(wrapper.getComponent(ElButton).props('disabled')).toBe(true)
   await wrapper.get('button').trigger('click')
   expect(onClick).toHaveBeenCalledTimes(1)
   release()
   await flushPromises()
-  expect(wrapper.getComponent(NButton).props('loading')).toBe(false)
+  expect(wrapper.getComponent(ElButton).props('loading')).toBe(false)
 })
 
 test('ActionBar keeps keyless task locks on the original action when a neighbor is hidden', async () => {
@@ -290,7 +290,7 @@ test('ActionBar keeps keyless task locks on the original action when a neighbor 
   showFirst.value = false
   await nextTick()
 
-  const [saveButton, previewButton] = wrapper.findAllComponents(NButton)
+  const [saveButton, previewButton] = wrapper.findAllComponents(ElButton)
   expect(saveButton.text()).toContain('保存')
   expect(saveButton.props('loading')).toBe(true)
   expect(saveButton.props('disabled')).toBe(true)
@@ -334,8 +334,8 @@ test('duplicate action keys share a lock and native button click observers prese
   expect(onClick).toHaveBeenCalledTimes(1)
   expect(nativeClick).toHaveBeenCalledTimes(1)
   expect(wrapper.emitted('action-click')).toHaveLength(1)
-  expect(wrapper.findAllComponents(NButton)[0].props('loading')).toBe(false)
-  expect(wrapper.findAllComponents(NButton)[0].props('disabled')).toBe(true)
+  expect(wrapper.findAllComponents(ElButton)[0].props('loading')).toBe(false)
+  expect(wrapper.findAllComponents(ElButton)[0].props('disabled')).toBe(true)
   release()
   await flushPromises()
 })
@@ -362,15 +362,15 @@ test('dropdown actions share locking, visibility and disabled guards with regula
       ],
     },
   })
-  const dropdown = wrapper.getComponent(NDropdown)
-  dropdown.vm.$emit('select', 'blocked')
-  dropdown.vm.$emit('select', 'hidden')
-  dropdown.vm.$emit('select', 'export')
-  dropdown.vm.$emit('select', 'export')
+  const dropdown = wrapper.getComponent(ElDropdown)
+  dropdown.vm.$emit('command', 'blocked')
+  dropdown.vm.$emit('command', 'hidden')
+  dropdown.vm.$emit('command', 'export')
+  dropdown.vm.$emit('command', 'export')
   await nextTick()
   expect(onClick).toHaveBeenCalledTimes(1)
   expect(wrapper.emitted('dropdown-click')).toHaveLength(1)
-  expect(wrapper.getComponent(NButton).props('loading')).toBe(true)
+  expect(wrapper.getComponent(ElButton).props('loading')).toBe(true)
   release()
   await flushPromises()
   await wrapper.setProps({
@@ -382,7 +382,7 @@ test('dropdown actions share locking, visibility and disabled guards with regula
       },
     ],
   })
-  dropdown.vm.$emit('select', 'export')
+  dropdown.vm.$emit('command', 'export')
   expect(onClick).toHaveBeenCalledTimes(1)
 })
 
@@ -410,7 +410,7 @@ test('action failures notify consumers and remain visible to Vue error handling'
     expect.anything(),
     expect.any(String)
   )
-  expect(wrapper.getComponent(NButton).props('disabled')).toBe(false)
+  expect(wrapper.getComponent(ElButton).props('disabled')).toBe(false)
 })
 
 test('ActionBar updates compact spacing in inline mode and preserves explicit gaps', async () => {
@@ -447,18 +447,14 @@ test('ActionBar keeps normal and primary button sizes consistent and follows run
     },
   })
   expect(
-    wrapper.findAllComponents(NButton).map(button => button.props('size'))
-  ).toEqual(['tiny', 'tiny'])
+    wrapper.findAllComponents(ElButton).map(button => button.props('size'))
+  ).toEqual(['small', 'small'])
   await wrapper.setProps({ config: { size: 'small' } })
   expect(
-    wrapper.findAllComponents(NButton).map(button => button.props('size'))
+    wrapper.findAllComponents(ElButton).map(button => button.props('size'))
   ).toEqual(['small', 'small'])
-  for (const button of wrapper.findAllComponents(NButton)) {
-    expect(button.props('themeOverrides')).toMatchObject({
-      heightSmall: '24px',
-      fontSizeSmall: '12px',
-      iconMarginSmall: '4px',
-    })
+  for (const button of wrapper.findAllComponents(ElButton)) {
+    expect(button.classes()).toContain('action-button--small')
   }
   await wrapper.setProps({
     actions: [
@@ -469,20 +465,24 @@ test('ActionBar keeps normal and primary button sizes consistent and follows run
       },
     ],
   })
-  expect(wrapper.getComponent(NButton).props('themeOverrides')).toMatchObject({
-    heightSmall: '24px',
-    fontSizeSmall: '13px',
-    colorOpacitySecondary: '0.16',
-  })
+  const warningButton = wrapper.getComponent(ElButton)
+  expect(warningButton.classes()).toContain('action-button--secondary')
+  expect(
+    warningButton.element.style.getPropertyValue('--action-font-size')
+  ).toBe('13px')
   await wrapper.setProps({
     actions: [
       { key: 'export', size: 'medium', buttonProps: { size: 'large' } },
     ],
   })
-  expect(wrapper.getComponent(NButton).props('size')).toBe('large')
-  expect(wrapper.getComponent(NButton).props('themeOverrides')).toBeUndefined()
+  expect(wrapper.getComponent(ElButton).props('size')).toBe('large')
+  expect(wrapper.getComponent(ElButton).classes()).toContain(
+    'action-button--large'
+  )
   expect(
-    wrapper.get('.n-button__icon svg[aria-hidden="true"]').attributes('width')
+    wrapper
+      .get('.action-button__content svg[aria-hidden="true"]')
+      .attributes('width')
   ).toBe('18')
   wrapper.unmount()
 })
@@ -514,10 +514,11 @@ test('search selects retain arrays and round-trip boolean values without changin
       config: { onSearch },
     },
   })
-  const [roles, enabled] = wrapper.findAllComponents(NSelect)
-  expect(roles.props('value')).toEqual(['admin', 0])
+  await flushPromises()
+  const [roles, enabled] = wrapper.findAllComponents(ElSelectV2)
+  expect(roles.props('modelValue')).toEqual(['admin', 0])
   expect(enabled.text()).toContain('停用')
-  expect(typeof enabled.props('value')).toBe('string')
+  expect(enabled.props('modelValue')).toBe(false)
   expect(await wrapper.vm.searchFn()).toBe(true)
   expect(onSearch).toHaveBeenLastCalledWith({
     roles: ['admin', 0],
@@ -525,8 +526,8 @@ test('search selects retain arrays and round-trip boolean values without changin
   })
 
   const options = enabled.props('options')!
-  enabled.vm.$emit('update:value', options[0].value, options[0])
-  roles.vm.$emit('update:value', [0], [])
+  enabled.vm.$emit('update:modelValue', options[0].value)
+  roles.vm.$emit('update:modelValue', [0])
   await nextTick()
   expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual({
     roles: [0],
@@ -536,10 +537,10 @@ test('search selects retain arrays and round-trip boolean values without changin
   expect(onSearch).toHaveBeenLastCalledWith({ roles: [0], enabled: true })
 
   await wrapper.setProps({ modelValue: { roles: ['admin'], enabled: false } })
-  expect(roles.props('value')).toEqual(['admin'])
+  expect(roles.props('modelValue')).toEqual(['admin'])
   expect(enabled.text()).toContain('停用')
-  roles.vm.$emit('update:value', [], [])
-  enabled.vm.$emit('update:value', null, null)
+  roles.vm.$emit('update:modelValue', [])
+  enabled.vm.$emit('update:modelValue', null)
   await nextTick()
   expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual({
     roles: [],
@@ -568,14 +569,15 @@ test('search boolean encoding keeps false, zero and conflicting string options d
       ],
     },
   })
-  const select = wrapper.getComponent(NSelect)
+  const select = wrapper.getComponent(ElSelectV2)
   const options = select.props('options')!
   expect(new Set(options.map(option => option.value)).size).toBe(4)
-  expect(select.props('value')).toEqual(options.map(option => option.value))
+  expect(select.props('modelValue')).toEqual(
+    options.map(option => option.value)
+  )
   select.vm.$emit(
-    'update:value',
-    options.map(option => option.value),
-    options
+    'update:modelValue',
+    options.map(option => option.value)
   )
   await nextTick()
   expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual({
@@ -583,7 +585,7 @@ test('search boolean encoding keeps false, zero and conflicting string options d
   })
   wrapper.vm.cleanFn()
   await nextTick()
-  expect(select.props('value')).toEqual([options[0].value])
+  expect(select.props('modelValue')).toEqual([options[0].value])
   expect(wrapper.emitted('reset')?.at(-1)?.[0]).toEqual({ flags: [false] })
 })
 
@@ -603,23 +605,23 @@ test('a large search select reuses its options on selection and refreshes them w
   const wrapper = mount(C_FormSearch, {
     props: { modelValue: { flags: [false] }, formItemList: [field] },
   })
-  const select = wrapper.getComponent(NSelect)
+  const select = wrapper.getComponent(ElSelectV2)
+  await flushPromises()
   const options = select.props('options')!
   expect(options).toHaveLength(5000)
   expect(select.text()).toContain('停用')
 
   const chosen = [options[0], options[1]]
   select.vm.$emit(
-    'update:value',
-    chosen.map(option => option.value),
-    chosen
+    'update:modelValue',
+    chosen.map(option => option.value)
   )
   await nextTick()
   expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual({
     flags: [false, 0],
   })
   expect(select.props('options')).toBe(options)
-  expect(select.text()).toContain('+1')
+  expect(select.text()).toMatch(/\+\s*1/)
 
   await wrapper.setProps({
     formItemList: [
@@ -661,16 +663,17 @@ test('folded search validation reveals the field and shows its rule message', as
     },
   })
   const container = wrapper.findAll('.form-search-item-box')[1]
-  const feedback = container.get('.n-form-item-feedback-wrapper')
   expect(container.find('input').exists()).toBe(false)
-  expect(feedback.attributes('style')).toContain('min-height: 0')
-  expect(feedback.text()).toBe('')
-  expect(wrapper.findAll('.n-form-item-feedback-wrapper')).toHaveLength(1)
+  expect(wrapper.find('.el-form-item__error').exists()).toBe(false)
   expect(container.attributes('style')).toContain('display: none')
   expect(await wrapper.vm.searchFn()).toBe(false)
   await flushPromises()
   expect(container.attributes('style') ?? '').not.toContain('display: none')
-  expect(feedback.text()).toBe('请输入需要检索的完整编号')
+  await vi.waitFor(() =>
+    expect(container.get('.el-form-item__error').text()).toBe(
+      '请输入需要检索的完整编号'
+    )
+  )
   expect(onSearch).not.toHaveBeenCalled()
   expect(wrapper.emitted('search')).toBeUndefined()
   await container.get('input').setValue('valid')

@@ -3,167 +3,150 @@
   负责：表名/注释编辑 + 字段 CRUD + 主键处理
 -->
 <template>
-  <NDrawer
-    :show="show"
-    width="600"
-    placement="right"
-    @update:show="$emit('update:show', $event)"
+  <ElDrawer
+    :model-value="show"
+    :size="600"
+    direction="rtl"
+    @update:model-value="$emit('update:show', $event)"
+    :title="`编辑表: ${editingTable?.name || '新表'}`"
   >
-    <NDrawerContent
-      :title="`编辑表: ${editingTable?.name || '新表'}`"
-      closable
+    <div
+      class="table-editor"
+      v-if="editingTable"
     >
-      <div
-        class="table-editor"
-        v-if="editingTable"
+      <ElForm
+        :model="editingTable"
+        label-position="top"
       >
-        <NForm
-          :model="editingTable"
-          label-placement="top"
-        >
-          <NFormItem label="表名">
-            <NInput
-              v-model:value="editingTable.name"
-              placeholder="请输入表名"
-            />
-          </NFormItem>
-          <NFormItem label="表注释">
-            <NInput
-              v-model:value="editingTable.comment"
-              placeholder="表注释"
-            />
-          </NFormItem>
+        <ElFormItem label="表名">
+          <ElInput
+            v-model="editingTable.name"
+            placeholder="请输入表名"
+          />
+        </ElFormItem>
+        <ElFormItem label="表注释">
+          <ElInput
+            v-model="editingTable.comment"
+            placeholder="表注释"
+          />
+        </ElFormItem>
 
-          <NDivider>字段列表</NDivider>
+        <ElDivider>字段列表</ElDivider>
 
-          <div class="fields-container">
-            <NCard
-              v-for="(field, index) in editingTable.fields"
-              :key="index"
-              size="small"
-              class="field-card"
-            >
-              <template #header>
-                <div class="field-header">
-                  <span>#{{ index + 1 }} {{ field.name || '新字段' }}</span>
-                  <NButton
-                    @click="removeField(index)"
-                    size="tiny"
-                    type="error"
-                    quaternary
-                    :disabled="editingTable.fields.length <= 1"
-                  >
-                    删除
-                  </NButton>
-                </div>
-              </template>
-
-              <NGrid
-                :cols="2"
-                :x-gap="12"
-              >
-                <NGi>
-                  <NFormItem
-                    label="字段名"
-                    size="small"
-                  >
-                    <NInput
-                      v-model:value="field.name"
-                      placeholder="字段名"
-                      size="small"
-                    />
-                  </NFormItem>
-                </NGi>
-                <NGi>
-                  <NFormItem
-                    label="类型"
-                    size="small"
-                  >
-                    <NSelect
-                      v-model:value="field.type"
-                      :options="fieldTypes"
-                      size="small"
-                      filterable
-                      placeholder="选择类型"
-                    />
-                  </NFormItem>
-                </NGi>
-              </NGrid>
-
-              <NSpace style="margin-top: 12px">
-                <NCheckbox
-                  v-model:checked="field.isPrimaryKey"
-                  @update:checked="handlePrimaryKey(field, $event)"
-                >
-                  主键
-                </NCheckbox>
-                <NCheckbox v-model:checked="field.isRequired">必填</NCheckbox>
-                <NCheckbox v-model:checked="field.isForeignKey">外键</NCheckbox>
-              </NSpace>
-
-              <NFormItem
-                label="注释"
-                size="small"
-                style="margin-top: 12px"
-              >
-                <NInput
-                  v-model:value="field.comment"
-                  placeholder="字段注释"
-                  size="small"
-                />
-              </NFormItem>
-            </NCard>
-
-            <NButton
-              @click="addField"
-              dashed
-              block
-              type="primary"
-              ghost
-              style="margin-top: 16px"
-            >
-              <template #icon>
-                <C_Icon
-                  name="mdi:plus"
-                  :size="16"
-                />
-              </template>
-              添加字段
-            </NButton>
-          </div>
-        </NForm>
-      </div>
-
-      <template #footer>
-        <NSpace justify="end">
-          <NButton @click="$emit('update:show', false)">取消</NButton>
-          <NButton
-            @click="$emit('save')"
-            type="primary"
-            >保存</NButton
+        <div class="fields-container">
+          <ElCard
+            shadow="never"
+            v-for="(field, index) in editingTable.fields"
+            :key="index"
+            class="field-card"
           >
-        </NSpace>
-      </template>
-    </NDrawerContent>
-  </NDrawer>
+            <template #header>
+              <div class="field-header">
+                <span>#{{ index + 1 }} {{ field.name || '新字段' }}</span>
+                <ElButton
+                  @click="removeField(index)"
+                  size="small"
+                  type="danger"
+                  text
+                  :disabled="editingTable.fields.length <= 1"
+                >
+                  删除
+                </ElButton>
+              </div>
+            </template>
+
+            <div class="field-inputs">
+              <div>
+                <ElFormItem label="字段名">
+                  <ElInput
+                    v-model="field.name"
+                    placeholder="字段名"
+                    size="small"
+                  />
+                </ElFormItem>
+              </div>
+              <div>
+                <ElFormItem label="类型">
+                  <LocalSelect
+                    v-model="field.type"
+                    :options="fieldTypes"
+                    size="small"
+                    filterable
+                    placeholder="选择类型"
+                  />
+                </ElFormItem>
+              </div>
+            </div>
+
+            <ElSpace style="margin-top: 12px">
+              <ElCheckbox
+                v-model="field.isPrimaryKey"
+                @update:model-value="handlePrimaryKey(field, $event === true)"
+              >
+                主键
+              </ElCheckbox>
+              <ElCheckbox v-model="field.isRequired">必填</ElCheckbox>
+              <ElCheckbox v-model="field.isForeignKey">外键</ElCheckbox>
+            </ElSpace>
+
+            <ElFormItem
+              label="注释"
+              style="margin-top: 12px"
+            >
+              <ElInput
+                v-model="field.comment"
+                placeholder="字段注释"
+                size="small"
+              />
+            </ElFormItem>
+          </ElCard>
+
+          <ElButton
+            class="w-full"
+            @click="addField"
+            data-ui-block
+            type="primary"
+            plain
+            style="margin-top: 16px"
+          >
+            <template #icon>
+              <C_Icon
+                name="mdi:plus"
+                :size="16"
+              />
+            </template>
+            添加字段
+          </ElButton>
+        </div>
+      </ElForm>
+    </div>
+
+    <template #footer>
+      <ElSpace style="justify-content: end">
+        <ElButton @click="$emit('update:show', false)">取消</ElButton>
+        <ElButton
+          @click="$emit('save')"
+          type="primary"
+          >保存</ElButton
+        >
+      </ElSpace>
+    </template>
+  </ElDrawer>
 </template>
 
 <script setup lang="ts">
   import {
-    NDrawer,
-    NDrawerContent,
-    NForm,
-    NFormItem,
-    NInput,
-    NSelect,
-    NCard,
-    NGrid,
-    NGi,
-    NSpace,
-    NCheckbox,
-    NButton,
-    NDivider,
-  } from 'naive-ui'
+    ElButton,
+    ElCard,
+    ElCheckbox,
+    ElDivider,
+    ElDrawer,
+    ElForm,
+    ElFormItem,
+    ElInput,
+    ElSpace,
+  } from 'element-plus'
+  import LocalSelect from '../../../../C_Select/index.vue'
   import type { ERTable, ERField } from '../../../types'
   import { fieldTypes } from '../data'
   import C_Icon from '../../../../C_Icon/index.vue'
@@ -189,3 +172,11 @@
 
   const removeField = (index: number) => emit('remove-field', index)
 </script>
+
+<style scoped>
+  .field-inputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+</style>

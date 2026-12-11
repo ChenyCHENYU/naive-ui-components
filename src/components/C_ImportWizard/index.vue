@@ -22,13 +22,14 @@
       role="status"
       >{{ t(`pending.${phase}`) }}</div
     >
-    <NAlert
+    <ElAlert
+      :closable="false"
       v-if="failedPhase"
       type="error"
       role="alert"
     >
       {{ t(`failure.${failedPhase}`) }}
-    </NAlert>
+    </ElAlert>
 
     <template v-if="results">
       <slot
@@ -55,12 +56,12 @@
           v-for="(issue, index) in issuePageRows"
           :key="index"
         >
-          <NTag
-            :type="issue.level === 'error' ? 'error' : 'warning'"
-            :size="size"
+          <ElTag
+            :type="elementTag(issue.level === 'error' ? 'error' : 'warning')"
+            :size="elementSize(size)"
           >
             {{ t(issue.level) }}
-          </NTag>
+          </ElTag>
           <span v-if="issue.row != null">{{
             t('row', { row: issue.row })
           }}</span>
@@ -68,47 +69,46 @@
           <span>{{ issue.message }}</span>
         </li>
       </ul>
-      <NPagination
+      <ElPagination
         v-if="issues.length > issuePageSize"
-        v-model:page="issuePage"
+        v-model:current-page="issuePage"
         :page-size="issuePageSize"
-        :item-count="issues.length"
-        :page-slot="5"
-        :size="size"
+        :total="issues.length"
+        :pager-count="5"
       />
       <div class="c-import-wizard__actions">
-        <NButton
-          attr-type="button"
-          :size="size"
+        <ElButton
+          native-type="button"
+          :size="elementSize(size)"
           :disabled="disabled || phase === 'commit' || failedPhase === 'commit'"
           @click="editMapping"
         >
           {{ t('back') }}
-        </NButton>
-        <NButton
-          attr-type="button"
+        </ElButton>
+        <ElButton
+          native-type="button"
           type="primary"
-          :size="size"
+          :size="elementSize(size)"
           :loading="phase === 'commit'"
           :disabled="!canCommit"
           @click="commit"
         >
           {{ t('confirm') }}
-        </NButton>
+        </ElButton>
       </div>
     </template>
     <template v-else-if="sheet">
       <h4 class="c-import-wizard__title">{{ t('mapping') }}</h4>
       <div class="c-import-wizard__mapping">
         <span>{{ t('sheet') }}</span>
-        <NSelect
+        <LocalSelect
           role="group"
           :aria-label="t('sheet')"
           :options="sheetOptions"
-          :value="sheetKey"
+          :model-value="sheetKey"
           :size="size"
           :disabled="disabled || Boolean(phase)"
-          @update:value="selectSheet"
+          @update:model-value="value => value != null && selectSheet(value)"
         />
         <template
           v-for="field in fields"
@@ -118,56 +118,60 @@
             >{{ field.label
             }}<span v-if="field.required"> {{ t('required') }}</span></span
           >
-          <NSelect
+          <LocalSelect
             role="group"
             :aria-label="field.label"
             :options="columnOptions(field.key)"
-            :value="selected.get(field.key) ?? null"
+            :model-value="selected.get(field.key) ?? null"
             :size="size"
             :disabled="disabled || Boolean(phase)"
             :placeholder="t('column')"
             clearable
-            @update:value="value => chooseMapping(field.key, value)"
+            @update:model-value="value => chooseMapping(field.key, value)"
           />
         </template>
       </div>
       <div class="c-import-wizard__actions">
-        <NButton
+        <ElButton
           v-if="phase === 'preview'"
-          attr-type="button"
-          :size="size"
+          native-type="button"
+          :size="elementSize(size)"
           @click="editMapping"
         >
           {{ t('cancelPreview') }}
-        </NButton>
-        <NButton
-          attr-type="button"
+        </ElButton>
+        <ElButton
+          native-type="button"
           type="primary"
-          :size="size"
+          :size="elementSize(size)"
           :loading="phase === 'preview'"
           :disabled="!canPreview"
           @click="preview"
         >
           {{ t('preview') }}
-        </NButton>
+        </ElButton>
       </div>
     </template>
-    <NButton
+    <ElButton
       v-if="session || phase === 'read'"
-      attr-type="button"
+      native-type="button"
       text
-      :size="size"
+      :size="elementSize(size)"
       :disabled="disabled || phase === 'commit'"
       @click="cancel"
     >
       {{ t(results || failedPhase === 'commit' ? 'restart' : 'cancel') }}
-    </NButton>
+    </ElButton>
   </section>
 </template>
 
 <script setup lang="ts" generic="K extends string = string, Plan = unknown">
+  import { ElAlert, ElButton, ElPagination, ElTag } from 'element-plus'
+  import LocalSelect from '../C_Select/index.vue'
+  import { elementSize, elementTag } from '../../adapters/element-plus/controls'
+
   import { computed, defineAsyncComponent, ref, useId, watch } from 'vue'
-  import { NAlert, NButton, NPagination, NSelect, NTag } from 'naive-ui'
+
   import { useComponentDensity } from '../../composables/useComponentDensity'
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { resolveComponentDensity } from '../../core/density'

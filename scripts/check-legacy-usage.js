@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { parse } from '@vue/compiler-sfc'
 
-const packageName = '@robot-admin/naive-ui-components'
+const packageName = '@robot-admin/element-plus-components'
 const components = ['C_Date', 'C_FormSearch', 'C_Menu']
 const normalize = name => name.replace(/[-_]/g, '').toLowerCase()
 const dateModes = {

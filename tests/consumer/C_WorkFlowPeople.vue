@@ -7,7 +7,7 @@
     type WorkflowPeopleOptions,
     type WorkflowData,
     type WorkflowExpose,
-  } from '@robot-admin/naive-ui-components/C_WorkFlow'
+  } from '@robot-admin/element-plus-components/C_WorkFlow'
 
   const directory: Department[] = [
     { id: 'root', name: '总部' },

@@ -3,25 +3,25 @@
   import {
     C_FormSearch,
     type SearchFormItem,
-  } from '@robot-admin/naive-ui-components/C_FormSearch'
+  } from '@robot-admin/element-plus-components/C_FormSearch'
   import {
     C_Table,
     type TableColumn,
     type TableConfig,
-  } from '@robot-admin/naive-ui-components/C_Table'
+  } from '@robot-admin/element-plus-components/C_Table'
   import {
     C_Tabs,
     type TabsValue,
-  } from '@robot-admin/naive-ui-components/C_Tabs'
-  import { useTabbedQuery } from '@robot-admin/naive-ui-components/workflows'
+  } from '@robot-admin/element-plus-components/C_Tabs'
+  import { useTabbedQuery } from '@robot-admin/element-plus-components/workflows'
   import {
     C_TaskPanel,
     type TaskPanelTask,
-  } from '@robot-admin/naive-ui-components/C_TaskPanel'
-  import '@robot-admin/naive-ui-components/C_FormSearch/style.css'
-  import '@robot-admin/naive-ui-components/C_Table/base.css'
-  import '@robot-admin/naive-ui-components/C_Tabs/style.css'
-  import '@robot-admin/naive-ui-components/C_TaskPanel/style.css'
+  } from '@robot-admin/element-plus-components/C_TaskPanel'
+  import '@robot-admin/element-plus-components/C_FormSearch/style.css'
+  import '@robot-admin/element-plus-components/C_Table/base.css'
+  import '@robot-admin/element-plus-components/C_Tabs/style.css'
+  import '@robot-admin/element-plus-components/C_TaskPanel/style.css'
 
   interface Shipment {
     id: string

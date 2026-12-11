@@ -6,18 +6,118 @@
  * Copyright (c) 2025 by CHENY, All Rights Reserved.
 -->
 <template>
-  <NProgress
-    v-bind="progressProps"
-    :percentage="processedPercentage"
-    :processing="animated"
+  <div
+    class="c-progress"
+    :class="{
+      'c-progress--line': mode === 'line',
+      'c-progress--motion': animated,
+    }"
+    :style="theme"
+    :role="mode === 'multiple-circle' ? 'group' : 'progressbar'"
+    :aria-valuenow="mode === 'multiple-circle' ? undefined : values[0]"
+    :aria-valuemin="mode === 'multiple-circle' ? undefined : 0"
+    :aria-valuemax="mode === 'multiple-circle' ? undefined : 100"
   >
-    <template
-      v-if="showIndicator && hasIndicatorSlot"
-      #default
+    <div
+      v-if="mode === 'line'"
+      class="c-progress__track"
+      :style="trackStyle"
     >
-      <slot name="indicator" />
-    </template>
-  </NProgress>
+      <ElProgress
+        role="presentation"
+        :percentage="values[0]"
+        :stroke-width="height ?? strokeWidth"
+        :color="getLineColor(colors[0]) || accent"
+        :show-text="false"
+        :text-inside="indicatorPlacement === 'inside'"
+        :striped="animated"
+        :striped-flow="animated"
+      >
+        <template
+          v-if="showIndicator && indicatorPlacement === 'inside'"
+          #default
+        >
+          <slot name="indicator">{{ values[0] }}{{ unit }}</slot>
+        </template>
+      </ElProgress>
+    </div>
+    <span
+      v-if="
+        mode === 'line' && showIndicator && indicatorPlacement === 'outside'
+      "
+      class="c-progress__indicator"
+      :style="indicatorStyle"
+    >
+      <slot name="indicator">
+        <span
+          v-if="statusIcon"
+          :class="statusIcon"
+          :aria-label="status"
+          role="img"
+        />
+        <template v-else>{{ values[0] }}{{ unit }}</template>
+      </slot>
+    </span>
+    <ProgressArcs
+      v-else-if="mode !== 'line' && useCustomArcs"
+      :values
+      :colors
+      :rail-color
+      :rail-style
+      :stroke-width
+      :gap="gapDegree ?? (mode === 'dashboard' ? 90 : 0)"
+      :circle-gap="circleGap ?? 1"
+      :rail-offset="gapOffsetDegree ?? 0"
+      :fill-offset="offsetDegree ?? 0"
+      :accent
+      :multiple="mode === 'multiple-circle'"
+    >
+      <template
+        v-if="showIndicator && (mode !== 'multiple-circle' || $slots.indicator)"
+        #default
+      >
+        <span
+          class="c-progress__indicator"
+          :style="indicatorStyle"
+        >
+          <slot name="indicator">
+            <span
+              v-if="statusIcon"
+              :class="statusIcon"
+              :aria-label="status"
+              role="img"
+            />
+            <template v-else>{{ values[0] }}{{ unit }}</template>
+          </slot>
+        </span>
+      </template>
+    </ProgressArcs>
+    <ElProgress
+      v-else-if="mode !== 'line'"
+      class="c-progress__native-circle"
+      role="presentation"
+      :type="mode === 'dashboard' ? 'dashboard' : 'circle'"
+      :percentage="values[0]"
+      :stroke-width
+      :color="getLineColor(colors[0]) || accent"
+      :show-text="showIndicator"
+      :style="indicatorStyle"
+      :format="formatValue"
+    >
+      <template
+        v-if="showIndicator && ($slots.indicator || statusIcon)"
+        #default
+      >
+        <slot name="indicator">
+          <span
+            :class="statusIcon"
+            :aria-label="status"
+            role="img"
+          />
+        </slot>
+      </template>
+    </ElProgress>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -25,13 +125,14 @@
     ref,
     computed,
     watch,
-    useSlots,
     onActivated,
     onDeactivated,
     onMounted,
     onBeforeUnmount,
   } from 'vue'
-  import { NProgress } from 'naive-ui'
+  import { ElProgress } from 'element-plus'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
+  import ProgressArcs from './ProgressArcs.vue'
 
   defineOptions({ name: 'C_Progress' })
 
@@ -48,7 +149,7 @@
     unit: '%',
   })
 
-  const slots = useSlots()
+  const theme = useElementComponentTheme()
   const active = ref(true)
   const reducedMotion = ref(false)
   const animated = computed(
@@ -62,37 +163,67 @@
         : props.percentage
   )
 
-  const hasIndicatorSlot = computed(() => !!slots.indicator)
-
-  const processedPercentage = computed(() => {
-    return props.type === 'multiple-circle'
-      ? Array.isArray(p.value)
-        ? p.value
-        : [p.value]
-      : Array.isArray(p.value)
-        ? p.value[0]
-        : p.value
+  const mode = computed(() => props.type ?? 'line')
+  const colors = computed(() => asArray(props.color))
+  const values = computed(() => {
+    const percent = asArray(p.value)
+    const selected = mode.value === 'multiple-circle' ? percent : [percent[0]]
+    return selected.map(value =>
+      Number.isFinite(value) ? Math.max(0, Math.min(value, 100)) : 0
+    )
   })
-
-  const progressProps = computed(() => ({
-    type: props.type,
-    borderRadius: props.borderRadius,
-    circleGap: props.circleGap,
-    color: props.color,
-    fillBorderRadius: props.fillBorderRadius,
-    gapDegree: props.gapDegree,
-    gapOffsetDegree: props.gapOffsetDegree,
-    height: props.height,
-    indicatorPlacement: props.indicatorPlacement,
-    indicatorTextColor: props.indicatorTextColor,
-    offsetDegree: props.offsetDegree,
-    railColor: props.railColor,
-    railStyle: props.railStyle,
-    showIndicator: props.showIndicator,
-    status: props.status,
-    strokeWidth: props.strokeWidth,
-    unit: props.unit,
+  const statusIcons = {
+    success: 'i-mdi:check-circle',
+    error: 'i-mdi:close-circle',
+    warning: 'i-mdi:alert-circle',
+    info: 'i-mdi:information',
+  }
+  const statusIcon = computed(() =>
+    props.status === 'default' ? undefined : statusIcons[props.status]
+  )
+  const accent = computed(() => {
+    const role = props.status === 'default' ? 'primary' : props.status
+    return `var(--c-${role}, var(--c-theme-${role}))`
+  })
+  const indicatorStyle = computed(() => ({
+    '--c-progress-indicator': props.indicatorTextColor,
+    '--c-progress-accent': statusIcon.value ? accent.value : undefined,
   }))
+  const useCustomArcs = computed(
+    () =>
+      mode.value === 'multiple-circle' ||
+      props.gapDegree !== undefined ||
+      Boolean(props.offsetDegree || props.gapOffsetDegree) ||
+      Boolean(props.railColor || props.railStyle) ||
+      typeof colors.value[0] === 'object'
+  )
+  const trackStyle = computed(() => [
+    {
+      '--c-progress-radius': toLength(props.borderRadius),
+      '--c-progress-fill-radius': toLength(props.fillBorderRadius),
+      '--c-progress-indicator': props.indicatorTextColor,
+      backgroundColor: asArray(props.railColor)[0],
+    },
+    asArray(props.railStyle)[0],
+  ])
+
+  function asArray<T>(value: T | T[] | undefined): T[] {
+    return Array.isArray(value) ? value : value === undefined ? [] : [value]
+  }
+
+  function toLength(value: string | number | undefined) {
+    return typeof value === 'number' ? `${value}px` : value
+  }
+
+  function getLineColor(color: (typeof colors.value)[number] | undefined) {
+    return typeof color === 'object'
+      ? `linear-gradient(to right, ${color.stops.join(', ')})`
+      : color
+  }
+
+  function formatValue(value: number) {
+    return `${value}${props.unit}`
+  }
 
   let mounted = false
   let animationFrame: number | null = null
@@ -184,3 +315,7 @@
     cancelAnimation()
   })
 </script>
+
+<style lang="scss" scoped>
+  @use './index.scss';
+</style>

@@ -11,7 +11,7 @@
   import {
     C_Icon,
     type IconProps,
-  } from '@robot-admin/naive-ui-components/C_Icon'
+  } from '@robot-admin/element-plus-components/C_Icon'
 
   const CustomIcon = defineComponent({ render: () => null })
   const icon: IconProps = { name: 'mdi:home' }

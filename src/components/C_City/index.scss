@@ -12,7 +12,10 @@
   border: 1px solid var(--c-border, var(--c-theme-border, #e0e0e6));
   border-radius: var(--c-radius, var(--c-theme-radius, 6px));
   cursor: pointer;
-  transition: all 0.3s;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    background-color 0.15s;
 
   &:not(:disabled):hover {
     border-color: var(--c-primary, var(--c-theme-primary, #1890ff));
@@ -87,7 +90,10 @@
     color: var(--c-primary, var(--c-theme-primary, #1890ff));
     font-size: 13px;
     font-weight: 500;
-    transition: all 0.3s;
+    transition:
+      border-color 0.15s,
+      color 0.15s,
+      background-color 0.15s;
     min-width: 24px;
     text-align: center;
 
@@ -160,7 +166,10 @@
   cursor: pointer;
   font-size: 13px;
   border-radius: var(--c-radius-sm, var(--c-theme-radius-sm, 4px));
-  transition: all 0.3s;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    background-color 0.15s;
   line-height: 20px;
 
   &:hover {
@@ -188,12 +197,12 @@
   text-align: center;
 }
 
-:deep(.n-scrollbar) {
-  .n-scrollbar-rail {
+.city-selector-body {
+  :deep(.el-scrollbar__bar.is-vertical) {
     right: 2px;
   }
 
-  .n-scrollbar-content {
+  :deep(.el-scrollbar__view) {
     padding-right: 12px;
   }
 }

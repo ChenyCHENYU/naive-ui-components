@@ -1,6 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NDataTable, NPagination } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
+import TablePagination from '../../src/components/C_Table/components/TablePagination'
+import { ElPagination } from 'element-plus'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type {
   DataRecord,
@@ -19,19 +21,19 @@ test('default index and pager use page offsets; either can be disabled without r
   })
   const ordinals = () =>
     wrapper.findAll('tbody .c-table-index-column').map(cell => cell.text())
-  const table = wrapper.getComponent(NDataTable)
+  const table = wrapper.getComponent(TableSurface)
   expect(table.props('columns')![1]).toMatchObject({
     key: 'amount',
     align: 'center',
     titleAlign: 'center',
   })
   expect(ordinals()).toEqual(source.slice(0, 10).map(row => String(row.id)))
-  wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+  wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
   await flushPromises()
   expect(ordinals()).toEqual(['11', '12'])
 
   await wrapper.setProps({ rowNumber: false, pagination: false })
-  expect(wrapper.findComponent(NPagination).exists()).toBe(false)
+  expect(wrapper.findComponent(TablePagination).exists()).toBe(false)
   expect(ordinals()).toEqual([])
   expect(wrapper.findAll('tbody tr')).toHaveLength(12)
 
@@ -49,9 +51,11 @@ test('default index and pager use page offsets; either can be disabled without r
     '金额',
     '行号',
   ])
-  expect(wrapper.getComponent(NDataTable).props('columns')![0]).toMatchObject({
-    align: 'right',
-  })
+  expect(wrapper.getComponent(TableSurface).props('columns')![0]).toMatchObject(
+    {
+      align: 'right',
+    }
+  )
   expect(ordinals()).toEqual(['11', '12'])
   await wrapper.setProps({ rowNumber: false })
   expect(ordinals()).toEqual(['11', '12'])
@@ -76,7 +80,8 @@ test('column preferences restore before the drawer opens and follow only stable 
     },
     attrs: { onUnstableColumnResize: resizeListeners },
   })
-  const tableColumns = () => wrapper.getComponent(NDataTable).props('columns')!
+  const tableColumns = () =>
+    wrapper.getComponent(TableSurface).props('columns')!
   try {
     const initial: TableColumn[] = [
       { key: 'day', title: '日期' },
@@ -92,7 +97,7 @@ test('column preferences restore before the drawer opens and follow only stable 
       expect.objectContaining({ key: 'amount', width: 160, fixed: 'left' }),
       expect.objectContaining({ key: 'rate', width: 125 }),
     ])
-    const oldTable = wrapper.getComponent(NDataTable)
+    const oldTable = wrapper.getComponent(TableSurface)
     const resize = oldTable.props('onUnstableColumnResize')!
     resize(183, 183, { key: 'amount', title: '金额' }, () => 160)
     for (const listener of resizeListeners)
@@ -106,7 +111,7 @@ test('column preferences restore before the drawer opens and follow only stable 
       columns: replacement,
       data: [{ id: 2, amount: 6, region: '西区' }],
     })
-    expect(wrapper.getComponent(NDataTable).element).toBe(oldTable.element)
+    expect(wrapper.getComponent(TableSurface).element).toBe(oldTable.element)
     expect(tableColumns()).toEqual([
       expect.objectContaining({ key: '_index' }),
       expect.objectContaining({
@@ -124,7 +129,9 @@ test('column preferences restore before the drawer opens and follow only stable 
           : column
       ),
     })
-    expect(wrapper.getComponent(NDataTable).element).not.toBe(oldTable.element)
+    expect(wrapper.getComponent(TableSurface).element).not.toBe(
+      oldTable.element
+    )
     expect(
       tableColumns().find(column => 'key' in column && column.key === 'amount')
         ?.width

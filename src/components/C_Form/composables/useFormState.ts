@@ -8,7 +8,12 @@ import {
   type ComputedRef,
   type Ref,
 } from 'vue'
-import type { FormInst, FormItemInst, FormItemRule, FormRules } from 'naive-ui'
+import type {
+  FormInstance,
+  FormItemInstance,
+  FormItemRule,
+  FormRules,
+} from 'element-plus'
 import type {
   AsyncOptionsContext,
   ComponentType,
@@ -114,7 +119,7 @@ interface FieldValidationRules {
 export function useFormState(
   options: ComputedRef<FormOption[]>,
   config: ComputedRef<ResolvedFormConfig>,
-  formRef: Ref<FormInst | null>,
+  formRef: Ref<FormInstance | null>,
   emit: FormEmit,
   externalModel?: ComputedRef<FormModel | undefined>,
   validationReady?: ComputedRef<boolean>
@@ -124,7 +129,7 @@ export function useFormState(
     (config.value.mode === 'edit' ? config.value.initialValues : undefined)
   const formModel = reactive<FormModel>(cloneFormValue(initialSource ?? {}))
   const formRules = reactive<FormRules>({})
-  const formItemRefs = new Map<string, FormItemInst>()
+  const formItemRefs = new Map<string, FormItemInstance>()
 
   const optionsByField = computed(
     () => new Map(options.value.map(item => [item.prop, item]))
@@ -269,7 +274,7 @@ export function useFormState(
       if (item.crossFieldValidator) {
         const validator = item.crossFieldValidator
         rules.push({
-          async validator() {
+          async asyncValidator() {
             const message = await validator(formModel)
             if (message) throw new Error(message)
           },
@@ -288,10 +293,7 @@ export function useFormState(
         required,
         crossFieldValidator: item.crossFieldValidator,
       })
-      formRules[item.prop] = rules.map(rule => ({
-        ...rule,
-        key: item.prop,
-      }))
+      formRules[item.prop] = rules
     } catch (error) {
       validationRules.delete(item.prop)
       delete formRules[item.prop]
@@ -602,7 +604,10 @@ export function useFormState(
     handleFieldsChanged([field])
   }
 
-  function setFormItemRef(field: string, instance: FormItemInst | null): void {
+  function setFormItemRef(
+    field: string,
+    instance: FormItemInstance | null
+  ): void {
     if (instance) formItemRefs.set(field, instance)
     else formItemRefs.delete(field)
   }
@@ -644,7 +649,8 @@ export function useFormState(
         ruleErrors.has(item.prop)
       )
       if (invalidRule) throw ruleErrors.get(invalidRule.prop)
-      await snapshot.form.validate()
+      if ((await snapshot.form.validate()) === false)
+        throw new Error('[C_Form] 表单校验失败')
     } catch (errors) {
       if (snapshot.current()) emit('validate-error', errors)
       throw errors
@@ -675,15 +681,11 @@ export function useFormState(
         missingFields.push(fieldName)
         return []
       }
-      return [itemRef.validate()]
+      return [itemRef.validate('')]
     })
 
     if (missingFields.length > 0) {
-      validations.push(
-        formRef.value.validate(undefined, rule =>
-          missingFields.includes(String(rule.key ?? ''))
-        )
-      )
+      validations.push(formRef.value.validateField(missingFields))
     }
 
     const results = await Promise.allSettled(validations)
@@ -698,13 +700,11 @@ export function useFormState(
 
   function clearValidation(field?: string | string[]): void {
     if (!field) {
-      formRef.value?.restoreValidation()
+      formRef.value?.clearValidate()
       return
     }
     const fields = Array.isArray(field) ? field : [field]
-    fields.forEach(fieldName =>
-      formItemRefs.get(fieldName)?.restoreValidation()
-    )
+    fields.forEach(fieldName => formItemRefs.get(fieldName)?.clearValidate())
   }
 
   async function validateByFilter(
@@ -904,11 +904,11 @@ export function useFormState(
     initialize,
     handleFieldChange,
     setFormItemRef,
-    /** 复用 Naive 表单项的实例引用；不把 DOM 查找扩散到 document。 */
+    /** 复用原生表单项的实例引用；不把 DOM 查找扩散到 document。 */
     getFormItemElement: (field: string): HTMLElement | null => {
       const element = (
         formItemRefs.get(field) as
-          (FormItemInst & { $el?: HTMLElement }) | undefined
+          (FormItemInstance & { $el?: HTMLElement }) | undefined
       )?.$el
       return element?.nodeType === 1 ? element : null
     },

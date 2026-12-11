@@ -93,7 +93,7 @@ describe('published CSS sharing contract', () => {
       fs.writeFileSync(
         path.join(directory, 'package.json'),
         JSON.stringify({
-          name: '@robot-admin/naive-ui-components',
+          name: '@robot-admin/element-plus-components',
           version: '0.0.0-test',
           sideEffects: [`dist/${SHARED_TOKENS_FILE}`, 'dist/C_*.css'],
           exports: { './C_*/style.css': './dist/C_*.css' },

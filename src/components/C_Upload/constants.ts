@@ -2,7 +2,7 @@
  * C_Upload 组件常量
  */
 
-import type { TagProps } from 'naive-ui'
+import type { TagProps } from 'element-plus'
 
 /** 默认分片大小 2MB */
 export const DEFAULT_CHUNK_SIZE = 2 * 1024 * 1024
@@ -28,14 +28,14 @@ export const STATUS_TEXT: Record<string, string> = {
   instant: '秒传成功',
 }
 
-/** 状态颜色映射（Naive UI NTag type） */
+/** 上传状态对应的原生标签色。 */
 export const STATUS_TYPE: Record<string, NonNullable<TagProps['type']>> = {
-  pending: 'default',
+  pending: 'info',
   validating: 'info',
   hashing: 'info',
   uploading: 'info',
   success: 'success',
-  error: 'error',
+  error: 'danger',
   paused: 'warning',
   instant: 'success',
 }

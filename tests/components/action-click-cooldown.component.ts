@@ -1,7 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { NDropdown } from 'naive-ui'
+import { ElDropdown } from 'element-plus'
 import { expect, test, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
+import ActionMenu from '../../src/components/C_ActionBar/ActionMenu.vue'
 import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
 
 function controlClock() {
@@ -137,13 +138,13 @@ test('moving an action into overflow preserves its current window', async () => 
   await vi.dynamicImportSettled()
   await flushPromises()
   expect(wrapper.find('.actions-overflow').exists()).toBe(true)
-  const dropdown = wrapper.getComponent(NDropdown)
-  const option = dropdown.props('options')?.[0]
+  const dropdown = wrapper.getComponent(ElDropdown)
+  const option = wrapper.getComponent(ActionMenu).props('options')?.[0]
   expect(option?.label).toBe('保存')
-  dropdown.vm.$emit('select', option?.key, option)
+  dropdown.vm.$emit('command', option?.key, option)
   expect(onClick).toHaveBeenCalledOnce()
   advance(300)
-  dropdown.vm.$emit('select', option?.key, option)
+  dropdown.vm.$emit('command', option?.key, option)
   expect(onClick).toHaveBeenCalledTimes(2)
 })
 
@@ -177,23 +178,25 @@ test('dropdown options have independent windows and share the pending lock', asy
       ],
     },
   })
-  const dropdown = wrapper.getComponent(NDropdown)
-  dropdown.vm.$emit('select', 'save')
+  const dropdown = wrapper.getComponent(ElDropdown)
+  dropdown.vm.$emit('command', 'save')
   await flushPromises()
   click(wrapper.get('button').element)
   await nextTick()
-  expect(dropdown.props('show')).toBe(true)
-  dropdown.vm.$emit('select', 'save')
-  dropdown.vm.$emit('select', 'confirm')
+  await vi.waitFor(() =>
+    expect(wrapper.get('button').attributes('aria-expanded')).toBe('true')
+  )
+  dropdown.vm.$emit('command', 'save')
+  dropdown.vm.$emit('command', 'confirm')
   expect(save).toHaveBeenCalledOnce()
   expect(confirm).toHaveBeenCalledOnce()
 
   advance(300)
-  dropdown.vm.$emit('select', 'remove')
+  dropdown.vm.$emit('command', 'remove')
   expect(remove).not.toHaveBeenCalled()
   finish?.()
   await flushPromises()
-  dropdown.vm.$emit('select', 'remove')
+  dropdown.vm.$emit('command', 'remove')
   expect(remove).toHaveBeenCalledOnce()
 })
 
@@ -239,19 +242,19 @@ test('a late rejection cannot clear the cooldown of a newly admitted retry', asy
       ],
     },
   })
-  const dropdown = wrapper.getComponent(NDropdown)
-  dropdown.vm.$emit('select', 'save')
+  const dropdown = wrapper.getComponent(ElDropdown)
+  dropdown.vm.$emit('command', 'save')
   advance(301)
   rejectFirst(new Error('previous save failed'))
   // 等旧命令释放执行锁，赶在旧回调清理冷却之前开始新命令。
   await Promise.resolve()
   await Promise.resolve()
   expect(wrapper.emitted('action-error')).toBeUndefined()
-  dropdown.vm.$emit('select', 'save')
+  dropdown.vm.$emit('command', 'save')
   expect(onClick).toHaveBeenCalledTimes(2)
   await flushPromises()
 
-  dropdown.vm.$emit('select', 'save')
+  dropdown.vm.$emit('command', 'save')
   expect(onClick).toHaveBeenCalledTimes(2)
 })
 

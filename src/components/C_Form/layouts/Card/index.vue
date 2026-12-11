@@ -9,7 +9,7 @@
 <template>
   <div class="c-form-card">
     <!-- 布局配置面板 -->
-    <NCard
+    <LayoutCard
       v-if="hasGroups && showLayoutConfig"
       class="layout-config-panel"
       :bordered="false"
@@ -28,8 +28,8 @@
         <div class="config-item">
           <span>卡片间距</span>
           <div class="flex items-center gap-2">
-            <NSlider
-              v-model:value="cardGap"
+            <ElSlider
+              v-model="cardGap"
               :min="12"
               :max="32"
               :step="4"
@@ -41,32 +41,32 @@
 
         <div class="config-item">
           <span>显示图标</span>
-          <NSwitch
-            v-model:value="showIcons"
-            :size="controlSize ?? 'small'"
+          <ElSwitch
+            v-model="showIcons"
+            :size="nativeSize(controlSize) ?? 'small'"
           />
         </div>
 
         <div class="config-item">
           <span>可折叠</span>
-          <NSwitch
-            v-model:value="collapsible"
-            :size="controlSize ?? 'small'"
+          <ElSwitch
+            v-model="collapsible"
+            :size="nativeSize(controlSize) ?? 'small'"
           />
         </div>
 
         <div class="config-item">
           <span>布局方向</span>
-          <NRadioGroup
-            v-model:value="currentDirection"
-            :size="controlSize ?? 'small'"
+          <ElRadioGroup
+            v-model="currentDirection"
+            :size="nativeSize(controlSize) ?? 'small'"
           >
-            <NRadio value="vertical">垂直</NRadio>
-            <NRadio value="horizontal">水平</NRadio>
-          </NRadioGroup>
+            <ElRadio value="vertical">垂直</ElRadio>
+            <ElRadio value="horizontal">水平</ElRadio>
+          </ElRadioGroup>
         </div>
       </div>
-    </NCard>
+    </LayoutCard>
 
     <!-- 表单内容区域 -->
     <div
@@ -75,7 +75,7 @@
       :style="{ gap: `${cardGap}px` }"
     >
       <!-- 无分组时的单卡片模式 -->
-      <NCard
+      <LayoutCard
         v-if="!hasGroups"
         class="single-card"
         :bordered="layoutConfig.card?.bordered"
@@ -99,11 +99,11 @@
         >
           <component :is="item" />
         </template>
-      </NCard>
+      </LayoutCard>
 
       <!-- 有分组时的多卡片模式 -->
       <template v-else>
-        <NCard
+        <LayoutCard
           v-for="group in groupsWithItems"
           :key="group.config.key"
           class="group-card"
@@ -141,12 +141,12 @@
               <div class="header-actions">
                 <!-- 统计信息 -->
                 <div class="field-stats">
-                  <NBadge
+                  <ElBadge
                     :value="group.items.length"
                     type="info"
                     show-zero
                   />
-                  <NBadge
+                  <ElBadge
                     :value="`${getFilledCount(group)}/${group.items.length}`"
                     :type="
                       getFilledCount(group) === group.items.length
@@ -157,11 +157,11 @@
                 </div>
 
                 <!-- 折叠按钮 -->
-                <NButton
+                <ElButton
                   v-if="collapsible"
-                  quaternary
+                  text
                   circle
-                  :size="controlSize ?? 'small'"
+                  :size="nativeSize(controlSize) ?? 'small'"
                   @click="toggleGroup(group.config.key)"
                 >
                   <template #icon>
@@ -174,7 +174,7 @@
                       :size="18"
                     />
                   </template>
-                </NButton>
+                </ElButton>
               </div>
             </div>
           </template>
@@ -188,14 +188,14 @@
               v-if="showProgress"
               class="progress-section"
             >
-              <NProgress
+              <ElProgress
                 :percentage="getGroupProgress(group)"
                 :color="
                   getGroupProgress(group) === 100
-                    ? themeVars.successColor
-                    : themeVars.primaryColor
+                    ? 'var(--el-color-success)'
+                    : 'var(--el-color-primary)'
                 "
-                :show-indicator="false"
+                :show-text="false"
                 class="mb-4"
               />
             </div>
@@ -208,12 +208,12 @@
               <component :is="item" />
             </template>
           </div>
-        </NCard>
+        </LayoutCard>
       </template>
     </div>
 
     <!-- 统一操作面板 -->
-    <NCard
+    <LayoutCard
       v-if="hasGroups && showActionPanel"
       class="action-panel"
       :bordered="false"
@@ -223,13 +223,13 @@
           <div class="status-item">
             <span class="label">完成进度:</span>
             <div class="progress-display">
-              <NProgress
+              <ElProgress
                 :percentage="totalProgress"
-                :show-indicator="false"
+                :show-text="false"
                 :color="
                   totalProgress === 100
-                    ? themeVars.successColor
-                    : themeVars.primaryColor
+                    ? 'var(--el-color-success)'
+                    : 'var(--el-color-primary)'
                 "
                 class="flex-1"
               />
@@ -239,9 +239,9 @@
         </div>
 
         <div class="action-buttons">
-          <NButton
+          <ElButton
             v-if="collapsible"
-            :size="controlSize"
+            :size="nativeSize(controlSize)"
             @click="toggleAllGroups"
           >
             <template #icon>
@@ -255,16 +255,26 @@
               />
             </template>
             {{ allCollapsed ? '展开全部' : '折叠全部' }}
-          </NButton>
+          </ElButton>
         </div>
       </div>
-    </NCard>
+    </LayoutCard>
   </div>
 </template>
 
 <script setup lang="ts">
+  import {
+    ElBadge,
+    ElButton,
+    ElProgress,
+    ElRadio,
+    ElRadioGroup,
+    ElSlider,
+    ElSwitch,
+  } from 'element-plus'
+  import LayoutCard from '../LayoutCard.vue'
+  import { nativeSize } from '../../../../adapters/element-plus/fieldProps'
   import { ref, computed, onMounted, watch, type VNode } from 'vue'
-  import { useThemeVars } from 'naive-ui'
   import type { CardLayoutConfig, FormOption, GroupConfig } from '../../types'
   import { getDataPath } from '../../../../utils/data'
   import C_Icon from '../../../C_Icon/index.vue'
@@ -294,7 +304,6 @@
     formData?: Record<string, unknown>
   }
 
-  const themeVars = useThemeVars()
   const props = withDefaults(defineProps<Props>(), {
     layoutConfig: () => ({}),
     options: () => [],

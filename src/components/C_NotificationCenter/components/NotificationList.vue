@@ -36,9 +36,9 @@
       v-if="messages.length > 0"
       class="notification-list__toolbar"
     >
-      <NButton
+      <ElButton
         text
-        size="tiny"
+        size="small"
         :disabled="busy || (currentUnread !== undefined && currentUnread === 0)"
         :loading="busy"
         @click="$emit('markAllRead')"
@@ -50,10 +50,10 @@
           />
         </template>
         {{ t('notification.allRead') }}
-      </NButton>
-      <NButton
+      </ElButton>
+      <ElButton
         text
-        size="tiny"
+        size="small"
         :disabled="busy"
         @click="$emit('clear')"
       >
@@ -64,11 +64,11 @@
           />
         </template>
         {{ t('notification.clear') }}
-      </NButton>
+      </ElButton>
     </div>
 
     <!-- 消息列表 -->
-    <NScrollbar
+    <ElScrollbar
       class="notification-list__scroll"
       :style="{ maxHeight: `${scrollHeight}px` }"
     >
@@ -79,26 +79,34 @@
           :key="i"
           class="notification-list__skeleton"
         >
-          <NSkeleton
-            circle
-            :width="36"
-            :height="36"
+          <ElSkeletonItem
+            variant="circle"
+            :style="{
+              width: typeof 36 === 'number' ? 36 + 'px' : 36,
+              height: 36 + 'px',
+            }"
           />
           <div class="notification-list__skeleton-text">
-            <NSkeleton
-              text
-              :width="'60%'"
-              :height="14"
+            <ElSkeletonItem
+              variant="text"
+              :style="{
+                width: typeof '60%' === 'number' ? '60%' + 'px' : '60%',
+                height: 14 + 'px',
+              }"
             />
-            <NSkeleton
-              text
-              :width="'90%'"
-              :height="12"
+            <ElSkeletonItem
+              variant="text"
+              :style="{
+                width: typeof '90%' === 'number' ? '90%' + 'px' : '90%',
+                height: 12 + 'px',
+              }"
             />
-            <NSkeleton
-              text
-              :width="'40%'"
-              :height="10"
+            <ElSkeletonItem
+              variant="text"
+              :style="{
+                width: typeof '40%' === 'number' ? '40%' + 'px' : '40%',
+                height: 10 + 'px',
+              }"
             />
           </div>
         </div>
@@ -143,7 +151,7 @@
           :disabled="loading"
           @click="$emit('loadMore')"
         >
-          <NSpin
+          <LoadingGlyph
             v-if="loading"
             :size="14"
           />
@@ -167,11 +175,14 @@
           t('notification.empty')
         }}</span>
       </div>
-    </NScrollbar>
+    </ElScrollbar>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElScrollbar, ElSkeletonItem } from 'element-plus'
+  import LoadingGlyph from '../../C_Loading/index.vue'
+
   import { useComponentLocale } from '../../../component-config'
   import { computed } from 'vue'
   import C_Icon from '../../C_Icon/index.vue'

@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest'
-import { NCheckbox, NInputNumber, NSelect } from 'naive-ui'
+import { ElSelect, ElCheckbox, ElInputNumber } from 'element-plus'
+
 import { defineComponent, h, type PropType } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import NodeConfigModal from '../../src/components/C_WorkFlow/NodeConfigModal.vue'
@@ -49,24 +50,20 @@ const PickerStub = defineComponent({
   },
 })
 const ModalStub = defineComponent({
-  name: 'NModal',
+  name: 'ControlledDialog',
   props: {
     show: Boolean,
-    onPositiveClick: Function as PropType<() => Promise<boolean>>,
-    onNegativeClick: Function as PropType<() => void>,
+    positiveClick: Function as PropType<() => Promise<boolean>>,
+    negativeClick: Function as PropType<() => void>,
   },
   setup(props, { slots }) {
     return () =>
       h('div', [
         slots.default?.(),
+        h('button', { 'data-save': '', onClick: props.positiveClick }, '保存'),
         h(
           'button',
-          { 'data-save': '', onClick: props.onPositiveClick },
-          '保存'
-        ),
-        h(
-          'button',
-          { 'data-cancel': '', onClick: props.onNegativeClick },
+          { 'data-cancel': '', onClick: props.negativeClick },
           '取消'
         ),
       ])
@@ -85,7 +82,7 @@ function mountConfig(
       people,
     },
     global: {
-      stubs: { C_UserPicker: PickerStub, Modal: ModalStub, NModal: ModalStub },
+      stubs: { C_UserPicker: PickerStub, ControlledDialog: ModalStub },
     },
   })
 }
@@ -224,7 +221,7 @@ test('typed condition fields share save validation and keep the string value con
   await wrapper.get('[data-save]').trigger('click')
   await flushPromises()
   expect(wrapper.emitted('save')).toBeUndefined()
-  wrapper.findAllComponents(NInputNumber)[0].vm.$emit('update:value', 42)
+  wrapper.findAllComponents(ElInputNumber)[0].vm.$emit('update:modelValue', 42)
   await wrapper.get('[data-save]').trigger('click')
   await flushPromises()
   expect(wrapper.emitted('save')?.[0]).toEqual([
@@ -289,9 +286,9 @@ test('switching an open condition editor to readonly disables default-branch cha
     },
   }
   const wrapper = mountConfig(node)
-  expect(wrapper.getComponent(NCheckbox).props('disabled')).toBe(false)
+  expect(wrapper.getComponent(ElCheckbox).props('disabled')).toBe(false)
   await wrapper.setProps({ readonly: true })
-  expect(wrapper.getComponent(NCheckbox).props('disabled')).toBe(true)
+  expect(wrapper.getComponent(ElCheckbox).props('disabled')).toBe(true)
   await wrapper.get('[data-save]').trigger('click')
   await flushPromises()
   expect(wrapper.emitted('save')).toBeUndefined()
@@ -321,10 +318,10 @@ test('clearing optional branch controls restores undefined instead of persisting
   }
   const wrapper = mountConfig(node)
   wrapper
-    .findAllComponents(NSelect)
-    .find(select => select.attributes('aria-label') === '条件目标节点')!
-    .vm.$emit('update:value', null)
-  wrapper.getComponent(NInputNumber).vm.$emit('update:value', null)
+    .findAllComponents(ElSelect)
+    .find(select => select.find('[aria-label="条件目标节点"]').exists())!
+    .vm.$emit('update:modelValue', null)
+  wrapper.getComponent(ElInputNumber).vm.$emit('update:modelValue', null)
   await wrapper.get('[data-save]').trigger('click')
   await flushPromises()
   expect(wrapper.emitted('save')?.[0]).toEqual([

@@ -8,11 +8,11 @@
 
 <template>
   <div class="notification-badge">
-    <NTooltip
+    <ElTooltip
       trigger="hover"
       placement="bottom"
     >
-      <template #trigger>
+      <template #default>
         <button
           type="button"
           class="notification-badge__trigger"
@@ -42,18 +42,21 @@
             v-if="hasUrgent"
             class="notification-badge__pulse"
           />
-        </button>
-      </template>
-      {{
-        count > 0
-          ? t('notification.unreadBadge', { count })
-          : t('notification.badge')
-      }}
-    </NTooltip>
+        </button> </template
+      ><template #content>
+        {{
+          count > 0
+            ? t('notification.unreadBadge', { count })
+            : t('notification.badge')
+        }}</template
+      >
+    </ElTooltip>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElTooltip } from 'element-plus'
+
   import { useComponentLocale } from '../../../component-config'
   import { computed } from 'vue'
   import C_Icon from '../../C_Icon/index.vue'

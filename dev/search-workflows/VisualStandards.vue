@@ -1,69 +1,69 @@
 <script setup lang="ts">
   import { computed, ref, type CSSProperties } from 'vue'
   import { useRouter } from 'vue-router'
-  import hljs from 'highlight.js/lib/core'
-  import typescript from 'highlight.js/lib/languages/typescript'
   import {
-    NConfigProvider,
-    NButton,
-    NSwitch,
-    NRadioGroup,
-    NRadioButton,
-    NTag,
-    NSkeleton,
-    zhCN,
-  } from 'naive-ui'
+    ElButton,
+    ElSwitch,
+    ElRadioGroup,
+    ElRadioButton,
+    ElTag,
+    ElSkeleton,
+    ElSkeletonItem,
+  } from 'element-plus'
+  import 'element-plus/es/components/radio-button/style/css'
+  import 'element-plus/es/components/radio-group/style/css'
+  import 'element-plus/es/components/skeleton/style/css'
+  import DemoTheme from './DemoTheme.vue'
   import {
     createComponentTheme,
     COMPONENT_COLOR_PALETTES,
-  } from '@robot-admin/naive-ui-components/config'
+  } from '@robot-admin/element-plus-components/config'
   import {
     C_Density,
     type ComponentDensity,
-  } from '@robot-admin/naive-ui-components/C_Density'
+  } from '@robot-admin/element-plus-components/C_Density'
   import {
     C_Form,
     defineFormOptions,
-  } from '@robot-admin/naive-ui-components/C_Form'
-  import { C_Select } from '@robot-admin/naive-ui-components/C_Select'
-  import { C_AutoComplete } from '@robot-admin/naive-ui-components/C_AutoComplete'
-  import { C_City } from '@robot-admin/naive-ui-components/C_City'
+  } from '@robot-admin/element-plus-components/C_Form'
+  import { C_Select } from '@robot-admin/element-plus-components/C_Select'
+  import { C_AutoComplete } from '@robot-admin/element-plus-components/C_AutoComplete'
+  import { C_City } from '@robot-admin/element-plus-components/C_City'
   import {
     C_ActionBar,
     type ActionItem,
-  } from '@robot-admin/naive-ui-components/C_ActionBar'
-  import { C_Steps } from '@robot-admin/naive-ui-components/C_Steps'
+  } from '@robot-admin/element-plus-components/C_ActionBar'
+  import { C_Steps } from '@robot-admin/element-plus-components/C_Steps'
   import {
     C_Tabs,
     type TabsValue,
-  } from '@robot-admin/naive-ui-components/C_Tabs'
-  import { C_TagsView } from '@robot-admin/naive-ui-components/C_TagsView'
-  import { C_Transfer } from '@robot-admin/naive-ui-components/C_Transfer'
-  import { C_Table } from '@robot-admin/naive-ui-components/C_Table'
-  import { C_Skeleton } from '@robot-admin/naive-ui-components/C_Skeleton'
+  } from '@robot-admin/element-plus-components/C_Tabs'
+  import { C_TagsView } from '@robot-admin/element-plus-components/C_TagsView'
+  import { C_Transfer } from '@robot-admin/element-plus-components/C_Transfer'
+  import { C_Table } from '@robot-admin/element-plus-components/C_Table'
+  import { C_Skeleton } from '@robot-admin/element-plus-components/C_Skeleton'
   import {
     C_Timeline,
     type TimelineItem,
-  } from '@robot-admin/naive-ui-components/C_Timeline'
-  import { C_Editor } from '@robot-admin/naive-ui-components/C_Editor'
-  import { C_Code } from '@robot-admin/naive-ui-components/C_Code'
-  import '@robot-admin/naive-ui-components/C_Form/style.css'
-  import '@robot-admin/naive-ui-components/C_Select/style.css'
-  import '@robot-admin/naive-ui-components/C_ActionBar/style.css'
-  import '@robot-admin/naive-ui-components/C_City/style.css'
-  import '@robot-admin/naive-ui-components/C_Steps/style.css'
-  import '@robot-admin/naive-ui-components/C_Tabs/style.css'
-  import '@robot-admin/naive-ui-components/C_TagsView/style.css'
-  import '@robot-admin/naive-ui-components/C_Transfer/style.css'
-  import '@robot-admin/naive-ui-components/C_Timeline/style.css'
-  import '@robot-admin/naive-ui-components/C_Editor/style.css'
-  import '@robot-admin/naive-ui-components/C_Code/style.css'
-  import '@robot-admin/naive-ui-components/C_Table/base.css'
-  import '@robot-admin/naive-ui-components/C_Skeleton/style.css'
+  } from '@robot-admin/element-plus-components/C_Timeline'
+  import { C_Editor } from '@robot-admin/element-plus-components/C_Editor'
+  import { C_Code } from '@robot-admin/element-plus-components/C_Code'
+  import '@robot-admin/element-plus-components/C_Form/style.css'
+  import '@robot-admin/element-plus-components/C_Select/style.css'
+  import '@robot-admin/element-plus-components/C_ActionBar/style.css'
+  import '@robot-admin/element-plus-components/C_City/style.css'
+  import '@robot-admin/element-plus-components/C_Steps/style.css'
+  import '@robot-admin/element-plus-components/C_Tabs/style.css'
+  import '@robot-admin/element-plus-components/C_TagsView/style.css'
+  import '@robot-admin/element-plus-components/C_Transfer/style.css'
+  import '@robot-admin/element-plus-components/C_Timeline/style.css'
+  import '@robot-admin/element-plus-components/C_Editor/style.css'
+  import '@robot-admin/element-plus-components/C_Code/style.css'
+  import '@robot-admin/element-plus-components/C_Table/base.css'
+  import '@robot-admin/element-plus-components/C_Skeleton/style.css'
   import './visual-standards.css'
 
   defineOptions({ name: 'VisualStandards' })
-  hljs.registerLanguage('typescript', typescript)
   const router = useRouter()
   const dark = ref(false)
   const brand = ref('purple')
@@ -114,19 +114,16 @@
       ...projectColors.value,
     })
   )
-  const pageStyle = computed<CSSProperties>(() => {
-    const { common = {} } = themeConfig.value.themeOverrides
-    return {
-      '--vs-bg': common.bodyColor,
-      '--vs-surface': common.cardColor,
-      '--vs-muted': common.actionColor,
-      '--vs-border': common.borderColor,
-      '--vs-text': common.textColor1,
-      '--vs-secondary': common.textColor2,
-      '--vs-quiet': common.textColor3,
-      '--vs-accent': primary.value,
-    }
-  })
+  const pageStyle: CSSProperties = {
+    '--vs-bg': 'var(--el-bg-color-page)',
+    '--vs-surface': 'var(--el-bg-color)',
+    '--vs-muted': 'var(--el-fill-color-light)',
+    '--vs-border': 'var(--el-border-color)',
+    '--vs-text': 'var(--el-text-color-primary)',
+    '--vs-secondary': 'var(--el-text-color-regular)',
+    '--vs-quiet': 'var(--el-text-color-secondary)',
+    '--vs-accent': 'var(--el-color-primary)',
+  }
   const fieldSize = computed(() =>
     density.value === 'compact' ? 'small' : 'large'
   )
@@ -278,16 +275,12 @@
       radius: 8,
       ...projectColors.value,
     }
-    return `const theme = createComponentTheme(${JSON.stringify(options, null, 2)})\n\n// 交给应用已有的 NConfigProvider\n<NConfigProvider v-bind="theme">...</NConfigProvider>`
+    return `const theme = createComponentTheme(${JSON.stringify(options, null, 2)})\n\n// 应用范围内继承 Element Plus 主题 CSS 变量\n<main :style="theme.style">...</main>`
   })
 </script>
 
 <template>
-  <NConfigProvider
-    v-bind="themeConfig"
-    :hljs="hljs"
-    :locale="zhCN"
-  >
+  <DemoTheme :theme="themeConfig">
     <main
       class="vs-page"
       :style="pageStyle"
@@ -308,30 +301,32 @@
           <div class="vs-controls">
             <label class="vs-switch"
               ><span>深色外观</span
-              ><NSwitch
-                v-model:value="dark"
+              ><ElSwitch
+                v-model="dark"
                 aria-label="深色外观"
             /></label>
             <div class="vs-control"
               ><span>品牌强调</span
-              ><NRadioGroup
-                v-model:value="brand"
+              ><ElRadioGroup
+                v-model="brand"
                 size="small"
                 aria-label="品牌强调"
-                ><NRadioButton value="purple">灵感紫</NRadioButton
-                ><NRadioButton value="blue">标准蓝</NRadioButton></NRadioGroup
+                ><ElRadioButton value="purple">灵感紫</ElRadioButton
+                ><ElRadioButton value="blue"
+                  >标准蓝</ElRadioButton
+                ></ElRadioGroup
               ></div
             >
             <div class="vs-control"
               ><span>内容密度</span
-              ><NRadioGroup
-                v-model:value="density"
+              ><ElRadioGroup
+                v-model="density"
                 size="small"
                 aria-label="内容密度"
-                ><NRadioButton value="compact">紧凑</NRadioButton
-                ><NRadioButton value="comfortable"
-                  >舒适</NRadioButton
-                ></NRadioGroup
+                ><ElRadioButton value="compact">紧凑</ElRadioButton
+                ><ElRadioButton value="comfortable"
+                  >舒适</ElRadioButton
+                ></ElRadioGroup
               ></div
             >
           </div>
@@ -345,8 +340,8 @@
           }}</div
           ><label class="vs-switch"
             ><span>项目自定义配色</span
-            ><NSwitch
-              v-model:value="customColors"
+            ><ElSwitch
+              v-model="customColors"
               aria-label="项目自定义配色" /></label
           ><div
             class="vs-summary-status"
@@ -362,10 +357,10 @@
                   ><span class="vs-number">01 / INPUT</span
                   ><h2>字段与动作，整齐落位。</h2
                   ><p>使用相同密度，保持表单与独立字段的高度一致。</p></div
-                ><NTag
-                  :bordered="false"
+                ><ElTag
+                  class="demo-tag-borderless"
                   type="info"
-                  >{{ fieldSize }}</NTag
+                  >{{ fieldSize }}</ElTag
                 ></div
               >
               <C_Form
@@ -434,21 +429,21 @@
                 ></div
               >
               <div class="vs-route-actions"
-                ><NButton
-                  size="tiny"
-                  quaternary
+                ><ElButton
+                  size="small"
+                  text
                   @click="router.push('/overview')"
-                  >总览</NButton
-                ><NButton
-                  size="tiny"
-                  quaternary
+                  >总览</ElButton
+                ><ElButton
+                  size="small"
+                  text
                   @click="router.push('/standards')"
-                  >规范</NButton
-                ><NButton
-                  size="tiny"
-                  quaternary
+                  >规范</ElButton
+                ><ElButton
+                  size="small"
+                  text
                   @click="router.push('/records')"
-                  >记录</NButton
+                  >记录</ElButton
                 ></div
               >
               <C_TagsView
@@ -492,11 +487,14 @@
                     :repeat="2"
                     :animation="false" /></div
                 ><div class="vs-native-skeleton"
-                  ><span>原生骨架屏 NSkeleton</span
-                  ><NSkeleton
-                    :repeat="2"
-                    :animated="false"
-                    :height="16" /></div
+                  ><span>原生骨架屏 ElSkeleton</span
+                  ><ElSkeleton :count="2">
+                    <template #template>
+                      <ElSkeletonItem
+                        variant="text"
+                        style="height: 16px"
+                      />
+                    </template> </ElSkeleton></div
               ></div>
             </section>
             <section class="vs-card vs-span">
@@ -505,8 +503,8 @@
                   ><span class="vs-number">04 / COMPOSITION</span
                   ><h2>复杂信息，也能从容组织。</h2
                   ><p>穿梭选择保留清晰状态，时间线完整呈现过程。</p></div
-                ><NTag :bordered="false"
-                  >已选 {{ selected.length }} 项</NTag
+                ><ElTag class="demo-tag-borderless"
+                  >已选 {{ selected.length }} 项</ElTag
                 ></div
               >
               <div class="vs-composition"
@@ -533,8 +531,8 @@
                   ></div
                 ><label class="vs-switch"
                   ><span>显示编辑器</span
-                  ><NSwitch
-                    v-model:value="showEditor"
+                  ><ElSwitch
+                    v-model="showEditor"
                     aria-label="显示编辑器" /></label
               ></div>
               <C_Editor
@@ -553,7 +551,7 @@
                 ><C_Code
                   :code="integration"
                   language="typescript"
-                  title="一个配置，交给现有 Provider"
+                  title="主题配置绑定到工作区"
                   show-fullscreen
               /></details>
             </section>
@@ -561,9 +559,9 @@
         </C_Density>
         <footer class="vs-footer"
           ><span>ROBOT UI SYSTEM</span><p>一致的细节，让复杂界面更易理解。</p
-          ><span>NAIVE UI · VUE 3</span></footer
+          ><span>ELEMENT PLUS · VUE 3</span></footer
         >
       </div>
     </main>
-  </NConfigProvider>
+  </DemoTheme>
 </template>

@@ -25,11 +25,11 @@
         <span>{{ title || languageTitle }}</span>
       </div>
       <div class="c-code-actions">
-        <NTooltip trigger="hover">
-          <template #trigger>
-            <NButton
-              size="tiny"
-              quaternary
+        <ElTooltip trigger="hover">
+          <template #default>
+            <ElButton
+              size="small"
+              text
               aria-label="复制代码"
               @click="copyCode"
               :loading="copying"
@@ -40,19 +40,18 @@
                   :loading="copying"
                 />
               </template>
-            </NButton>
-          </template>
-          复制代码
-        </NTooltip>
+            </ElButton> </template
+          ><template #content> 复制代码 </template></ElTooltip
+        >
 
-        <NTooltip
+        <ElTooltip
           v-if="showFullscreen"
           trigger="hover"
         >
-          <template #trigger>
-            <NButton
-              size="tiny"
-              quaternary
+          <template #default>
+            <ElButton
+              size="small"
+              text
               :aria-label="isFullscreen ? '退出全屏' : '全屏查看'"
               @click="toggleFullscreen"
             >
@@ -63,10 +62,11 @@
                   "
                 />
               </template>
-            </NButton>
-          </template>
-          {{ isFullscreen ? '退出全屏' : '全屏查看' }}
-        </NTooltip>
+            </ElButton> </template
+          ><template #content>
+            {{ isFullscreen ? '退出全屏' : '全屏查看' }}</template
+          >
+        </ElTooltip>
       </div>
     </div>
 
@@ -77,7 +77,6 @@
           :code="code"
           :language="language"
           :hljs="hljs"
-          :native-provider="!highlightManager"
           :show-line-numbers="showLineNumbers"
           :word-wrap="wordWrap"
           :trim="trim"
@@ -90,11 +89,11 @@
           v-if="!showHeader"
           class="floating-copy-btn"
         >
-          <NTooltip trigger="hover">
-            <template #trigger>
-              <NButton
+          <ElTooltip trigger="hover">
+            <template #default>
+              <ElButton
                 size="small"
-                quaternary
+                text
                 aria-label="复制代码"
                 @click="copyCode"
                 :loading="copying"
@@ -106,10 +105,9 @@
                     :loading="copying"
                   />
                 </template>
-              </NButton>
-            </template>
-            复制代码
-          </NTooltip>
+              </ElButton> </template
+            ><template #content> 复制代码 </template></ElTooltip
+          >
         </div>
       </div>
 
@@ -118,23 +116,23 @@
         v-if="languageLoading"
         class="c-code-loading"
       >
-        <NSpin size="small" />
+        <LoadingGlyph :size="18" />
         <span class="ml-2">正在加载 {{ language }} 语言包...</span>
       </div>
     </div>
 
     <!-- 全屏模态框 -->
-    <NModal
+    <ControlledDialog
       :show="isFullscreen"
       @update:show="setFullscreen"
       :mask-closable="false"
-      :show-icon="false"
-      :bordered="false"
       style="width: 100vw; height: 100vh; margin: 0; padding: 0"
+      fullscreen
+      :closable="false"
     >
       <div
         class="fullscreen-content"
-        :style="themeStyle"
+        :style="fullscreenTheme"
       >
         <div class="fullscreen-header">
           <div class="fullscreen-title">
@@ -146,34 +144,38 @@
             />
             <span>{{ title || languageTitle }}</span>
           </div>
-          <NButton
+          <ElButton
             size="small"
-            quaternary
+            text
             aria-label="退出全屏"
             @click="toggleFullscreen"
           >
             <template #icon>
               <C_Icon name="mdi:close" />
             </template>
-          </NButton>
+          </ElButton>
         </div>
         <div class="fullscreen-body">
           <CodeContent
             :code="code"
             :language="language"
             :hljs="hljs"
-            :native-provider="!highlightManager"
             :show-line-numbers="showLineNumbers"
             :word-wrap="wordWrap"
             :trim="trim"
           />
         </div>
       </div>
-    </NModal>
+    </ControlledDialog>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElTooltip } from 'element-plus'
+  import ControlledDialog from '../../adapters/element-plus/ControlledDialog.vue'
+  import LoadingGlyph from '../C_Loading/index.vue'
+
+  import { useElementOverlayTheme } from '../../adapters/element-plus/theme'
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import {
     ref,
@@ -232,7 +234,7 @@
   const languageLoading = ref(false)
 
   let disposed = false
-  // NCode 监听 hljs 身份；语言注册完成后刷新薄代理即可重新高亮，无需重建编辑视图。
+  // 语言注册完成后刷新高亮引擎引用，无需重建编辑视图。
   const hljs = shallowRef<Pick<HLJSApi, 'highlight' | 'getLanguage'>>()
   function refreshHighlighter() {
     try {
@@ -346,6 +348,11 @@
     isFullscreen.value = value
     emit('fullscreen', value)
   }
+
+  const fullscreenTheme = useElementOverlayTheme(
+    () => themeStyle.value,
+    () => isFullscreen.value
+  )
 
   defineExpose({
     copyCode,

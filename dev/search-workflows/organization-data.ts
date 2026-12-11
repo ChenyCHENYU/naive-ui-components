@@ -6,12 +6,12 @@ import type {
   TreeExpose,
   TreeKey,
   TreeNodeRenderContext,
-} from '@robot-admin/naive-ui-components/C_Tree'
+} from '@robot-admin/element-plus-components/C_Tree'
 import type {
   OrgChartDirection,
   OrgChartExpose,
   OrgChartLineStyle,
-} from '@robot-admin/naive-ui-components/C_OrgChart'
+} from '@robot-admin/element-plus-components/C_OrgChart'
 
 export interface OrganizationNode {
   id: string

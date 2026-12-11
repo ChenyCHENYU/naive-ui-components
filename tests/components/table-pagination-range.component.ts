@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { NPagination } from 'naive-ui'
+import TablePagination from '../../src/components/C_Table/components/TablePagination'
+import { ElSelectV2 } from 'element-plus'
 import { expect, test } from 'vitest'
 import C_Table from '../../src/components/C_Table/index.vue'
 
@@ -19,7 +20,7 @@ test('classic pagination renders inclusive ranges and a real empty state', async
     ).toBe('共 12 条')
     expect(wrapper.get('.pagination-wrapper').text()).toContain('第 1-10 条')
     const second = wrapper
-      .findAll('.n-pagination-item')
+      .findAll('.el-pager .number')
       .find(item => item.text() === '2')!
     await second.trigger('click')
     await flushPromises()
@@ -46,19 +47,15 @@ test('numbered pagination shows a bounded page window and jumps to its nearest h
     global: { stubs: { C_Icon: true } },
   })
   try {
-    const pager = wrapper.getComponent(NPagination)
+    const pager = wrapper.getComponent(TablePagination)
     expect(pager.element.firstElementChild?.textContent).toBe('共 20000 条')
-    expect(pager.find('.n-pagination-suffix').exists()).toBe(false)
-    expect(pager.find('.n-pagination-quick-jumper').exists()).toBe(true)
-    expect(pager.props('showQuickJumpDropdown')).toBe(false)
-    expect(
-      pager.findAll('.n-pagination-item--clickable').map(item => item.text())
-    ).toEqual(['1', '2', '3', '4', '5', '2000'])
-    await pager
-      .get(
-        '.n-pagination-item:not(.n-pagination-item--clickable, .n-pagination-item--button)'
-      )
-      .trigger('click')
+    expect(pager.find('.c-table-pagination__suffix').exists()).toBe(false)
+    expect(pager.find('.el-pagination__jump').exists()).toBe(true)
+    expect(pager.props('pagination').showQuickJumpDropdown).toBe(false)
+    expect(pager.findAll('.el-pager .number').map(item => item.text())).toEqual(
+      ['1', '2', '3', '4', '5', '6', '2000']
+    )
+    await pager.get('.el-pager .more').trigger('click')
     expect(wrapper.emitted('pagination-change')).toEqual([[6, 10]])
   } finally {
     wrapper.unmount()
@@ -78,14 +75,14 @@ test('numbered pagination hides confirmed empty results and keeps page size on o
     global: { stubs: { C_Icon: true } },
   })
   try {
-    expect(wrapper.findComponent(NPagination).exists()).toBe(true)
+    expect(wrapper.findComponent(TablePagination).exists()).toBe(true)
     await wrapper.setProps({
       config: {
         toolbar: { show: false },
         pagination: { variant: 'numbered', remote: true, total: 0 },
       },
     })
-    expect(wrapper.findComponent(NPagination).exists()).toBe(false)
+    expect(wrapper.findComponent(TablePagination).exists()).toBe(false)
     await wrapper.setProps({
       data: [{ id: 1 }],
       config: {
@@ -93,11 +90,11 @@ test('numbered pagination hides confirmed empty results and keeps page size on o
         pagination: { variant: 'numbered', remote: true, total: 1 },
       },
     })
-    const pager = wrapper.getComponent(NPagination)
-    expect(pager.get('.n-pagination-prefix').text()).toBe('共 1 条')
-    expect(pager.get('.n-pagination-item--active').text()).toBe('1')
-    expect(pager.find('.n-select').exists()).toBe(true)
-    expect(pager.find('.n-pagination-quick-jumper').exists()).toBe(false)
+    const pager = wrapper.getComponent(TablePagination)
+    expect(pager.get('.c-table-pagination__prefix').text()).toBe('共 1 条')
+    expect(pager.get('.el-pager .is-active').text()).toBe('1')
+    expect(pager.find('.c-table-pagination__page-size').exists()).toBe(true)
+    expect(pager.find('.el-pagination__jump').exists()).toBe(false)
   } finally {
     wrapper.unmount()
   }
@@ -110,26 +107,21 @@ test('changing page size emits once and switching variant preserves the current 
       columns: [{ key: 'id', title: '编号' }],
       config: { toolbar: { show: false }, pagination: { variant: 'numbered' } },
     },
-    global: { stubs: { C_Icon: true, Teleport: true } },
+    global: { stubs: { C_Icon: true } },
   })
   try {
-    const pager = wrapper.getComponent(NPagination)
+    const pager = wrapper.getComponent(TablePagination)
     const clickPage = async (page: string) =>
       pager
-        .findAll('.n-pagination-item--clickable')
+        .findAll('.el-pager .number')
         .find(item => item.text() === page)!
         .trigger('click')
 
     await clickPage('4')
-    await pager.get('.n-base-selection').trigger('click')
+    wrapper.getComponent(ElSelectV2).vm.$emit('update:modelValue', 20)
     await flushPromises()
-    await pager
-      .findAll('.n-base-select-option')
-      .find(option => option.text().includes('20'))!
-      .trigger('click')
-    await flushPromises()
-    expect(pager.props('page')).toBe(1)
-    expect(pager.props('pageSize')).toBe(20)
+    expect(pager.props('pagination').page).toBe(1)
+    expect(pager.props('pagination').pageSize).toBe(20)
     expect(wrapper.emitted('pagination-change')).toEqual([
       [4, 10],
       [1, 20],
@@ -138,9 +130,9 @@ test('changing page size emits once and switching variant preserves the current 
     await wrapper.setProps({
       config: { toolbar: { show: false }, pagination: { variant: 'classic' } },
     })
-    expect(pager.props('page')).toBe(2)
-    expect(pager.props('pageSize')).toBe(20)
-    expect(pager.get('.n-pagination-suffix').text()).toBe('第 21-40 条')
+    expect(pager.props('pagination').page).toBe(2)
+    expect(pager.props('pagination').pageSize).toBe(20)
+    expect(pager.get('.c-table-pagination__suffix').text()).toBe('第 21-40 条')
     expect(wrapper.emitted('pagination-change')).toEqual([
       [4, 10],
       [1, 20],

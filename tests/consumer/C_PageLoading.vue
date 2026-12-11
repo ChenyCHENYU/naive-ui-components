@@ -16,7 +16,7 @@
     C_PageLoading,
     createPageLoading,
     type PageLoadingOptions,
-  } from '@robot-admin/naive-ui-components/C_PageLoading'
+  } from '@robot-admin/element-plus-components/C_PageLoading'
 
   const options: PageLoadingOptions = { delay: 160 }
   const loading = createPageLoading(options)

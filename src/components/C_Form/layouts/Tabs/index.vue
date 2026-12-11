@@ -25,30 +25,29 @@
       v-else
       class="tabs-container"
     >
-      <NTabs
-        :value="currentTab"
-        :type="tabsConfig.type"
-        :size="tabsConfig.size"
-        :placement="tabsConfig.placement"
-        :animated="tabsConfig.animated"
-        :closable="tabsConfig.closable"
+      <ElTabs
+        :model-value="currentTab"
+        :type="tabsConfig.type === 'card' ? 'card' : ''"
+        :data-size="tabsConfig.size"
+        :class="`c-form-tabs--${tabsConfig.type}`"
+        :tab-position="tabsConfig.placement"
+        :data-animated="tabsConfig.animated"
         :addable="tabsConfig.addable"
         class="form-tabs"
-        @update:value="handleTabChange"
-        @close="handleTabClose"
-        @add="handleTabAdd"
+        :before-leave="handleTabChange"
+        @tab-remove="handleTabClose"
+        @tab-add="handleTabAdd"
       >
-        <NTabPane
+        <ElTabPane
           v-for="tab in tabsWithItems"
           :key="tab.config.key"
           :name="tab.config.key"
-          :tab="tab.config.title"
+          :label="tab.config.title"
           :disabled="tab.config.disabled || switching"
-          :closable="tab.config.closable"
-          display-directive="show"
+          :closable="tab.config.closable ?? tabsConfig.closable"
         >
-          <template #tab>
-            <NSpace
+          <template #label>
+            <ElSpace
               align="center"
               :size="8"
             >
@@ -59,14 +58,14 @@
                 class="tab-icon"
               />
               <span>{{ tab.config.title }}</span>
-              <NBadge
+              <ElBadge
                 v-if="tabsConfig.showCount"
                 :value="tab.items.length"
                 :max="99"
-                :show="tab.items.length > 0"
+                :hidden="tab.items.length === 0"
                 type="info"
               />
-            </NSpace>
+            </ElSpace>
           </template>
 
           <!-- 标签页头部信息 -->
@@ -87,25 +86,25 @@
           </div>
 
           <!-- 空状态 -->
-          <NEmpty
+          <ElEmpty
             v-if="tab.items.length === 0"
             description="暂无表单项"
             class="tab-empty"
           />
-        </NTabPane>
-      </NTabs>
+        </ElTabPane>
+      </ElTabs>
 
       <!-- 标签页操作按钮 -->
       <div
         v-if="tabsConfig.showActions"
         class="tabs-actions"
       >
-        <NSpace justify="space-between">
-          <NSpace>
-            <NButton
+        <div class="c-form-layout-actions">
+          <ElSpace>
+            <ElButton
               v-if="tabsConfig.validateBeforeSwitch"
               type="primary"
-              :size="controlSize ?? 'small'"
+              :size="nativeSize(controlSize) ?? 'small'"
               @click="validateCurrentTab"
             >
               <C_Icon
@@ -114,10 +113,10 @@
                 style="margin-right: 4px"
               />
               验证当前标签
-            </NButton>
-          </NSpace>
+            </ElButton>
+          </ElSpace>
 
-          <NSpace>
+          <ElSpace>
             <slot
               name="tab-actions"
               :current-tab="currentTab"
@@ -125,14 +124,23 @@
               :validate-tab="validateCurrentTab"
               :switch-to-tab="switchToTab"
             />
-          </NSpace>
-        </NSpace>
+          </ElSpace>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import {
+    ElBadge,
+    ElButton,
+    ElEmpty,
+    ElSpace,
+    ElTabPane,
+    ElTabs,
+  } from 'element-plus'
+  import { nativeSize } from '../../../../adapters/element-plus/fieldProps'
   import {
     ref,
     computed,
@@ -338,12 +346,11 @@
   }
 
   /* ================= 事件处理方法 ================= */
-  const handleTabChange = (tabKey: string): void => {
-    switchToTab(tabKey)
-  }
+  const handleTabChange = (tabKey: string | number) =>
+    switchToTab(String(tabKey))
 
-  const handleTabClose = (tabKey: string): void => {
-    emit('tab-close', tabKey)
+  const handleTabClose = (tabKey: string | number): void => {
+    emit('tab-close', String(tabKey))
   }
 
   const handleTabAdd = (): void => {

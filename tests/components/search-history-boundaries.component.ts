@@ -169,6 +169,7 @@ test('search history owns only its navigation keys and keeps ordinary form submi
     return event
   }
 
+  await flushPromises()
   input.focus()
   await nextTick()
   expect(press('Enter').defaultPrevented).toBe(false)
@@ -210,6 +211,7 @@ test('focus can enter history actions, remove a row and clear the remaining hist
     },
   })
   const input = wrapper.get('input').element
+  await flushPromises()
   input.focus()
   await nextTick()
   const remove = wrapper.get<HTMLButtonElement>(

@@ -1,7 +1,9 @@
+import { ElSlider } from 'element-plus'
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
-import { NConfigProvider, NSlider, darkTheme } from 'naive-ui'
+import { ElementThemeScope, themeToken } from './elementThemeScope'
+
 import AudioPlayer from '../../src/components/C_AudioPlayer/index.vue'
 import FormulaEditor from '../../src/components/C_FormulaEditor/index.vue'
 import Cron from '../../src/components/C_Cron/index.vue'
@@ -34,12 +36,10 @@ test('standalone media surfaces receive the current scoped Provider palette and 
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
+          ElementThemeScope,
           {
-            theme: dark.value ? darkTheme : null,
-            themeOverrides: {
-              common: { cardColor: dark.value ? '#172839' : '#fbfcfd' },
-            },
+            mode: dark.value ? 'dark' : 'light',
+            colors: { bgCard: dark.value ? '#172839' : '#fbfcfd' },
           },
           {
             default: () => [
@@ -47,33 +47,48 @@ test('standalone media surfaces receive the current scoped Provider palette and 
               h(FormulaEditor, { showPreview: false, modelValue: '1 + 2' }),
               h(Cron, { showPreview: false, modelValue: '0 30 8 * * ?' }),
               h(Upload),
-              h(FilePreview, { url: '/unopened.pdf' }),
+              h(
+                'div',
+                {
+                  style: {
+                    '--el-bg-color': dark.value ? '#172839' : '#fbfcfd',
+                  },
+                },
+                h(FilePreview, { url: '/unopened.pdf' })
+              ),
             ],
           }
         ),
     }),
-    { global: { components: { NSlider } } }
+    { attachTo: document.body, global: { components: { ElSlider } } }
   )
   const roots = wrapper.findAll<HTMLElement>(
-    '.c-audio-player, .c-formula, .c-cron, .c-upload, .c-file-preview-wrapper'
+    '.c-audio-player, .c-formula, .c-cron, .c-upload'
   )
-  expect(roots).toHaveLength(5)
+  expect(roots).toHaveLength(4)
+  const preview = wrapper.get<HTMLElement>('.c-file-preview-wrapper')
+  expect(preview.element.style.getPropertyValue('--c-theme-bg-card')).toContain(
+    '--el-bg-color'
+  )
+  expect(
+    preview.element.parentElement?.style.getPropertyValue('--el-bg-color')
+  ).toBe('#172839')
   for (const root of roots)
-    expect(root.element.style.getPropertyValue('--c-theme-bg-card')).toBe(
-      '#172839'
-    )
+    expect(themeToken(root.element, '--c-theme-bg-card')).toBe('#172839')
   dark.value = false
   await flushPromises()
   for (const root of roots) {
     expect(
       root.element.isConnected || wrapper.element.contains(root.element)
     ).toBe(true)
-    expect(root.element.style.getPropertyValue('--c-theme-bg-card')).toBe(
-      '#fbfcfd'
-    )
+    expect(themeToken(root.element, '--c-theme-bg-card')).toBe('#fbfcfd')
   }
   expect(wrapper.getComponent(FormulaEditor).vm.getValue()).toBe('1 + 2')
   expect(wrapper.getComponent(Cron).vm.getValue()).toBe('0 30 8 * * ?')
+  expect(
+    preview.element.parentElement?.style.getPropertyValue('--el-bg-color')
+  ).toBe('#fbfcfd')
+  wrapper.unmount()
 })
 
 test('Captcha follows Provider by default, preserves explicit dark and retains feedback through theme changes', async () => {
@@ -83,8 +98,8 @@ test('Captcha follows Provider by default, preserves explicit dark and retains f
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
-          { theme: dark.value ? darkTheme : null },
+          ElementThemeScope,
+          { mode: dark.value ? 'dark' : 'light' },
           {
             default: () => h(Captcha, { theme: explicit.value }),
           }
@@ -115,8 +130,8 @@ test('crop modal carries semantic overrides and accessible tools to its real por
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
-          { theme: darkTheme },
+          ElementThemeScope,
+          { mode: 'dark' },
           {
             default: () =>
               h(ImageCropper, {
@@ -131,7 +146,7 @@ test('crop modal carries semantic overrides and accessible tools to its real por
   )
   wrapper.getComponent(ImageCropper).vm.open()
   await flushPromises()
-  const card = document.querySelector<HTMLElement>('.n-card.n-modal')!
+  const card = document.querySelector<HTMLElement>('.el-dialog')!
   expect(card).toBeTruthy()
   expect(wrapper.element.contains(card)).toBe(false)
   expect(card.style.getPropertyValue('--c-border')).toBe('#b73a82')
@@ -150,8 +165,8 @@ test('ALTCHA changes only its appearance when Provider mode changes, retaining t
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
-          { theme: dark.value ? darkTheme : null },
+          ElementThemeScope,
+          { mode: dark.value ? 'dark' : 'light' },
           {
             default: () =>
               h(Captcha, {

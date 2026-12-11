@@ -61,3 +61,21 @@ test('loading and empty states remain distinct without requiring a source contro
   expect(wrapper.find('[role="status"]').exists()).toBe(false)
   expect(wrapper.text()).toBe('No records')
 })
+
+test('business status types map to native Element Plus tags', async () => {
+  const wrapper = mount(C_RecordList<Task, number>, {
+    props: {
+      items: [{ id: 11, label: 'Order A', unavailable: false }],
+      itemKey: task => task.id,
+      itemView: () => ({
+        title: 'Order A',
+        status: { label: 'Failed', type: 'error' },
+      }),
+    },
+  })
+  expect(wrapper.get('.el-tag--danger').text()).toBe('Failed')
+  await wrapper.setProps({
+    itemView: () => ({ title: 'Order A', status: 'Queued' }),
+  })
+  expect(wrapper.get('.el-tag--info').text()).toBe('Queued')
+})

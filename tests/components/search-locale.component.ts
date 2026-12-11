@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { NDatePicker, NSelect } from 'naive-ui'
+import { ElDatePicker, ElSelectV2 } from 'element-plus'
 import { expect, test, vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
 import FormSearchComponent from '../../src/components/C_FormSearch/index.vue'
@@ -43,7 +43,7 @@ test('日期区间占位文案跟随语言，显式配置保持优先', async ()
   })
   const placeholders = () =>
     wrapper
-      .findAllComponents(NDatePicker)
+      .findAllComponents(ElDatePicker)
       .map(picker => [
         picker.props('startPlaceholder'),
         picker.props('endPlaceholder'),
@@ -70,11 +70,11 @@ test('static and remote search select defaults follow local locale without repla
   })
   await flushPromises()
   await vi.waitFor(() =>
-    expect(wrapper.findAllComponents(NSelect)).toHaveLength(4)
+    expect(wrapper.findAllComponents(ElSelectV2)).toHaveLength(4)
   )
   const placeholders = () =>
     wrapper
-      .findAllComponents(NSelect)
+      .findAllComponents(ElSelectV2)
       .map(select => select.props('placeholder'))
   expect(placeholders()).toEqual([
     'Please select',
@@ -111,29 +111,34 @@ test('search placeholder uses application locale and preserves local and applica
   const second = mount(Search, {
     props: { formItemList: [fields[0]] },
   })
-  expect(first.getComponent(NSelect).props('placeholder')).toBe('Please select')
-  expect(second.getComponent(NSelect).props('placeholder')).toBe('请选择')
+  expect(first.getComponent(ElSelectV2).props('placeholder')).toBe(
+    'Please select'
+  )
+  expect(second.getComponent(ElSelectV2).props('placeholder')).toBe('请选择')
   await first.setProps({ config: { locale: { locale: 'zh-CN' } } })
-  expect(first.getComponent(NSelect).props('placeholder')).toBe('请选择')
+  expect(first.getComponent(ElSelectV2).props('placeholder')).toBe('请选择')
   await first.setProps({ config: {} })
   locale.t = key => `translated:${key}`
   await nextTick()
-  expect(first.getComponent(NSelect).props('placeholder')).toBe(
+  expect(first.getComponent(ElSelectV2).props('placeholder')).toBe(
     'translated:search.selectPlaceholder'
   )
-  expect(second.getComponent(NSelect).props('placeholder')).toBe('请选择')
+  expect(second.getComponent(ElSelectV2).props('placeholder')).toBe('请选择')
 })
 
 test('search history clear text follows locale and still clears only its history', async () => {
   const locale = reactive<ComponentLocale>({ locale: 'en-US' })
   const wrapper = mount(Search, {
+    attachTo: document.body,
     props: {
       modelValue: { keyword: 'draft' },
       formItemList: [{ type: 'input', prop: 'keyword', hisList: ['previous'] }],
       config: { locale },
     },
   })
-  await wrapper.get('input').trigger('focus')
+  await flushPromises()
+  wrapper.get('input').element.focus()
+  await nextTick()
   expect(wrapper.get('.clear-all').text()).toBe('Clear history')
   locale.locale = 'zh-CN'
   await nextTick()

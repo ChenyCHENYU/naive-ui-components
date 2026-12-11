@@ -1,5 +1,6 @@
 import { cloneData, parseDataPath } from '../../utils/data'
-import type { SearchFieldType, SearchFormItem } from './types'
+import type { SearchFieldType, SearchFormItem, SearchOptionItem } from './types'
+import type { SelectOptionItem, SelectOptionNode } from '../C_Select/types'
 
 interface SearchValueField {
   type: SearchFieldType
@@ -8,6 +9,34 @@ interface SearchValueField {
   fixed?: boolean
   disabled?: boolean
   readonly?: boolean
+}
+
+/** 旧搜索配置允许仅提供 label；原生选择器只读取明确的标签和值。 */
+export function normalizeSelectOptions(
+  options: readonly SearchOptionItem[]
+): SelectOptionNode[] {
+  const normalize = (item: SearchOptionItem): SelectOptionItem | undefined => {
+    const value = item.value ?? item.label ?? item.labelDefault
+    if (value === undefined) return undefined
+    return {
+      ...item,
+      value,
+      label: item.label ?? item.labelDefault ?? '',
+    }
+  }
+  return options.flatMap<SelectOptionNode>(item => {
+    if (item.type === 'group' && Array.isArray(item.children)) {
+      const children = item.children.flatMap(child => normalize(child) ?? [])
+      return [
+        {
+          type: 'group',
+          label: item.label ?? item.labelDefault ?? '',
+          children,
+        },
+      ]
+    }
+    return normalize(item) ?? []
+  })
 }
 
 function acceptsPreset(

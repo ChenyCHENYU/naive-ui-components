@@ -7,11 +7,6 @@
  */
 
 import { unref } from 'vue'
-import type { ButtonProps } from 'naive-ui'
-import {
-  resolvePrimaryActionColors,
-  type PrimaryActionTheme,
-} from '../../core/theme'
 import type { ActionBarConfig, ActionItem, ActionState } from './types'
 
 /** 未命中语义预设时使用的中性图标，保证操作按钮默认都有清晰入口。 */
@@ -35,13 +30,6 @@ export const ACTION_BAR_DEFAULT_CONFIG: Readonly<Required<ActionBarConfig>> = {
 
 /** 小号工具栏保留独立比例，避免修改表单或页面上的原生 small 控件。 */
 export const SMALL_ACTION_ICON_SIZE = 13
-export const SMALL_ACTION_BUTTON_THEME = Object.freeze({
-  heightSmall: '24px',
-  fontSizeSmall: '12px',
-  paddingSmall: '0 6px',
-  iconSizeSmall: '13px',
-  iconMarginSmall: '4px',
-} satisfies NonNullable<ButtonProps['themeOverrides']>)
 
 export const ACTION_PRESETS: Readonly<
   Record<string, Pick<ActionItem, 'label' | 'icon' | 'type'>>
@@ -84,40 +72,6 @@ export const resolveActionPreset = (
 export const resolveActionState = (
   state: ActionState | undefined
 ): boolean | undefined => (typeof state === 'function' ? state() : unref(state))
-
-/** 默认警告按钮使用浅底。调用方显式选择的按钮变体优先。 */
-export function resolveActionButtonProps(
-  { type, buttonProps }: ActionItem,
-  theme: PrimaryActionTheme
-) {
-  const buttonType = buttonProps?.type ?? type
-  if (buttonType === 'primary') {
-    return { ...resolvePrimaryActionColors(theme), ...buttonProps }
-  }
-  if (buttonType !== 'warning') return buttonProps
-  const explicit = [
-    'ghost',
-    'dashed',
-    'text',
-    'tertiary',
-    'quaternary',
-  ] as const
-  if (
-    buttonProps &&
-    (buttonProps.secondary === false ||
-      explicit.some(variant => buttonProps[variant]))
-  )
-    return buttonProps
-  return {
-    ...buttonProps,
-    secondary: true,
-    themeOverrides: {
-      colorOpacitySecondary: '0.16',
-      colorOpacitySecondaryHover: '0.21',
-      ...buttonProps?.themeOverrides,
-    },
-  }
-}
 
 /** 保留动作字面量推导，使用侧无需重复声明 ActionItem[]。 */
 export const defineActions = <const T extends ActionItem[]>(actions: T): T =>

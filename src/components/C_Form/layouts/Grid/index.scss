@@ -52,18 +52,17 @@ $spacing-md: 1rem;
 }
 
 /* 表单控件统一宽度 */
-:deep(.n-form-item) {
-  .n-form-item-blank {
+:deep(.el-form-item) {
+  .el-form-item__content {
     /* 统一所有表单控件的宽度 */
-    .n-input,
-    .n-input-number,
-    .n-select,
-    .n-date-picker,
-    .n-time-picker,
-    .n-cascader,
-    .n-tree-select,
-    .n-auto-complete,
-    .n-dynamic-tags {
+    .el-input,
+    .el-input-number,
+    .c-select-field,
+    .el-date-editor,
+    .el-cascader,
+    .el-tree-select,
+    .el-autocomplete,
+    .el-input-tag {
       width: 100% !important;
     }
   }
@@ -101,7 +100,7 @@ $spacing-md: 1rem;
   }
 }
 
-/* 原生卡片的圆角、明暗由当前 NConfigProvider 管理。 */
-:deep(.n-input-number) {
+/* 配置项内的数字控件采用固定宽度。 */
+:deep(.el-input-number) {
   width: 100%;
 }

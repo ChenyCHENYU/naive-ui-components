@@ -11,18 +11,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 // 联网矩阵使用独立安装；默认快速检查继续复用本地已验证依赖。
 const freshProfile = process.argv[2]
-const legacyPeers = freshProfile === 'minimum'
-const runtimeFormats = legacyPeers ? ['cjs'] : ['esm', 'cjs']
+const runtimeFormats = ['esm', 'cjs']
 const peerProfiles = {
   minimum: {
     vue: '3.5.3',
-    'naive-ui': '2.35.0',
+    'element-plus': '2.14.9',
     'vue-router': '4.6.4',
     sortablejs: '1.15.7',
   },
   latest: {
     vue: 'latest',
-    'naive-ui': 'latest',
+    'element-plus': 'latest',
     'vue-router': 'latest',
     sortablejs: 'latest',
   },
@@ -167,7 +166,7 @@ function checkRuntime(entries, blockPeers = false) {
         `if (!require('${pkg.name}${subpath}').${name}) throw new Error('${name} missing');`
     )
     .join('\n')
-  if (!legacyPeers) runNode(['--input-type=module', '-e', esm], blockPeers)
+  runNode(['--input-type=module', '-e', esm], blockPeers)
   runNode(['-e', cjs], blockPeers)
 }
 
@@ -184,10 +183,8 @@ function checkRenderedConsumer() {
     ['/config', 'createComponentTheme'],
   ]
   const imports = entries
-    .map(([subpath, name]) =>
-      legacyPeers
-        ? `const { ${name} } = require('${pkg.name}${subpath}');`
-        : `import { ${name} } from '${pkg.name}${subpath}';`
+    .map(
+      ([subpath, name]) => `import { ${name} } from '${pkg.name}${subpath}';`
     )
     .join('\n')
   runNode([
@@ -195,18 +192,14 @@ function checkRenderedConsumer() {
     '-e',
     `
     import assert from 'node:assert/strict';
-    import { createRequire } from 'node:module';
     import { createSSRApp, h } from 'vue';
     import { renderToString } from 'vue/server-renderer';
-    const require = createRequire(import.meta.url);
     ${imports}
     const theme = createComponentTheme({ mode: 'dark', primary: '#7c3aed', radius: 8 });
-    assert.ok(theme.theme, 'Theme factory must return the vendor dark theme');
-    assert.equal(theme.themeOverrides.common.primaryColor, '#7c3aed', 'Theme factory must retain a custom brand');
-    assert.equal(theme.themeOverrides.common.borderRadius, '8px', 'Theme factory must retain the configured radius');
-    const naiveRequire = createRequire(require.resolve('naive-ui'));
-    const { setup: setupCssrSsr } = naiveRequire('@css-render/vue3-ssr');
-    const app = createSSRApp({ render: () => h('main', [
+    assert.equal(theme.mode, 'dark');
+    assert.equal(theme.style['--el-color-primary'], '#7c3aed');
+    assert.equal(theme.style['--el-border-radius-base'], '8px');
+    const app = createSSRApp({ render: () => h('main', { style: theme.style }, [
       h(C_Form, { modelValue: { name: 'Form Ada' }, options: [{ type: 'input', prop: 'name', label: 'Name' }] }, { action: ({ model }) => h('span', { 'data-consumer-form-model': 'true' }, model.name) }),
       h(C_Table, { data: [{ id: 1, name: 'Table Ada' }], columns: [{ key: 'name', title: 'Name' }] }),
       h(C_Menu, { options: [{ key: 0, label: 'Zero' }], modelValue: 0 }),
@@ -214,13 +207,11 @@ function checkRenderedConsumer() {
       h(C_OrgChart, { data: { code: 0, title: 'Org Ada', members: [{ code: 1, title: 'Org Child' }] }, keyField: 'code', labelField: 'title', childrenField: 'members', expandedKeys: [0], selectedKey: 0 }, { node: ({ node, key, isSelected }) => h('span', { 'data-org-key': String(key), 'data-org-selected': String(isSelected) }, node.title) }),
       h(C_UserPicker, { source: { rowKey: 'id', label: row => row.name, request: async () => ({ rows: [], total: 0 }) }, placeholder: 'People Ada' })
     ]) });
-    const { collect } = setupCssrSsr(app);
     app.provide(COMPONENT_LOCALE_KEY, { locale: 'en-US' });
     const html = await renderToString(app);
-    assert.ok(collect().length > 0, 'Naive UI SSR must collect component styles');
     assert.ok(html.includes('<span data-consumer-form-model="true">Form Ada</span>'), 'Form action slot must receive its model');
-    assert.ok(html.includes('n-data-table') && html.includes('Table Ada'), 'Table must render its own record');
-    assert.ok(html.includes('n-menu') && html.includes('Zero'), 'Menu must render numeric-key options');
+    assert.ok(html.includes('c-table-surface') && html.includes('Table Ada'), 'Table must render its own record');
+    assert.ok(html.includes('el-menu') && html.includes('Zero'), 'Menu must render numeric-key options');
     assert.ok(html.includes('c-tree') && html.includes('Tree Ada'), 'Tree must render mapped business fields');
     assert.ok(html.includes('Org Ada') && html.includes('Org Child'), 'OrgChart must preserve mapped nodes in recursive slots');
     assert.ok(html.includes('data-org-key="0" data-org-selected="true"'), 'OrgChart must preserve numeric zero selection');
@@ -268,7 +259,7 @@ function checkBundledSpreadsheet() {
 }
 
 /** Build public browser entries with the physically installed legacy peers, never repository aliases. */
-async function checkLegacyBrowserBundle() {
+async function checkBrowserBundle() {
   const { build } = await import('vite')
   const entries = new Set(
     [
@@ -332,8 +323,8 @@ async function checkLegacyBrowserBundle() {
   const moduleIds = chunks
     .flatMap(chunk => Object.keys(chunk.modules))
     .map(id => id.replaceAll('\\', '/'))
-  const naiveRoot = fs
-    .realpathSync(path.join(modules, 'naive-ui'))
+  const elementRoot = fs
+    .realpathSync(path.join(modules, 'element-plus'))
     .replaceAll('\\', '/')
   for (const entry of entries)
     assert.ok(
@@ -341,8 +332,8 @@ async function checkLegacyBrowserBundle() {
       `${entry} must participate in the browser bundle`
     )
   assert.ok(
-    moduleIds.some(id => id.startsWith(naiveRoot + '/es/')),
-    'Browser bundle must use the independently installed Naive UI ESM modules'
+    moduleIds.some(id => id.startsWith(elementRoot + '/es/')),
+    'Browser bundle must use the independently installed Element Plus ESM modules'
   )
   assert.ok(
     chunks.some(chunk => chunk.isEntry),
@@ -370,7 +361,7 @@ async function checkLegacyBrowserBundle() {
     )
   }
   console.log(
-    'Legacy peer Vite browser bundle passed: ten public component entries including UserPicker/WorkFlow and their CSS; browser interactions are not exercised by this build.'
+    'Packed Element Plus browser bundle passed: ten public component entries including UserPicker/WorkFlow and their CSS; browser interactions are not exercised by this build.'
   )
 }
 
@@ -507,10 +498,6 @@ try {
       name => `${name}@${installedRequire(`${name}/package.json`).version}`
     )
     console.log(`Fresh ${freshProfile} peers: ${versions.join(', ')}`)
-    if (legacyPeers)
-      console.log(
-        'Minimum profile: legacy peer bundle/types + CJS SSR; native Node ESM unsupported.'
-      )
   } else {
     fs.mkdirSync(installedPackage, { recursive: true })
     run('tar', ['-xzf', packed, '-C', installedPackage, '--strip-components=1'])
@@ -521,7 +508,7 @@ try {
   }
   checkTypes(['consumer.mts', 'consumer.cts'])
   checkTypes(['workspace.mts', 'workspace.cts'])
-  const blockedDataPeers = ['vue', 'naive-ui', ...optionalPeers]
+  const blockedDataPeers = ['vue', 'element-plus', 'naive-ui', ...optionalPeers]
   runNode(
     [
       '--input-type=module',
@@ -538,12 +525,16 @@ try {
     blockedDataPeers
   )
   checkBundledSpreadsheet()
-  checkRuntime([
-    ['', 'C_Form'],
-    ['/resolver', 'RobotNaiveUiResolver'],
-  ])
-  if (freshProfile) checkRenderedConsumer()
-  if (legacyPeers) await checkLegacyBrowserBundle()
+  const entries = fs
+    .readdirSync(path.join(root, 'src/components'), { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && entry.name.startsWith('C_'))
+    .map(({ name }) => [`/${name}`, name])
+  checkRuntime(
+    [['', 'C_Form'], ['/resolver', 'RobotElementPlusResolver'], ...entries],
+    ['naive-ui']
+  )
+  checkRenderedConsumer()
+  await checkBrowserBundle()
 
   for (const peer of optionalPeers) {
     fs.rmSync(path.join(modules, ...peer.split('/')), {

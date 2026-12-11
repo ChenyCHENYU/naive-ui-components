@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { ref } from 'vue'
-  import { C_NotificationInbox } from '@robot-admin/naive-ui-components/C_NotificationInbox'
-  import type { NotificationMessage } from '@robot-admin/naive-ui-components/C_NotificationCenter'
+  import { C_NotificationInbox } from '@robot-admin/element-plus-components/C_NotificationInbox'
+  import type { NotificationMessage } from '@robot-admin/element-plus-components/C_NotificationCenter'
 
   const views = [
     { key: 'todo', label: 'To do' },

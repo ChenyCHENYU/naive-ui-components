@@ -3,7 +3,7 @@
   import {
     C_Select,
     type SelectOptionItem,
-  } from '@robot-admin/naive-ui-components/C_Select'
+  } from '@robot-admin/element-plus-components/C_Select'
 
   const single = ref<number | null>(null)
   const chosen = ref<string[]>([])

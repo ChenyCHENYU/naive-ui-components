@@ -279,6 +279,11 @@
         }
       }
 
+      .excel-sheet-loading {
+        width: 100%;
+        min-height: 140px;
+      }
+
       .excel-empty {
         flex: 1;
         display: flex;
@@ -294,32 +299,21 @@
         display: flex;
         justify-content: center;
         flex-shrink: 0;
-        z-index: 1000;
         position: relative;
         overflow: visible;
-
-        :deep(.n-pagination) {
-          z-index: 1001;
-          position: relative;
-        }
-
-        :deep(.n-pagination-size-picker) {
-          z-index: 1002;
-          position: relative;
-
-          .n-base-selection {
-            z-index: 1003;
-          }
-
-          .n-base-selection-popover {
-            z-index: 1004 !important;
-          }
-        }
-
-        :deep(.n-popover) {
-          z-index: 1005 !important;
-        }
       }
     }
+  }
+}
+
+.excel-sheet-tabs {
+  min-width: 0;
+
+  :deep(.el-tabs__header) {
+    margin-bottom: 0;
+  }
+
+  :deep(.el-tabs__content) {
+    display: none;
   }
 }

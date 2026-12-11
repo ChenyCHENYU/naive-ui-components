@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { computed, effectScope, nextTick, reactive, ref } from 'vue'
-import type { FormInst, FormItemInst } from 'naive-ui'
+import type {
+  FormInstance as ElementFormInstance,
+  FormItemInstance,
+} from 'element-plus'
 import { useFormState } from '../src/components/C_Form/composables/useFormState'
 import { resolveFormConfig } from '../src/components/C_Form/composables/useFormConfig'
 import { useFormDirty } from '../src/components/C_Form/composables/useFormDirty'
@@ -41,9 +44,9 @@ describe('C_Form consistent model changes', () => {
                   },
                 })
               ),
-              ref<FormInst | null>({
+              ref<ElementFormInstance | null>({
                 validate: () => validation,
-              } as unknown as FormInst),
+              } as unknown as ElementFormInstance),
               event => {
                 events.push(event)
                 if (
@@ -101,9 +104,9 @@ describe('C_Form consistent model changes', () => {
                 },
               })
             ),
-            ref<FormInst | null>({
+            ref<ElementFormInstance | null>({
               validate: () => validation,
-            } as unknown as FormInst),
+            } as unknown as ElementFormInstance),
             event => {
               events.push(event)
             }
@@ -153,7 +156,7 @@ describe('C_Form consistent model changes', () => {
             },
           })
         ),
-        ref<FormInst | null>(null),
+        ref<ElementFormInstance | null>(null),
         () => undefined
       )
     )!
@@ -189,7 +192,7 @@ describe('C_Form consistent model changes', () => {
           },
         ]),
         computed(() => resolveFormConfig()),
-        ref<FormInst | null>(null),
+        ref<ElementFormInstance | null>(null),
         event => emitted.push(event),
         computed(() => external.value)
       )
@@ -243,7 +246,7 @@ describe('C_Form consistent model changes', () => {
           },
         ]),
         computed(() => resolveFormConfig()),
-        ref<FormInst | null>(null),
+        ref<ElementFormInstance | null>(null),
         () => undefined,
         computed(() => external.value)
       )
@@ -285,7 +288,7 @@ describe('C_Form consistent model changes', () => {
       useFormState(
         computed(() => options.value),
         computed(() => resolveFormConfig()),
-        ref<FormInst | null>(null),
+        ref<ElementFormInstance | null>(null),
         () => undefined
       )
     )!
@@ -322,7 +325,7 @@ describe('C_Form consistent model changes', () => {
       useFormState(
         computed(() => options.value),
         computed(() => resolveFormConfig()),
-        ref<FormInst | null>(null),
+        ref<ElementFormInstance | null>(null),
         () => undefined
       )
     )!
@@ -363,7 +366,7 @@ describe('C_Form consistent model changes', () => {
       useFormState(
         computed(() => options.value),
         computed(() => resolveFormConfig()),
-        ref<FormInst | null>(null),
+        ref<ElementFormInstance | null>(null),
         () => undefined
       )
     )!
@@ -401,7 +404,7 @@ describe('C_Form consistent model changes', () => {
           },
         ]),
         computed(() => resolveFormConfig()),
-        ref<FormInst | null>(null),
+        ref<ElementFormInstance | null>(null),
         () => undefined
       )
     )
@@ -434,9 +437,9 @@ describe('C_Form consistent model changes', () => {
             },
           })
         ),
-        ref<FormInst | null>({
+        ref<ElementFormInstance | null>({
           validate: async () => undefined,
-        } as unknown as FormInst),
+        } as unknown as ElementFormInstance),
         () => undefined
       )
     )!
@@ -445,7 +448,7 @@ describe('C_Form consistent model changes', () => {
         validate: async () => {
           validated.push('name')
         },
-      } as unknown as FormItemInst)
+      } as unknown as FormItemInstance)
       expect(await state.validateStep('real')).toBe(true)
       expect(await state.validateStep(1)).toBe(true)
       expect(validated).toEqual(['name', 'name'])

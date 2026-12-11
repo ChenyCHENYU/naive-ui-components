@@ -8,7 +8,7 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h, reactive } from 'vue'
-import { NButton, NForm, NInput, NInputNumber } from 'naive-ui'
+import { ElButton, ElForm, ElInput, ElInputNumber } from 'element-plus'
 import C_Form from '../../src/components/C_Form/index.vue'
 import C_FormSearchComponent from '../../src/components/C_FormSearch/index.vue'
 import {
@@ -43,17 +43,17 @@ test('搜索只继承全局密度，局部密度、显式尺寸和字段样式�
       modelValue: { draft: '', explicit: '', extra: '', custom: '' },
       config: { foldThreshold: 2 },
     },
-    slots: { custom: () => h(NInput, { size: 'small' }) },
+    slots: { custom: () => h(ElInput, { size: 'small' }) },
     global: { provide: { [FORM_GLOBAL_CONFIG_KEY as symbol]: globalConfig } },
   })
-  expect(wrapper.findComponent(NForm).props('size')).toBe('small')
-  expect(wrapper.findAllComponents(NInput)[0].props('size')).toBe('small')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('small')
+  expect(wrapper.findAllComponents(ElInput)[0].props('size')).toBe('small')
   expect(
-    wrapper.findAllComponents(NInput)[0].get<HTMLInputElement>('input').element
+    wrapper.findAllComponents(ElInput)[0].get<HTMLInputElement>('input').element
       .disabled
   ).toBe(false)
-  expect(wrapper.findAllComponents(NInput)[1].props('size')).toBe('large')
-  expect(wrapper.findAllComponents(NInput)[1].attributes('style')).toContain(
+  expect(wrapper.findAllComponents(ElInput)[1].props('size')).toBe('large')
+  expect(wrapper.findAllComponents(ElInput)[1].attributes('style')).toContain(
     'width: 312px'
   )
   expect(
@@ -61,36 +61,36 @@ test('搜索只继承全局密度，局部密度、显式尺寸和字段样式�
       .findAll('.form-search-layout > .form-search-item-box')
       .map(field => field.classes().includes('form-search-item-box--small'))
   ).toEqual([true, false, true, false])
-  expect(wrapper.findAllComponents(NInput)[1].attributes('style')).toContain(
+  expect(wrapper.findAllComponents(ElInput)[1].attributes('style')).toContain(
     'font-size: 16px'
   )
   expect(wrapper.attributes('style')).toContain('--c-search-field-width: 208px')
   expect(wrapper.attributes('style')).toContain('--c-search-padding: 12px')
   expect(
     wrapper
-      .findAllComponents(NButton)
+      .findAllComponents(ElButton)
       .every(button => button.props('size') === 'small')
   ).toBe(true)
   const extraField = wrapper.findAll(
     '.form-search-layout > .form-search-item-box'
   )[2]
-  expect(extraField.findComponent(NInput).exists()).toBe(false)
+  expect(extraField.findComponent(ElInput).exists()).toBe(false)
   await wrapper.get('input[placeholder="搜索草稿"]').setValue('未提交草稿')
   await wrapper.get('[aria-label="展开搜索条件"]').trigger('click')
-  const extra = extraField.getComponent(NInput).vm.$.uid
+  const extra = extraField.getComponent(ElInput).vm.$.uid
   await wrapper.setProps({
     config: { density: 'comfortable', foldThreshold: 2 },
   })
-  expect(wrapper.findAllComponents(NInput)[2].vm.$.uid).toBe(extra)
+  expect(wrapper.findAllComponents(ElInput)[2].vm.$.uid).toBe(extra)
   expect(
     wrapper.get<HTMLInputElement>('input[placeholder="搜索草稿"]').element.value
   ).toBe('未提交草稿')
   expect(wrapper.find('[aria-label="收起搜索条件"]').exists()).toBe(true)
-  expect(wrapper.findComponent(NForm).props('size')).toBe('large')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('large')
   expect(wrapper.attributes('style')).not.toContain('--c-search-field-width')
   await wrapper.setProps({ size: 'small' })
-  expect(wrapper.findComponent(NForm).props('size')).toBe('small')
-  expect(wrapper.findAllComponents(NInput)[1].props('size')).toBe('large')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('small')
+  expect(wrapper.findAllComponents(ElInput)[1].props('size')).toBe('large')
   expect(submit).not.toHaveBeenCalled()
 })
 
@@ -101,7 +101,7 @@ test('没有全局或局部密度时保留旧搜索外观，全局只给size也�
       provide: { [FORM_GLOBAL_CONFIG_KEY as symbol]: { size: 'large' } },
     },
   })
-  expect(wrapper.findComponent(NForm).props('size')).toBe('medium')
+  expect(wrapper.findComponent(ElForm).props('size')).toBe('default')
   expect(wrapper.attributes('style') ?? '').not.toContain('--c-search-')
   expect(wrapper.classes()).not.toContain('form-search-card--compact')
 })
@@ -131,19 +131,19 @@ async function numberField(
     },
   })
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NInputNumber).exists()).toBe(true)
+    expect(wrapper.findComponent(ElInputNumber).exists()).toBe(true)
   )
   await flushPromises()
   return wrapper
 }
 
-test('紧凑数字输入隐藏默认按钮，文本输入保留小数键盘步进和上下限', async () => {
+test('紧凑数字输入隐藏默认按钮，保留小数键盘步进和上下限', async () => {
   const wrapper = await numberField()
-  const number = wrapper.findComponent(NInputNumber)
+  const number = wrapper.findComponent(ElInputNumber)
   const input = number.get<HTMLInputElement>('input')
-  expect(number.props('showButton')).toBe(false)
-  expect(number.findAll('button')).toHaveLength(0)
-  expect(input.attributes('type')).toBe('text')
+  expect(number.props('controls')).toBe(false)
+  expect(number.findAll('[role=button]')).toHaveLength(0)
+  expect(input.attributes('type')).toBe('number')
   expect(input.attributes('role')).toBe('spinbutton')
   expect(input.attributes('inputmode')).toBe('decimal')
   expect(input.attributes('aria-label')).toBe('数量')
@@ -179,18 +179,18 @@ test('字段显式按钮和原生属性优先，非紧凑模式保留原默认�
     },
     null
   )
-  const number = explicit.findComponent(NInputNumber)
-  expect(number.props('showButton')).toBe(true)
-  expect(number.findAll('button')).toHaveLength(2)
+  const number = explicit.findComponent(ElInputNumber)
+  expect(number.props('controls')).toBe(true)
+  expect(number.findAll('[role=button]')).toHaveLength(2)
   expect(number.props('size')).toBe('large')
   expect(number.get('input').attributes('aria-label')).toBe('发货数量')
   expect(number.get('input').attributes('aria-describedby')).toBe(
     'quantity-help'
   )
-  expect(number.get('input').attributes('aria-valuenow')).toBeUndefined()
+  expect(number.get('input').attributes('aria-valuenow')).toBe('')
   expect(number.get('input').attributes('inputmode')).toBe('decimal')
   const standard = await numberField({ density: 'default' })
-  expect(standard.findComponent(NInputNumber).props('showButton')).toBe(true)
+  expect(standard.findComponent(ElInputNumber).props('controls')).toBe(true)
 })
 
 test.each(['disabled', 'readonly'] as const)(
@@ -198,7 +198,7 @@ test.each(['disabled', 'readonly'] as const)(
   async flag => {
     const wrapper = await numberField({ density: 'compact', [flag]: true })
     const input = wrapper
-      .findComponent(NInputNumber)
+      .findComponent(ElInputNumber)
       .get<HTMLInputElement>('input')
     expect(input.element[flag === 'readonly' ? 'readOnly' : 'disabled']).toBe(
       true

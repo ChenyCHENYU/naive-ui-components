@@ -8,7 +8,7 @@
     type SearchFormItem,
     type FormSearchExpose,
     type FormSearchProps,
-  } from '@robot-admin/naive-ui-components/C_FormSearch'
+  } from '@robot-admin/element-plus-components/C_FormSearch'
 
   const query = ref<SearchFormParams>({
     name: '',

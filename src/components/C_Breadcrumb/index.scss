@@ -1,4 +1,4 @@
-/* 路径与目录浮层仅使用组件自身类名，主题色由 Naive 提供。 */
+/* 路径与目录浮层使用组件自身类名和宿主主题变量。 */
 .c-breadcrumb {
   --c-breadcrumb-font-size: 13px;
   display: flex;

@@ -10,6 +10,6 @@ export interface LoadingProps {
   size?: number
   /** 可选可见提示；不传时仍提供可访问的加载说明。 */
   label?: string
-  /** 默认使用 Naive UI 主题主色。 */
+  /** 默认继承 Element Plus 主题主色。 */
   color?: string
 }

@@ -101,3 +101,20 @@
     animation: none !important;
   }
 }
+
+.steps-indicator[data-size='small'] :deep(.el-step__icon) {
+  width: 20px;
+  height: 20px;
+}
+
+.steps-indicator.el-steps--horizontal[data-size='small'] :deep(.el-step__line) {
+  top: 9px;
+}
+
+.steps-indicator.el-steps--vertical[data-size='small'] :deep(.el-step__line) {
+  left: 9px;
+}
+
+.steps-indicator :deep(.el-step.is-disabled) {
+  opacity: 0.55;
+}

@@ -54,7 +54,7 @@
     type TreeNodeIcon,
     type TreeNodeRenderContext,
     type TreeRenderContext,
-  } from '@robot-admin/naive-ui-components/C_Tree'
+  } from '@robot-admin/element-plus-components/C_Tree'
 
   interface Department {
     code: number

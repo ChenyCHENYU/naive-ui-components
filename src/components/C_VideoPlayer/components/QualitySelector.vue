@@ -11,19 +11,19 @@
     v-if="qualityList.length > 1"
     class="vp-quality-selector"
   >
-    <NPopover
+    <ElPopover
       trigger="click"
       placement="top"
       :show-arrow="false"
     >
-      <template #trigger>
-        <NButton
-          quaternary
+      <template #reference>
+        <ElButton
+          text
           size="small"
           class="vp-quality-btn"
         >
           {{ currentLabel }}
-        </NButton>
+        </ElButton>
       </template>
 
       <div class="vp-quality-list">
@@ -37,10 +37,10 @@
           {{ QUALITY_LABEL_MAP[item.label] || item.label }}
         </div>
       </div>
-    </NPopover>
+    </ElPopover>
 
     <!-- 切换中 loading 提示 -->
-    <NSpin
+    <LoadingGlyph
       v-if="isSwitching"
       :size="14"
       class="vp-quality-loading"
@@ -49,6 +49,9 @@
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElPopover } from 'element-plus'
+  import LoadingGlyph from '../../C_Loading/index.vue'
+
   import { computed } from 'vue'
   import { QUALITY_LABEL_MAP } from '../constants'
   import type { QualityDefinition, QualityLevel } from '../types'

@@ -23,7 +23,7 @@
           v-if="file.status === 'uploading' || file.status === 'hashing'"
           class="image-preview__progress"
         >
-          <NProgress
+          <ElProgress
             type="circle"
             color="#fff"
             :percentage="file.percent"
@@ -46,10 +46,10 @@
 
         <!-- 操作 -->
         <div class="image-preview__actions">
-          <NButton
+          <ElButton
             v-if="file.status === 'error'"
             circle
-            size="tiny"
+            size="small"
             type="warning"
             :disabled="disabled"
             :aria-label="t('upload.retry')"
@@ -58,11 +58,11 @@
             <template #icon>
               <C_Icon name="mdi:refresh" />
             </template>
-          </NButton>
-          <NButton
+          </ElButton>
+          <ElButton
             circle
-            size="tiny"
-            type="error"
+            size="small"
+            type="danger"
             :disabled="disabled"
             :aria-label="t('upload.remove')"
             @click="emit('remove', file.uid)"
@@ -70,23 +70,32 @@
             <template #icon>
               <C_Icon name="mdi:close" />
             </template>
-          </NButton>
+          </ElButton>
         </div>
       </div>
 
       <!-- 文件名 -->
       <div class="image-preview__name">
-        <NEllipsis :line-clamp="1">
+        <span
+          :style="{
+            display: '-webkit-box',
+            WebkitBoxOrient: 'vertical',
+            WebkitLineClamp: 1,
+            overflow: 'hidden',
+          }"
+        >
           {{ file.name }}
-        </NEllipsis>
+        </span>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElProgress } from 'element-plus'
+
   import { computed } from 'vue'
-  import { NProgress, NButton, NEllipsis } from 'naive-ui'
+
   import C_Icon from '../../C_Icon/index.vue'
   import { useUploadLocale } from '../locale'
   import type { UploadFileItem } from '../types'

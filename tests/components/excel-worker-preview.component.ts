@@ -92,7 +92,7 @@ test('首表超限时保留后台会话，切换页签可预览其余工作表',
     first: { error: '工作表范围超过预览上限' },
   })
   await flushPromises()
-  const tabs = wrapper.findAll('.n-tabs-tab')
+  const tabs = wrapper.findAll('[role="tab"]')
   expect(tabs.map(tab => tab.text())).toEqual(['超限表', '可读表'])
   expect(wrapper.get('.excel-empty').text()).toContain('超过预览上限')
   expect(worker.terminate).not.toHaveBeenCalled()
@@ -173,7 +173,7 @@ test('快速切换只等待最新工作表，文件换源和卸载释放对应 w
   expect(wrapper.get('.excel-table').text()).toContain('旧首表数据')
 
   const activate = (index: number) =>
-    wrapper.findAll('.n-tabs-tab')[index].trigger('click')
+    wrapper.findAll('[role="tab"]')[index].trigger('click')
   await activate(1)
   expect(wrapper.get('.excel-container').attributes('aria-busy')).toBe('true')
   await activate(2)

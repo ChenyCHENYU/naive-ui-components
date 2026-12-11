@@ -30,7 +30,7 @@
 
 <script setup lang="ts">
   import { ref } from 'vue'
-  import { C_Tree } from '@robot-admin/naive-ui-components'
+  import { C_Tree } from '@robot-admin/element-plus-components'
   import type {
     ComponentDensity,
     TreeExpose,
@@ -39,7 +39,7 @@
     TreeNativeProps,
     TreeOption,
     TreeUpdateMeta,
-  } from '@robot-admin/naive-ui-components/C_Tree'
+  } from '@robot-admin/element-plus-components/C_Tree'
 
   // Public inputs accept normal domain interfaces without Record/index signatures.
   interface BusinessTreeRow {

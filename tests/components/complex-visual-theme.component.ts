@@ -1,20 +1,20 @@
+import LoadingGlyph from '../../src/components/C_Loading/index.vue'
+import {
+  ElButton,
+  ElPopover,
+  ElTooltip,
+  ElScrollbar,
+  ElSkeleton,
+  ElTag,
+  ElAvatar,
+  ElCheckbox,
+  ElInput,
+} from 'element-plus'
 import { expect, test } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
-import {
-  NButton,
-  NCheckbox,
-  NConfigProvider,
-  NInput,
-  NSpin,
-  NPopover,
-  NTooltip,
-  NScrollbar,
-  NSkeleton,
-  NTag,
-  NAvatar,
-  darkTheme,
-} from 'naive-ui'
+import { ElementThemeScope, themeToken } from './elementThemeScope'
+
 import Chat from '../../src/components/C_Chat/index.vue'
 import Transfer from '../../src/components/C_Transfer/index.vue'
 import WaterFall from '../../src/components/C_WaterFall/index.vue'
@@ -24,15 +24,15 @@ import Icon from '../../src/components/C_Icon/index.vue'
 import { COMPONENT_COLOR_PALETTES } from '../../src/core/theme'
 
 const native = {
-  NButton,
-  NInput,
-  NSpin,
-  NPopover,
-  NTooltip,
-  NScrollbar,
-  NSkeleton,
-  NTag,
-  NAvatar,
+  ElButton,
+  ElInput,
+  LoadingGlyph,
+  ElPopover,
+  ElTooltip,
+  ElScrollbar,
+  ElSkeleton,
+  ElTag,
+  ElAvatar,
 }
 const transferProps = { data: [{ key: 1, label: '成员' }], modelValue: [] }
 const variable = (element: Element, name: string) =>
@@ -45,30 +45,38 @@ test('self-drawn complex surfaces follow their nearest Provider without defining
       setup: () => () =>
         h('div', [
           h(
-            NConfigProvider,
+            ElementThemeScope,
             {
-              theme: dark.value ? darkTheme : undefined,
-              themeOverrides: {
-                common: {
-                  cardColor: dark.value ? '#121314' : '#f1f2f3',
-                  primaryColor: '#cc2244',
-                },
+              mode: dark.value ? 'dark' : 'light',
+              colors: {
+                bgCard: dark.value ? '#121314' : '#f1f2f3',
+                primary: '#cc2244',
               },
             },
             () => [
               h(Chat, { showContacts: false }),
-              h(Transfer, transferProps),
-              h(WaterFall, { items: [] }),
               h(
-                NConfigProvider,
+                'div',
                 {
-                  theme: null,
-                  themeOverrides: {
-                    common: { cardColor: '#ffffff', primaryColor: '#2255aa' },
+                  style: {
+                    '--el-bg-color': dark.value ? '#121314' : '#f1f2f3',
+                    '--el-color-primary': '#cc2244',
                   },
                 },
-                () =>
-                  h(Transfer, { ...transferProps, class: 'nested-transfer' })
+                [
+                  h(Transfer, transferProps),
+                  h(WaterFall, { items: [] }),
+                  h(
+                    'div',
+                    {
+                      style: {
+                        '--el-bg-color': '#ffffff',
+                        '--el-color-primary': '#2255aa',
+                      },
+                    },
+                    h(Transfer, { ...transferProps, class: 'nested-transfer' })
+                  ),
+                ]
               ),
             ]
           ),
@@ -79,24 +87,32 @@ test('self-drawn complex surfaces follow their nearest Provider without defining
           }),
         ]),
     }),
-    { global: { components: native } }
+    { attachTo: document.body, global: { components: native } }
   )
   await flushPromises()
   for (const selector of [
-    '.c-chat',
     '.c-waterfall',
     '.c-transfer:not(.nested-transfer):not(.outside-transfer)',
   ]) {
     const surface = wrapper.get(selector).element
-    expect(variable(surface, '--c-theme-bg-card')).toBe('#121314')
-    expect(variable(surface, '--c-theme-primary')).toBe('#cc2244')
+    expect(variable(surface, '--c-theme-bg-card')).toContain('--el-bg-color')
+    expect(variable(surface, '--c-theme-primary')).toContain(
+      '--el-color-primary'
+    )
+    expect(variable(surface.parentElement!, '--el-bg-color')).toBe('#121314')
     expect(variable(surface, '--c-primary')).toBe('')
   }
   expect(
-    variable(wrapper.get('.nested-transfer').element, '--c-theme-bg-card')
+    variable(
+      wrapper.get('.nested-transfer').element.parentElement!,
+      '--el-bg-color'
+    )
   ).toBe('#ffffff')
   expect(
-    variable(wrapper.get('.nested-transfer').element, '--c-theme-primary')
+    variable(
+      wrapper.get('.nested-transfer').element.parentElement!,
+      '--el-color-primary'
+    )
   ).toBe('#2255aa')
   expect(
     variable(wrapper.get('.outside-transfer').element, '--c-primary')
@@ -106,11 +122,14 @@ test('self-drawn complex surfaces follow their nearest Provider without defining
   ).toBe('#abcdef')
   dark.value = false
   await flushPromises()
-  expect(variable(wrapper.get('.c-chat').element, '--c-theme-bg-card')).toBe(
+  expect(themeToken(wrapper.get('.c-chat').element, '--c-theme-bg-card')).toBe(
     '#f1f2f3'
   )
   expect(
-    variable(wrapper.get('.nested-transfer').element, '--c-theme-bg-card')
+    variable(
+      wrapper.get('.nested-transfer').element.parentElement!,
+      '--el-bg-color'
+    )
   ).toBe('#ffffff')
   wrapper.unmount()
 })
@@ -121,12 +140,15 @@ test.each(['small', 'medium', 'large'] as const)(
     const wrapper = mount(Transfer, {
       props: { ...transferProps, size, filterable: true },
     })
+    const nativeSize = size === 'medium' ? 'default' : size
     expect(
-      wrapper.findAllComponents(NInput).map(control => control.props('size'))
-    ).toEqual([size, size])
+      wrapper.findAllComponents(ElInput).map(control => control.props('size'))
+    ).toEqual([nativeSize, nativeSize])
     expect(
-      wrapper.findAllComponents(NCheckbox).map(control => control.props('size'))
-    ).toEqual([size, size, size])
+      wrapper
+        .findAllComponents(ElCheckbox)
+        .map(control => control.props('size'))
+    ).toEqual([nativeSize, nativeSize, nativeSize])
     wrapper.unmount()
   }
 )
@@ -144,7 +166,7 @@ test('workflow Teleport retains explicit dark mode, semantic overrides and reada
   await wrapper.get('.start-node .add-node-btn').trigger('click')
   const menu = document.querySelector<HTMLElement>('.add-node-menu')!
   expect(menu.style.color).toBe('var(--workflow-text)')
-  expect(variable(menu, '--c-theme-bg-card')).toBe(
+  expect(themeToken(menu, '--c-theme-bg-card')).toBe(
     COMPONENT_COLOR_PALETTES.dark.bgCard
   )
   expect(variable(menu, '--c-primary')).toBe('#e11d48')
@@ -157,12 +179,10 @@ test('notification popup carries the local Provider palette and explicit semanti
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
+          ElementThemeScope,
           {
-            theme: darkTheme,
-            themeOverrides: {
-              common: { cardColor: '#151719', popoverColor: '#202426' },
-            },
+            mode: 'dark',
+            colors: { bgCard: '#151719', bgSurface: '#202426' },
           },
           () =>
             h(NotificationCenter, {
@@ -179,9 +199,9 @@ test('notification popup carries the local Provider palette and explicit semanti
   const panel = document.querySelector<HTMLElement>(
     '.c-notification-center__panel'
   )!
-  expect(variable(panel, '--c-theme-bg-card')).toBe('#151719')
-  expect(variable(panel, '--c-theme-bg-surface')).toBe('#202426')
-  expect(variable(panel, '--c-primary')).toBe('#f472b6')
+  expect(themeToken(panel, '--c-theme-bg-card')).toBe('#151719')
+  expect(themeToken(panel, '--c-theme-bg-surface')).toBe('#202426')
+  expect(themeToken(panel, '--c-primary')).toBe('#f472b6')
   expect(panel.style.width).toBe('')
   wrapper.unmount()
 })

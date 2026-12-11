@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
-import { NConfigProvider, darkTheme } from 'naive-ui'
+import { ElementThemeScope, themeToken } from './elementThemeScope'
 import C_FullCalendar from '../../src/components/C_FullCalendar/index.vue'
 
 test('changing filtered events retains an active calendar event source and custom callbacks', async () => {
@@ -43,12 +43,10 @@ test('calendar native dialogs follow scoped theme changes while retaining an in-
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
+          ElementThemeScope,
           {
-            theme: dark.value ? darkTheme : null,
-            themeOverrides: {
-              common: { cardColor: dark.value ? '#263241' : '#fdfcfa' },
-            },
+            mode: dark.value ? 'dark' : 'light',
+            colors: { bgCard: dark.value ? '#263241' : '#fdfcfa' },
           },
           {
             default: () =>
@@ -65,7 +63,7 @@ test('calendar native dialogs follow scoped theme changes while retaining an in-
   await wrapper.get('.fc-daygrid-event').trigger('click')
   await flushPromises()
   const edit = [
-    ...document.querySelectorAll<HTMLButtonElement>('.n-dialog button'),
+    ...document.querySelectorAll<HTMLButtonElement>('.el-dialog button'),
   ].find(button => button.textContent?.trim() === '编辑')!
   edit.click()
   await flushPromises()
@@ -76,8 +74,8 @@ test('calendar native dialogs follow scoped theme changes while retaining an in-
   dark.value = false
   await flushPromises()
   expect(input.element.value).toBe('Unfinished draft')
-  const dialog = input.element.closest<HTMLElement>('.n-dialog')!
-  expect(dialog.style.getPropertyValue('--c-theme-bg-card')).toBe('#fdfcfa')
+  const dialog = input.element.closest<HTMLElement>('.el-dialog')!
+  expect(themeToken(dialog, '--c-theme-bg-card')).toBe('#fdfcfa')
   const save = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(
     button => button.textContent?.trim() === '保存'
   )!

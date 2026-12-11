@@ -35,7 +35,7 @@
 }
 
 /* --------- 现代化标签样式 --------- */
-.n-tag {
+.el-tag {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -85,7 +85,7 @@
       color: var(--c-primary, var(--c-theme-primary)) !important;
     }
 
-    :deep(.n-tag__close) {
+    :deep(.el-tag__close) {
       color: var(--c-primary, var(--c-theme-primary)) !important;
       opacity: 0.8;
     }
@@ -110,7 +110,7 @@
       opacity: 0.6;
     }
 
-    :deep(.n-tag__content) {
+    :deep(.el-tag__content) {
       color: var(--c-primary, var(--c-theme-primary)) !important;
     }
 
@@ -136,14 +136,14 @@
       transform: scale(1.03);
     }
 
-    :deep(.n-tag__close) {
+    :deep(.el-tag__close) {
       color: var(--c-primary, var(--c-theme-primary)) !important;
       opacity: 0.8;
     }
   }
 
   /* --------- 关闭按钮 --------- */
-  :deep(.n-tag__close) {
+  :deep(.el-tag__close) {
     width: 22px !important;
     height: 22px !important;
     border-radius: 8px !important;
@@ -205,14 +205,14 @@
     padding: 6px 12px 0;
   }
 
-  .n-tag {
+  .el-tag {
     height: 26px;
     padding: 0 10px;
     font-size: 11px;
     margin-right: 3px;
     border-radius: 13px;
 
-    :deep(.n-tag__close) {
+    :deep(.el-tag__close) {
       width: 22px;
       height: 22px;
       font-size: 11px;
@@ -232,8 +232,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tags-view-container :deep(.n-tag),
-  .tags-view-container :deep(.n-tag__close),
+  .tags-view-container :deep(.el-tag),
+  .tags-view-container :deep(.el-tag__close),
   .tags-view-container :deep(.c-icon) {
     transition: none !important;
     transform: none !important;

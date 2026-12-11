@@ -5,11 +5,11 @@
     role="alert"
   >
     {{ t('attachments.previewFailed') }}
-    <NButton
+    <ElButton
       size="small"
-      attr-type="button"
+      native-type="button"
       @click="failed = false"
-      >{{ t('common.retry') }}</NButton
+      >{{ t('common.retry') }}</ElButton
     >
   </div>
   <img
@@ -43,7 +43,8 @@
 </template>
 
 <script setup lang="ts">
-  import { NButton } from 'naive-ui'
+  import { ElButton } from 'element-plus'
+
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useAttachmentsLocale } from './locale'
   import { useLocalFileUrl } from '../../composables/useLocalFileUrl'

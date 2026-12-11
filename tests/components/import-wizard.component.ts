@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { NSelect } from 'naive-ui'
+import LocalSelect from '../../src/components/C_Select/index.vue'
 import { h } from 'vue'
 import { expect, test, vi } from 'vitest'
 import {
@@ -84,8 +84,8 @@ function createWizard(
     wrapper.findAll('button').find(item => item.text() === label)!
   const select = (label: string) =>
     wrapper
-      .findAllComponents(NSelect)
-      .find(item => item.attributes('aria-label') === label)!
+      .findAllComponents(LocalSelect)
+      .find(item => item.find(`[aria-label="${label}"]`).exists())!
   return { wrapper, file, setFile, button, select }
 }
 
@@ -95,12 +95,12 @@ test('keeps required mappings unique and submits the reviewed plan exactly once'
   const source = file('orders.csv')
   await setFile(source)
   await flushPromises()
-  expect(select('Code').props('value')).toBe('code')
+  expect(select('Code').props()).toMatchObject({ modelValue: 'code' })
   expect(button('Validate data').attributes('disabled')).toBeDefined()
-  select('Comment').vm.$emit('update:value', 'code')
+  select('Comment').vm.$emit('update:modelValue', 'code')
   await wrapper.vm.$nextTick()
   expect(button('Validate data').attributes('disabled')).toBeDefined()
-  select('Sheet').vm.$emit('update:value', 'second')
+  select('Sheet').vm.$emit('update:modelValue', 'second')
   await wrapper.vm.$nextTick()
   await button('Validate data').trigger('click')
   await flushPromises()
@@ -132,7 +132,7 @@ test('default import results show failed rows without a retry action', async () 
   )
   await setFile(file('orders.csv'))
   await flushPromises()
-  select('Sheet').vm.$emit('update:value', 'second')
+  select('Sheet').vm.$emit('update:modelValue', 'second')
   await wrapper.vm.$nextTick()
   await button('Validate data').trigger('click')
   await flushPromises()
@@ -175,7 +175,7 @@ test('aborts replaced reads and ignores a preview fulfilled after cancel or scop
   expect(wrapper.text()).toContain('new.csv')
   expect(wrapper.emitted('failure')).toBeUndefined()
 
-  select('Sheet').vm.$emit('update:value', 'second')
+  select('Sheet').vm.$emit('update:modelValue', 'second')
   await wrapper.vm.$nextTick()
   await button('Validate data').trigger('click')
   await button('Cancel validation').trigger('click')
@@ -204,7 +204,7 @@ test('keeps blocked previews editable and locks an ambiguous commit against a re
   const { wrapper, file, setFile, button, select } = createWizard(adapter)
   await setFile(file('orders.csv'))
   await flushPromises()
-  select('Sheet').vm.$emit('update:value', 'second')
+  select('Sheet').vm.$emit('update:modelValue', 'second')
   await wrapper.vm.$nextTick()
   await button('Validate data').trigger('click')
   await flushPromises()

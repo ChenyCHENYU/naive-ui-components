@@ -1,6 +1,6 @@
 import { afterAll, expect, test, vi } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
-import { NCheckbox, NInput } from 'naive-ui'
+import { ElCheckbox, ElInput } from 'element-plus'
 import { VVirtualList } from 'vueuc'
 import { toRaw } from 'vue'
 import C_Transfer from '../../src/components/C_Transfer/index.vue'
@@ -60,8 +60,8 @@ const rows = (wrapper: VueWrapper, side = 0) =>
 const selectAll = async (wrapper: VueWrapper, side = 0) => {
   wrapper
     .findAll('.c-transfer__header')
-    [side].getComponent(NCheckbox)
-    .vm.$emit('update:checked', true)
+    [side].getComponent(ElCheckbox)
+    .vm.$emit('change', true)
   await flushPromises()
 }
 
@@ -174,21 +174,21 @@ test('search resets a scrolled native viewport and switches to the normal path f
     props: { data: createData(3000), modelValue: [], filterable: true },
   })
   await measure(wrapper)
-  const input = wrapper.getComponent(NInput)
+  const input = wrapper.getComponent(ElInput)
   const inputElement = input.element
   const viewport = wrapper.get('.v-vl')
   ;(viewport.element as HTMLElement).scrollTop = 2500 * 34
   await viewport.trigger('scroll')
-  input.vm.$emit('update:value', 'Item 2')
+  input.vm.$emit('update:modelValue', 'Item 2')
   await flushPromises()
   expect((viewport.element as HTMLElement).scrollTop).toBe(0)
   await viewport.trigger('scroll')
   expect(rows(wrapper)[0].text()).toBe('Item 2')
-  input.vm.$emit('update:value', 'Item 2999')
+  input.vm.$emit('update:modelValue', 'Item 2999')
   await flushPromises()
   expect(wrapper.findComponent(VVirtualList).exists()).toBe(false)
   expect(rows(wrapper).map(row => row.text())).toEqual(['Item 2999'])
-  expect(wrapper.getComponent(NInput).element).toBe(inputElement)
+  expect(wrapper.getComponent(ElInput).element).toBe(inputElement)
 })
 
 test.each([
@@ -250,7 +250,7 @@ test('normal and virtual paths retain disabled, search, title and checked state 
   expect(
     wrapper.findAll('.c-transfer__header').map(header => header.text())
   ).toEqual(['Available people1 / 120', 'Assigned people0 / 0'])
-  wrapper.findAllComponents(NInput)[0].vm.$emit('update:value', 'even')
+  wrapper.findAllComponents(ElInput)[0].vm.$emit('update:modelValue', 'even')
   await flushPromises()
   expect(filterMethod).toHaveBeenCalled()
   expect(rows(wrapper)).toHaveLength(60)
@@ -267,7 +267,7 @@ test('normal and virtual paths retain disabled, search, title and checked state 
     showSelectAll: false,
     sourceEmptyText: 'No matching people',
   })
-  wrapper.findAllComponents(NInput)[0].vm.$emit('update:value', 'missing')
+  wrapper.findAllComponents(ElInput)[0].vm.$emit('update:modelValue', 'missing')
   await flushPromises()
   expect(
     wrapper.findAll('.c-transfer__title').map(title => title.text())
@@ -293,7 +293,7 @@ test('business filter receives the original typed record and numeric keys remain
   const wrapper = mount(C_Transfer<Person>, {
     props: { data, modelValue: [], filterable: true, filterMethod },
   })
-  wrapper.findAllComponents(NInput)[0].vm.$emit('update:value', 'eng')
+  wrapper.findAllComponents(ElInput)[0].vm.$emit('update:modelValue', 'eng')
   await flushPromises()
   expect(toRaw(filterMethod.mock.calls[0][1])).toBe(data[0])
   expect(rows(wrapper).map(row => row.text())).toEqual(['Zero'])

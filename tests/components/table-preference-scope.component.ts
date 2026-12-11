@@ -1,7 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { h, ref, type Ref } from 'vue'
-import { NDataTable, type DataTableColumn } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
+import { type DataTableColumn } from '../../src/components/C_Table/tableSurfaceTypes'
 import C_Table from '../../src/components/C_Table/index.vue'
 import C_Density from '../../src/components/C_Density/index.vue'
 import {
@@ -27,7 +28,7 @@ const storedKey = (scope: string, table = 'orders') =>
   `c_table_cols_${JSON.stringify([scope, table])}`
 const leaves = (wrapper: VueWrapper) =>
   flattenTableColumns(
-    wrapper.getComponent(NDataTable).props('columns') as DataTableColumn[]
+    wrapper.getComponent(TableSurface).props('columns') as DataTableColumn[]
   )
 const leaf = (wrapper: VueWrapper, key: string) =>
   leaves(wrapper).find(column => 'key' in column && column.key === key)!
@@ -35,7 +36,7 @@ const keys = (wrapper: VueWrapper) =>
   leaves(wrapper).map(column => ('key' in column ? column.key : undefined))
 const resize = (wrapper: VueWrapper, width: number) => {
   const callback = wrapper
-    .getComponent(NDataTable)
+    .getComponent(TableSurface)
     .props('onUnstableColumnResize')!
   callback(
     width,
@@ -93,9 +94,9 @@ test.each([false, true])(
     await flushPromises()
     const initial = leaf(wrapper, 'code').width
     const componentUid = wrapper.getComponent(C_Table).vm.$.uid
-    const nativeUid = wrapper.getComponent(NDataTable).vm.$.uid
+    const nativeUid = wrapper.getComponent(TableSurface).vm.$.uid
     await wrapper.get('.column-settings-btn').trigger('click')
-  await vi.dynamicImportSettled()
+    await vi.dynamicImportSettled()
     await flushPromises()
     wrapper.getComponent({ name: 'ColumnSettings' }).vm.$emit(
       'change',
@@ -110,7 +111,7 @@ test.each([false, true])(
     scope.value = 'tenant-a/user-b'
     await flushPromises()
     expect(wrapper.getComponent(C_Table).vm.$.uid).toBe(componentUid)
-    expect(wrapper.getComponent(NDataTable).vm.$.uid).not.toBe(nativeUid)
+    expect(wrapper.getComponent(TableSurface).vm.$.uid).not.toBe(nativeUid)
     expect(keys(wrapper)).toEqual(['code', 'state', 'amount'])
     expect(leaf(wrapper, 'code')).toMatchObject({
       width: initial,

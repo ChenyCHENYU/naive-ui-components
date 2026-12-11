@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { NSelect } from 'naive-ui'
+import { ElSelectV2 } from 'element-plus'
 import { defineComponent, h, ref, shallowRef, KeepAlive, nextTick } from 'vue'
 import Select from '../../src/components/C_Select/index.vue'
 import { useRemoteOptions } from '../../src/composables/useRemoteOptions'
@@ -59,7 +59,7 @@ test('a controlled remote select loads on enable while an uncontrolled field wai
   await controlled.setProps({ disabled: false })
   await flushPromises()
   expect(request).toHaveBeenCalledOnce()
-  expect(controlled.getComponent(NSelect).props('options')).toMatchObject([
+  expect(controlled.getComponent(ElSelectV2).props('options')).toMatchObject([
     { value: 1, label: 'Fresh' },
   ])
 })

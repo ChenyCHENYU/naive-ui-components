@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import { NCheckbox, NDivider, NTooltip } from 'naive-ui'
+import { ElCheckbox, ElDivider, ElTooltip } from 'element-plus'
 import C_Login from '../../src/components/C_Login/index.vue'
 import C_Captcha from '../../src/components/C_Captcha/index.vue'
 
@@ -16,15 +16,15 @@ const FormStub = defineComponent({
   },
 })
 const InputStub = defineComponent({
-  props: ['value'],
-  emits: ['update:value'],
+  props: ['modelValue'],
+  emits: ['update:modelValue'],
   setup(props, { emit, attrs }) {
     return () =>
       h('input', {
         ...attrs,
-        value: props.value,
+        value: props.modelValue,
         onInput: (event: Event) =>
-          emit('update:value', (event.target as HTMLInputElement).value),
+          emit('update:modelValue', (event.target as HTMLInputElement).value),
       })
   },
 })
@@ -41,11 +41,11 @@ const ButtonStub = defineComponent({
 })
 
 const stubs = {
-  NForm: FormStub,
-  NFormItem: { template: '<div><slot /></div>' },
-  NInput: InputStub,
-  NButton: ButtonStub,
-  NText: { template: '<span><slot /></span>' },
+  ElForm: FormStub,
+  ElFormItem: { template: '<div><slot /></div>' },
+  ElInput: InputStub,
+  ElButton: ButtonStub,
+  ElText: { template: '<span><slot /></span>' },
   C_Captcha: true,
   C_QRCode: true,
 }
@@ -110,7 +110,7 @@ test('changing the storage key restores only that scope and discards earlier val
         rememberMe: true,
       },
     },
-    global: { stubs, components: { NCheckbox, NDivider, NTooltip } },
+    global: { stubs, components: { ElCheckbox, ElDivider, ElTooltip } },
   })
   const account = wrapper.get<HTMLInputElement>('form input')
   try {

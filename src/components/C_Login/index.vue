@@ -38,19 +38,19 @@
     </div>
 
     <!-- ===== 密码登录表单（默认视图） ===== -->
-    <NForm
+    <ElForm
       v-show="activeTab === 'password' && feat.passwordLogin"
       ref="passwordFormRef"
       :model="passwordForm"
       :rules="passwordRules"
       class="c-login__form"
     >
-      <NFormItem
-        path="username"
+      <ElFormItem
+        prop="username"
         class="c-login__form-item"
       >
-        <NInput
-          v-model:value="passwordForm.username"
+        <ElInput
+          v-model="passwordForm.username"
           :disabled="props.loading"
           :placeholder="t('cl_username_ph', '请输入用户名')"
           clearable
@@ -62,18 +62,18 @@
               class="c-login__input-icon"
             />
           </template>
-        </NInput>
-      </NFormItem>
+        </ElInput>
+      </ElFormItem>
 
-      <NFormItem
-        path="password"
+      <ElFormItem
+        prop="password"
         class="c-login__form-item"
       >
-        <NInput
-          v-model:value="passwordForm.password"
+        <ElInput
+          v-model="passwordForm.password"
           :disabled="props.loading"
           type="password"
-          show-password-on="click"
+          show-password
           :placeholder="t('cl_password_ph', '请输入密码')"
           clearable
           @keyup.enter="handlePasswordSubmit"
@@ -85,8 +85,8 @@
               class="c-login__input-icon"
             />
           </template>
-        </NInput>
-      </NFormItem>
+        </ElInput>
+      </ElFormItem>
 
       <!-- 宿主扩展字段只获得账号与忙碌状态，不暴露密码。 -->
       <slot
@@ -100,13 +100,13 @@
         v-if="feat.rememberMe || feat.forgotPassword"
         class="c-login__aux-row"
       >
-        <NCheckbox
+        <ElCheckbox
           v-if="feat.rememberMe"
-          v-model:checked="rememberMe"
+          v-model="rememberMe"
           class="c-login__remember"
         >
           {{ t('cl_remember', '记住我') }}
-        </NCheckbox>
+        </ElCheckbox>
         <button
           type="button"
           v-if="feat.forgotPassword"
@@ -116,22 +116,22 @@
           {{ t('cl_forgot', '忘记密码？') }}
         </button>
       </div>
-    </NForm>
+    </ElForm>
 
     <!-- ===== 验证码登录表单 ===== -->
-    <NForm
+    <ElForm
       v-show="activeTab === 'captcha'"
       ref="captchaFormRef"
       :model="captchaForm"
       :rules="captchaRules"
       class="c-login__form"
     >
-      <NFormItem
-        path="account"
+      <ElFormItem
+        prop="account"
         class="c-login__form-item"
       >
-        <NInput
-          v-model:value="captchaForm.account"
+        <ElInput
+          v-model="captchaForm.account"
           :placeholder="t('cl_phone_ph', '请输入手机号')"
           clearable
           maxlength="11"
@@ -143,16 +143,16 @@
               class="c-login__input-icon"
             />
           </template>
-        </NInput>
-      </NFormItem>
+        </ElInput>
+      </ElFormItem>
 
-      <NFormItem
-        path="code"
+      <ElFormItem
+        prop="code"
         class="c-login__form-item"
       >
         <div class="c-login__code-row">
-          <NInput
-            v-model:value="captchaForm.code"
+          <ElInput
+            v-model="captchaForm.code"
             :placeholder="t('cl_code_ph', '请输入验证码')"
             clearable
             class="c-login__code-input"
@@ -165,8 +165,8 @@
                 class="c-login__input-icon"
               />
             </template>
-          </NInput>
-          <NButton
+          </ElInput>
+          <ElButton
             :disabled="countdown > 0 || !captchaForm.account"
             class="c-login__send-code-btn"
             @click="handleSendCode"
@@ -176,10 +176,10 @@
                 ? `${countdown}s ${t('cl_resend', '后重发')}`
                 : t('cl_get_code', '获取验证码')
             }}
-          </NButton>
+          </ElButton>
         </div>
-      </NFormItem>
-    </NForm>
+      </ElFormItem>
+    </ElForm>
 
     <!-- ===== 人机验证拼图（仅密码登录模式） ===== -->
     <div
@@ -202,10 +202,11 @@
     </div>
 
     <!-- ===== 登录按钮（密码和验证码模式） ===== -->
-    <NButton
+    <ElButton
+      class="w-full c-login__submit-btn"
       v-if="activeTab === 'password' || activeTab === 'captcha'"
       type="primary"
-      block
+      data-ui-block
       :loading="props.loading || submitting"
       :disabled="
         props.loading ||
@@ -213,7 +214,6 @@
         props.submitDisabled ||
         (activeTab === 'password' && feat.captchaVerify && !captchaValid)
       "
-      class="c-login__submit-btn"
       @click="
         activeTab === 'password'
           ? handlePasswordSubmit()
@@ -225,17 +225,17 @@
           ? t('cl_verify_first', '请先完成人机验证')
           : t('cl_login_btn', '登 录')
       }}
-    </NButton>
+    </ElButton>
 
     <!-- ===== 返回按钮（验证码子视图） ===== -->
-    <NButton
+    <ElButton
+      class="w-full c-login__back-btn"
       v-if="activeTab === 'captcha'"
-      block
-      class="c-login__back-btn"
+      data-ui-block
       @click="activeTab = defaultMode"
     >
       {{ t('cl_back', '返回') }}
-    </NButton>
+    </ElButton>
 
     <!-- ===== 扫码登录面板 ===== -->
     <div
@@ -275,9 +275,9 @@
         />
         {{ t('cl_qr_hint', '打开手机扫码后点击「确认」即可登录') }}
       </p>
-      <NButton
+      <ElButton
         text
-        size="tiny"
+        size="small"
         class="c-login__qr-refresh"
         @click="handleQrcodeRefresh"
       >
@@ -288,33 +288,33 @@
           />
         </template>
         {{ t('cl_qr_refresh', '二维码已失效？点击刷新') }}
-      </NButton>
+      </ElButton>
     </div>
 
     <!-- ===== 返回按钮（扫码子视图，在二维码下方） ===== -->
-    <NButton
+    <ElButton
+      class="w-full c-login__back-btn"
       v-if="activeTab === 'qrcode'"
-      block
-      class="c-login__back-btn"
+      data-ui-block
       @click="activeTab = defaultMode"
     >
       {{ t('cl_back', '返回') }}
-    </NButton>
+    </ElButton>
 
     <!-- ===== 注册表单 ===== -->
-    <NForm
+    <ElForm
       v-show="activeTab === 'register'"
       ref="registerFormRef"
       :model="registerForm"
       :rules="registerRules"
       class="c-login__form"
     >
-      <NFormItem
-        path="phone"
+      <ElFormItem
+        prop="phone"
         class="c-login__form-item"
       >
-        <NInput
-          v-model:value="registerForm.phone"
+        <ElInput
+          v-model="registerForm.phone"
           :placeholder="t('cl_phone_ph', '请输入手机号')"
           clearable
           maxlength="11"
@@ -326,16 +326,16 @@
               class="c-login__input-icon"
             />
           </template>
-        </NInput>
-      </NFormItem>
+        </ElInput>
+      </ElFormItem>
 
-      <NFormItem
-        path="code"
+      <ElFormItem
+        prop="code"
         class="c-login__form-item"
       >
         <div class="c-login__code-row">
-          <NInput
-            v-model:value="registerForm.code"
+          <ElInput
+            v-model="registerForm.code"
             :placeholder="t('cl_code_ph', '请输入验证码')"
             clearable
             class="c-login__code-input"
@@ -347,8 +347,8 @@
                 class="c-login__input-icon"
               />
             </template>
-          </NInput>
-          <NButton
+          </ElInput>
+          <ElButton
             :disabled="regCountdown > 0 || !registerForm.phone"
             class="c-login__send-code-btn"
             @click="handleRegSendCode"
@@ -358,18 +358,18 @@
                 ? `${regCountdown}s ${t('cl_resend', '后重发')}`
                 : t('cl_get_code', '获取验证码')
             }}
-          </NButton>
+          </ElButton>
         </div>
-      </NFormItem>
+      </ElFormItem>
 
-      <NFormItem
-        path="password"
+      <ElFormItem
+        prop="password"
         class="c-login__form-item"
       >
-        <NInput
-          v-model:value="registerForm.password"
+        <ElInput
+          v-model="registerForm.password"
           type="password"
-          show-password-on="click"
+          show-password
           :placeholder="t('cl_password_ph', '请输入密码')"
         >
           <template #prefix>
@@ -379,17 +379,17 @@
               class="c-login__input-icon"
             />
           </template>
-        </NInput>
-      </NFormItem>
+        </ElInput>
+      </ElFormItem>
 
-      <NFormItem
-        path="confirmPassword"
+      <ElFormItem
+        prop="confirmPassword"
         class="c-login__form-item"
       >
-        <NInput
-          v-model:value="registerForm.confirmPassword"
+        <ElInput
+          v-model="registerForm.confirmPassword"
           type="password"
-          show-password-on="click"
+          show-password
           :placeholder="t('cl_confirm_pw_ph', '请再次输入密码')"
           @keyup.enter="handleRegisterSubmit"
         >
@@ -400,79 +400,79 @@
               class="c-login__input-icon"
             />
           </template>
-        </NInput>
-      </NFormItem>
-    </NForm>
+        </ElInput>
+      </ElFormItem>
+    </ElForm>
 
     <!-- ===== 注册确认按钮 ===== -->
-    <NButton
+    <ElButton
+      class="w-full c-login__submit-btn"
       v-if="activeTab === 'register'"
       type="primary"
-      block
+      data-ui-block
       :loading="props.loading || submitting"
       :disabled="props.loading || props.submitDisabled || submitting"
-      class="c-login__submit-btn"
       @click="handleRegisterSubmit"
     >
       {{ t('cl_confirm', '确认') }}
-    </NButton>
+    </ElButton>
 
     <!-- ===== 注册视图返回按钮 ===== -->
-    <NButton
+    <ElButton
+      class="w-full c-login__back-btn"
       v-if="activeTab === 'register'"
-      block
-      class="c-login__back-btn"
+      data-ui-block
       @click="activeTab = defaultMode"
     >
       {{ t('cl_back', '返回') }}
-    </NButton>
+    </ElButton>
 
     <!-- ===== 登录方式切换（仅密码登录默认视图显示） ===== -->
     <div
       v-if="activeTab !== 'register' && switchModes.length > 0"
       class="c-login__mode-switch"
     >
-      <NButton
+      <ElButton
         v-if="feat.passwordLogin && activeTab !== 'password'"
         class="c-login__mode-btn"
         size="small"
         @click="activeTab = 'password'"
-        >{{ t('cl_password_login', '密码登录') }}</NButton
+        >{{ t('cl_password_login', '密码登录') }}</ElButton
       >
-      <NButton
+      <ElButton
         v-if="feat.captchaLogin && activeTab !== 'captcha'"
         class="c-login__mode-btn"
         size="small"
         @click="activeTab = 'captcha'"
       >
         {{ t('cl_captcha_login', '验证码登录') }}
-      </NButton>
-      <NButton
+      </ElButton>
+      <ElButton
         v-if="feat.qrcodeLogin && activeTab !== 'qrcode'"
         class="c-login__mode-btn"
         size="small"
         @click="activeTab = 'qrcode'"
       >
         {{ t('cl_qr_login', '扫码登录') }}
-      </NButton>
+      </ElButton>
     </div>
 
     <!-- ===== 其他登录方式（仅密码登录默认视图显示） ===== -->
     <template
       v-if="activeTab === 'password' && feat.socialLogin && socialList.length"
     >
-      <NDivider class="c-login__divider">{{
+      <ElDivider class="c-login__divider">{{
         t('cl_social_login', '其他账号登录')
-      }}</NDivider>
+      }}</ElDivider>
       <div class="c-login__social-row">
-        <NTooltip
+        <ElTooltip
           v-for="provider in socialList"
           :key="provider.key"
           trigger="hover"
           placement="top"
         >
-          <template #trigger>
-            <NButton
+          <template #default>
+            <ElButton
               circle
               :aria-label="provider.label"
               class="c-login__social-btn"
@@ -484,10 +484,9 @@
                   :size="16"
                 />
               </template>
-            </NButton>
-          </template>
-          {{ provider.label }}
-        </NTooltip>
+            </ElButton> </template
+          ><template #content> {{ provider.label }}</template>
+        </ElTooltip>
       </div>
     </template>
 
@@ -496,9 +495,9 @@
       v-if="activeTab !== 'register' && feat.register"
       class="c-login__register-row"
     >
-      <NText class="c-login__register-hint">{{
+      <ElText class="c-login__register-hint">{{
         t('cl_no_account', '还没有账号？')
-      }}</NText>
+      }}</ElText>
       <button
         type="button"
         class="c-login__register-link"
@@ -512,6 +511,20 @@
 
 <script setup lang="ts">
   import {
+    ElButton,
+    ElCheckbox,
+    ElDivider,
+    ElForm,
+    ElFormItem,
+    ElInput,
+    ElText,
+    ElTooltip,
+    type FormInstance as FormInst,
+    type FormItemRule,
+    type FormRules,
+  } from 'element-plus'
+
+  import {
     computed,
     onMounted,
     onUnmounted,
@@ -521,7 +534,6 @@
     watch,
     type Ref,
   } from 'vue'
-  import type { FormInst, FormItemRule, FormRules } from 'naive-ui'
   import C_Icon from '../C_Icon/index.vue'
   import { useLoginLocale } from './locale'
   import { useComponentTheme } from '../../composables/useComponentTheme'

@@ -1,7 +1,7 @@
 /*
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-10-31
- * @Description: 表单与表格编辑弹窗共用的视口约束及原生 Card 分区样式
+ * @Description: 表单与表格编辑弹窗共用的视口约束及Element Plus Dialog 分区样式
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type { CSSProperties } from 'vue'
@@ -32,7 +32,7 @@ export function resolveFormModalStyles(
       minHeight: compact ? '40px' : '46px',
       padding: `${compact ? 8 : 12}px ${gutter}`,
       fontSize: '15px',
-      borderBottom: '1px solid var(--n-border-color)',
+      borderBottom: '1px solid var(--el-border-color-lighter)',
       flexShrink: 0,
     },
     content: {
@@ -42,8 +42,8 @@ export function resolveFormModalStyles(
     },
     footer: {
       padding: `${compact ? 8 : 10}px ${gutter}`,
-      background: 'var(--n-action-color)',
-      borderTop: '1px solid var(--n-border-color)',
+      background: 'var(--el-fill-color-lighter)',
+      borderTop: '1px solid var(--el-border-color-lighter)',
       flexShrink: 0,
     },
   } satisfies Record<string, CSSProperties>

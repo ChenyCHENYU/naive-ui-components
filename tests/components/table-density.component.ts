@@ -1,7 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NConfigProvider, NDataTable, NInput, NPagination } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
+import TablePagination from '../../src/components/C_Table/components/TablePagination'
+import { ElInput } from 'element-plus'
 import C_Table from '../../src/components/C_Table/index.vue'
 import C_ActionBar from '../../src/components/C_ActionBar/index.vue'
 import type { TableInstance } from '../../src/components/C_Table/types'
@@ -20,9 +22,14 @@ describe('C_Table density and mode integration', () => {
       },
     })
     await flushPromises()
-    const initial = wrapper.getComponent(NDataTable).props('themeOverrides')
-    await wrapper.findAll('.n-checkbox')[1].trigger('click')
-    expect(wrapper.getComponent(NDataTable).props('themeOverrides')).toBe(
+    const initial = wrapper.getComponent(TableSurface).props('themeOverrides')
+    await wrapper
+      .findAll<HTMLInputElement>('.el-checkbox input')[1]
+      .setValue(
+        !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+          .checked
+      )
+    expect(wrapper.getComponent(TableSurface).props('themeOverrides')).toBe(
       initial
     )
     await wrapper.setProps({
@@ -32,7 +39,7 @@ describe('C_Table density and mode integration', () => {
       ],
     })
     await flushPromises()
-    expect(wrapper.getComponent(NDataTable).props('themeOverrides')).toBe(
+    expect(wrapper.getComponent(TableSurface).props('themeOverrides')).toBe(
       initial
     )
   })
@@ -50,11 +57,11 @@ describe('C_Table density and mode integration', () => {
       },
     })
     await flushPromises()
-    const table = wrapper.getComponent(NDataTable)
+    const table = wrapper.getComponent(TableSurface)
     const value = (name: string) => table.element.style.getPropertyValue(name)
     expect(table.props('size')).toBe('small')
-    expect(value('--n-td-padding')).toBe('2px 8px')
-    expect(value('--n-th-padding')).toBe('4px 8px')
+    expect(value('--c-table-cell-padding')).toBe('2px 8px')
+    expect(value('--c-table-header-padding')).toBe('4px 8px')
     await wrapper.setProps({
       config: {
         density: 'default',
@@ -63,8 +70,8 @@ describe('C_Table density and mode integration', () => {
       },
     })
     expect(table.props('size')).toBe('medium')
-    expect(value('--n-td-padding')).toBe('12px')
-    expect(value('--n-th-padding')).toBe('12px')
+    expect(value('--c-table-cell-padding')).toBe('6px 10px')
+    expect(value('--c-table-header-padding')).toBe('7px 10px')
   })
 
   test.each(['config', 'attrs'] as const)(
@@ -84,14 +91,14 @@ describe('C_Table density and mode integration', () => {
         attrs: source === 'attrs' ? { size: 'large' } : {},
       })
       await flushPromises()
-      const table = wrapper.getComponent(NDataTable)
+      const table = wrapper.getComponent(TableSurface)
       expect(table.props('size')).toBe('large')
-      expect(table.element.style.getPropertyValue('--n-td-padding')).toBe(
-        '12px'
-      )
-      expect(table.element.style.getPropertyValue('--n-th-padding')).toBe(
-        '12px'
-      )
+      expect(
+        table.element.style.getPropertyValue('--c-table-cell-padding')
+      ).toBe('9px 12px')
+      expect(
+        table.element.style.getPropertyValue('--c-table-header-padding')
+      ).toBe('9px 12px')
     }
   )
 
@@ -116,70 +123,48 @@ describe('C_Table density and mode integration', () => {
       })
     )
     await flushPromises()
-    const table = wrapper.getComponent(NDataTable)
-    expect(table.element.style.getPropertyValue('--n-td-padding')).toBe(
+    const table = wrapper.getComponent(TableSurface)
+    expect(table.element.style.getPropertyValue('--c-table-cell-padding')).toBe(
       '3px 14px'
     )
-    expect(table.element.style.getPropertyValue('--n-th-padding')).toBe(
-      '6px 14px'
-    )
+    expect(
+      table.element.style.getPropertyValue('--c-table-header-padding')
+    ).toBe('6px 14px')
     padding.value = '9px 14px'
     await flushPromises()
-    expect(table.element.style.getPropertyValue('--n-th-padding')).toBe(
-      '9px 14px'
-    )
+    expect(
+      table.element.style.getPropertyValue('--c-table-header-padding')
+    ).toBe('9px 14px')
   })
 
-  test('compact geometry overrides provider padding while keeping nested colors and native sibling styles isolated', async () => {
+  test('compact geometry and explicit instance colors remain isolated across sibling grids', async () => {
     const tableProps = {
       columns: [{ key: 'name', title: 'Name' }],
       data: [{ id: 1, name: 'One' }],
-      config: {
-        density: 'compact',
-        pagination: false,
-        toolbar: { show: false },
-      } as const,
+      config: { density: 'compact' as const, pagination: false as const },
     }
     const wrapper = mount(
       defineComponent({
         setup: () => () =>
-          h('div', [
-            h(
-              NConfigProvider,
-              {
-                themeOverrides: {
-                  DataTable: {
-                    tdPaddingSmall: '6px 10px',
-                    thPaddingSmall: '5px 10px',
-                    tdColor: '#102030',
-                  },
-                },
+          h('section', [
+            h(C_Table, {
+              ...tableProps,
+              class: 'compact-a',
+              themeOverrides: { tdColor: '#102030' },
+            }),
+            h(C_Table, {
+              ...tableProps,
+              class: 'compact-b',
+              themeOverrides: {
+                tdPaddingSmall: '9px 14px',
+                tdColor: '#506070',
               },
-              () => [
-                h(C_Table, { ...tableProps, class: 'outer-compact' }),
-                h(C_Table, {
-                  ...tableProps,
-                  class: 'local-compact',
-                  themeOverrides: { tdPaddingSmall: '9px 14px' },
-                }),
-                h(
-                  NConfigProvider,
-                  {
-                    themeOverrides: {
-                      DataTable: {
-                        tdPaddingSmall: '7px 11px',
-                        tdColor: '#506070',
-                      },
-                    },
-                  },
-                  () => h(C_Table, { ...tableProps, class: 'nested-compact' })
-                ),
-              ]
-            ),
-            h(NDataTable, {
+            }),
+            h(TableSurface, {
               class: 'native-sibling',
-              columns: tableProps.columns,
-              data: tableProps.data,
+              columns: [{ key: 'name', title: 'Name' }],
+              data: [{ id: 1, name: 'One' }],
+              rowKey: row => Number(row.id),
               size: 'small',
             }),
           ]),
@@ -188,15 +173,13 @@ describe('C_Table density and mode integration', () => {
     await flushPromises()
     const value = (selector: string, name: string) =>
       wrapper.get<HTMLElement>(selector).element.style.getPropertyValue(name)
-    expect(value('.outer-compact', '--n-td-padding')).toBe('2px 8px')
-    expect(value('.outer-compact', '--n-th-padding')).toBe('4px 8px')
-    expect(value('.outer-compact', '--n-td-color')).toBe('#102030')
-    expect(value('.local-compact', '--n-td-padding')).toBe('9px 14px')
-    expect(value('.nested-compact', '--n-td-padding')).toBe('2px 8px')
-    expect(value('.nested-compact', '--n-th-padding')).toBe('4px 8px')
-    expect(value('.nested-compact', '--n-td-color')).toBe('#506070')
-    expect(value('.native-sibling', '--n-td-padding')).toBe('8px')
-    expect(value('.native-sibling', '--n-th-padding')).toBe('8px')
+    expect(value('.compact-a', '--c-table-cell-padding')).toBe('2px 8px')
+    expect(value('.compact-a', '--c-table-header-padding')).toBe('4px 8px')
+    expect(value('.compact-a', '--c-table-body-bg')).toBe('#102030')
+    expect(value('.compact-b', '--c-table-cell-padding')).toBe('9px 14px')
+    expect(value('.compact-b', '--c-table-body-bg')).toBe('#506070')
+    expect(value('.native-sibling', '--c-table-cell-padding')).toBe('3px 8px')
+    expect(value('.native-sibling', '--c-table-body-bg')).toBe('')
   })
 
   test('CRUD persistence adapters do not execute until confirmation; explicit edit launchers win', async () => {
@@ -219,14 +202,14 @@ describe('C_Table density and mode integration', () => {
     await wrapper.get('[title="编辑"]').trigger('click')
     await flushPromises()
     expect(
-      wrapper.getComponent(NDataTable).findComponent(NInput).exists()
+      wrapper.getComponent(TableSurface).findComponent(ElInput).exists()
     ).toBe(true)
     expect(persistenceAdapter).not.toHaveBeenCalled()
     expect(save).not.toHaveBeenCalled()
     wrapper
-      .getComponent(NDataTable)
-      .getComponent(NInput)
-      .vm.$emit('update:value', 'Changed')
+      .getComponent(TableSurface)
+      .getComponent(ElInput)
+      .vm.$emit('update:modelValue', 'Changed')
     await (wrapper.vm as unknown as TableInstance).saveEdit()
     expect(save).toHaveBeenCalledTimes(1)
     expect(save.mock.calls[0][0]).toMatchObject({ id: 1, name: 'Changed' })
@@ -238,7 +221,7 @@ describe('C_Table density and mode integration', () => {
     await flushPromises()
     expect(override).toHaveBeenCalledTimes(1)
     expect(
-      wrapper.getComponent(NDataTable).findComponent(NInput).exists()
+      wrapper.getComponent(TableSurface).findComponent(ElInput).exists()
     ).toBe(false)
     wrapper.unmount()
   })
@@ -258,19 +241,21 @@ describe('C_Table density and mode integration', () => {
     const api = wrapper.vm as unknown as TableInstance
     api.startEdit(1)
     await flushPromises()
-    expect(wrapper.getComponent(NDataTable).props('size')).toBe('small')
+    expect(wrapper.getComponent(TableSurface).props('size')).toBe('small')
     expect(
-      wrapper.getComponent(NDataTable).getComponent(NInput).props('size')
+      wrapper.getComponent(TableSurface).getComponent(ElInput).props('size')
     ).toBe('small')
-    expect(wrapper.getComponent(NPagination).props('size')).toBe('small')
+    expect(wrapper.getComponent(TablePagination).props('pagination').size).toBe(
+      'small'
+    )
     expect(wrapper.getComponent(C_ActionBar).props('config')).toMatchObject({
       size: 'small',
       compact: true,
     })
     wrapper
-      .getComponent(NDataTable)
-      .getComponent(NInput)
-      .vm.$emit('update:value', 'Draft')
+      .getComponent(TableSurface)
+      .getComponent(ElInput)
+      .vm.$emit('update:modelValue', 'Draft')
     await flushPromises()
     await wrapper.setProps({
       config: {
@@ -281,25 +266,28 @@ describe('C_Table density and mode integration', () => {
     })
     expect(api.getEditingData()?.name).toBe('Draft')
     expect(
-      wrapper.getComponent(NDataTable).getComponent(NInput).props('size')
+      wrapper.getComponent(TableSurface).getComponent(ElInput).props('size')
     ).toBe('large')
-    expect(wrapper.getComponent(NDataTable).props('size')).toBe('large')
+    expect(wrapper.getComponent(TableSurface).props('size')).toBe('large')
     expect(wrapper.classes()).toContain('c-table-wrapper--comfortable')
     await wrapper.setProps({ config: { density: 'compact', edit: 'cell' } })
     expect(
-      wrapper.getComponent(NDataTable).findComponent(NInput).exists()
+      wrapper.getComponent(TableSurface).findComponent(ElInput).exists()
     ).toBe(false)
     api.startEdit(1, 'name')
     await flushPromises()
     expect(
-      wrapper.getComponent(NDataTable).getComponent(NInput).props('value')
+      wrapper
+        .getComponent(TableSurface)
+        .getComponent(ElInput)
+        .props('modelValue')
     ).toBe('Original')
     expect(
-      wrapper.getComponent(NDataTable).getComponent(NInput).props('size')
+      wrapper.getComponent(TableSurface).getComponent(ElInput).props('size')
     ).toBe('small')
     await wrapper.setProps({ config: { edit: 'none' } })
     expect(
-      wrapper.getComponent(NDataTable).findComponent(NInput).exists()
+      wrapper.getComponent(TableSurface).findComponent(ElInput).exists()
     ).toBe(false)
     expect(wrapper.classes()).not.toContain('c-table-wrapper--compact')
     expect(wrapper.emitted('update:data')).toBeUndefined()

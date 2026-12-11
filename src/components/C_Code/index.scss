@@ -140,8 +140,8 @@
   background-color: var(--c-code-fullscreen-bg);
 }
 
-// 高亮与纯文本共用内容容器；只覆盖组件表面，不重写 Naive 内部变量。
-:deep(.n-code) {
+// 高亮与纯文本共用内容容器；只覆盖组件表面（含全屏模式）。
+:deep(.c-code-renderer .hljs) {
   background: transparent;
   margin: 0;
 }

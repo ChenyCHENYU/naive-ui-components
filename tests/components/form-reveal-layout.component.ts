@@ -1,3 +1,4 @@
+import { ElSteps, ElTabs } from 'element-plus'
 import { afterEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import {
@@ -8,23 +9,6 @@ import {
   ref,
   type Component,
 } from 'vue'
-import {
-  NAlert,
-  NBadge,
-  NButton,
-  NCard,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NProgress,
-  NSlider,
-  NSpace,
-  NStep,
-  NSteps,
-  NSwitch,
-  NTabPane,
-  NTabs,
-} from 'naive-ui'
 import C_Form from '../../src/components/C_Form/index.vue'
 import GridLayout from '../../src/components/C_Form/layouts/Grid/index.vue'
 import type {
@@ -33,23 +17,6 @@ import type {
   FormRecord,
 } from '../../src/components/C_Form/types'
 
-const components = {
-  NAlert,
-  NBadge,
-  NButton,
-  NCard,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NProgress,
-  NSlider,
-  NSpace,
-  NStep,
-  NSteps,
-  NSwitch,
-  NTabPane,
-  NTabs,
-}
 const Form = C_Form<FormRecord>
 const field = (prop: string, extra: Partial<FormOption> = {}): FormOption => ({
   type: 'input',
@@ -64,7 +31,6 @@ const mountForm = (
   mount(Form, {
     attachTo: document.body,
     props: { options, config },
-    global: { components },
   })
 const api = (wrapper: ReturnType<typeof mountForm>) =>
   wrapper.vm as unknown as FormInstance
@@ -122,61 +88,61 @@ const gridProps = (grid: Record<string, unknown>) => ({
   layoutConfig: { grid },
 })
 
+function gridSpans(wrapper: {
+  findAll<T extends Element>(selector: string): { element: T }[]
+}) {
+  return wrapper
+    .findAll<HTMLElement>('.grid-item')
+    .map(item => Number(item.element.style.gridColumn.split('span ').at(-1)))
+}
+
 test('opt-in minimum field width follows the pane width and preserves explicit offsets and suffixes', async () => {
   const resize = resizing()
   const props = gridProps({ cols: 24, minItemWidth: 300, xGap: 16, yGap: 8 })
-  props.options[0].layout = { span: 6, offset: 2, suffix: true }
-  const wrapper = mount(GridLayout, { props, global: { components } })
+  props.options[0].layout = { span: 6, offset: 2 }
+  props.options[1].layout = { suffix: true }
+  const wrapper = mount(GridLayout, { props })
   resize.current().emit(1600)
   await nextTick()
-  expect(
-    wrapper.findAllComponents(NGridItem).map(item => item.props('span'))
-  ).toEqual([6, 5])
+  expect(gridSpans(wrapper)).toEqual([8, 5])
   resize.current().emit(1000)
   await nextTick()
+  expect(gridSpans(wrapper)).toEqual([10, 8])
   expect(
-    wrapper.findAllComponents(NGridItem).map(item => item.props('span'))
-  ).toEqual([8, 8])
-  expect(wrapper.findComponent(NGridItem).props()).toMatchObject({
-    offset: 2,
-    suffix: true,
-  })
-  expect(wrapper.findComponent(NGrid).props()).toMatchObject({
-    cols: 24,
-    xGap: 16,
-    yGap: 8,
-  })
+    wrapper.get<HTMLElement>('.grid-item').element.style.marginInlineStart
+  ).toContain('calc(')
+  const grid = wrapper.get<HTMLElement>('.grid-container').element.style
+  expect(grid.gridTemplateColumns).toBe('repeat(24, minmax(0, 1fr))')
+  expect(grid.columnGap).toBe('16px')
+  expect(grid.rowGap).toBe('8px')
+  expect(
+    wrapper.findAll<HTMLElement>('.grid-item')[1]?.element.style.gridColumn
+  ).toBe('17 / span 8')
   resize.current().emit(400)
   await nextTick()
-  expect(
-    wrapper.findAllComponents(NGridItem).map(item => item.props('span'))
-  ).toEqual([19, 24])
+  expect(gridSpans(wrapper)).toEqual([21, 24])
   resize.current().emit(200)
   await nextTick()
-  expect(
-    wrapper.findAllComponents(NGridItem).map(item => item.props('span'))
-  ).toEqual([24, 24])
+  expect(gridSpans(wrapper)).toEqual([24, 24])
 })
 
 test('omitted minimum width and responsive=false keep the existing explicit numeric layout', async () => {
   const resize = resizing()
   const props = gridProps({ cols: 24, xGap: 16 })
   props.options[0].layout = { span: 6, offset: 2 }
-  const wrapper = mount(GridLayout, { props, global: { components } })
+  const wrapper = mount(GridLayout, { props })
   resize.current().emit(200)
   await nextTick()
-  expect(
-    wrapper.findAllComponents(NGridItem).map(item => item.props('span'))
-  ).toEqual([6, 12])
+  expect(gridSpans(wrapper)).toEqual([8, 12])
   await wrapper.setProps({
     layoutConfig: {
       grid: { cols: 24, minItemWidth: 300, responsive: false, xGap: 16 },
     },
   })
+  expect(gridSpans(wrapper)).toEqual([8, 12])
   expect(
-    wrapper.findAllComponents(NGridItem).map(item => item.props('span'))
-  ).toEqual([6, 12])
-  expect(wrapper.findComponent(NGrid).props('xGap')).toBe(16)
+    wrapper.get<HTMLElement>('.grid-container').element.style.columnGap
+  ).toBe('16px')
 })
 
 test('minimum width observes only active KeepAlive containers and ignores stale observer callbacks', async () => {
@@ -194,11 +160,11 @@ test('minimum width observes only active KeepAlive containers and ignores stale 
             : h('div'),
       })
   )
-  const wrapper = mount(Host, { global: { components } })
+  const wrapper = mount(Host, {})
   const first = resize.current()
   first.emit(1000)
   await nextTick()
-  expect(wrapper.findComponent(NGridItem).props('span')).toBe(8)
+  expect(gridSpans(wrapper)[0]).toBe(8)
   shown.value = false
   await nextTick()
   expect(first.disconnect).toHaveBeenCalled()
@@ -207,10 +173,10 @@ test('minimum width observes only active KeepAlive containers and ignores stale 
   await nextTick()
   const resumed = resize.current()
   expect(resumed).not.toBe(first)
-  expect(wrapper.findComponent(NGridItem).props('span')).toBe(8)
+  expect(gridSpans(wrapper)[0]).toBe(8)
   resumed.emit(640)
   await nextTick()
-  expect(wrapper.findComponent(NGridItem).props('span')).toBe(12)
+  expect(gridSpans(wrapper)[0]).toBe(12)
   wrapper.unmount()
   expect(resumed.disconnect).toHaveBeenCalled()
 })
@@ -259,15 +225,15 @@ test('reveal changes the configured tab and respects disabled tabs and before-ch
     }
   )
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NTabs).exists()).toBe(true)
+    expect(wrapper.findComponent(ElTabs).exists()).toBe(true)
   )
   await flushPromises()
   expect(await api(wrapper).revealField('b')).toBe(true)
   expect(document.activeElement).toBe(input(wrapper, 'b'))
-  expect(wrapper.findComponent(NTabs).props('value')).toBe('b')
+  expect(wrapper.findComponent(ElTabs).props('modelValue')).toBe('b')
   expect(await api(wrapper).revealField('blocked')).toBe(false)
   expect(await api(wrapper).revealField('disabled')).toBe(false)
-  expect(wrapper.findComponent(NTabs).props('value')).toBe('b')
+  expect(wrapper.findComponent(ElTabs).props('modelValue')).toBe('b')
 })
 
 test('reveal expands only the target card group and leaves field data and validation unchanged', async () => {
@@ -318,14 +284,14 @@ test('reveal uses the visible step mapping and does not bypass configured valida
     }
   )
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NSteps).exists()).toBe(true)
+    expect(wrapper.findComponent(ElSteps).exists()).toBe(true)
   )
   await flushPromises()
   expect(await api(wrapper).revealField('b')).toBe(false)
-  expect(wrapper.findComponent(NSteps).props('current')).toBe(1)
+  expect(wrapper.findComponent(ElSteps).props('active')).toBe(0)
   await api(wrapper).setFieldValue('a', 'valid')
   expect(await api(wrapper).revealField('b')).toBe(true)
-  expect(wrapper.findComponent(NSteps).props('current')).toBe(2)
+  expect(wrapper.findComponent(ElSteps).props('active')).toBe(1)
   expect(document.activeElement).toBe(input(wrapper, 'b'))
 })
 
@@ -398,7 +364,7 @@ test('queued reveal cancels an old guarded tab transition without old focus or s
     }
   )
   await vi.waitFor(() =>
-    expect(wrapper.findComponent(NTabs).exists()).toBe(true)
+    expect(wrapper.findComponent(ElTabs).exists()).toBe(true)
   )
   await flushPromises()
   const old = api(wrapper).revealField('b')
@@ -407,7 +373,7 @@ test('queued reveal cancels an old guarded tab transition without old focus or s
   waiting.resolve(true)
   expect(await old).toBe(false)
   expect(await latest).toBe(true)
-  expect(wrapper.findComponent(NTabs).props('value')).toBe('c')
+  expect(wrapper.findComponent(ElTabs).props('modelValue')).toBe('c')
   expect(document.activeElement).toBe(input(wrapper, 'c'))
 })
 
@@ -452,7 +418,6 @@ test('KeepAlive deactivation cancels focus work and reactivation can reveal agai
   )
   const wrapper = mount(Host, {
     attachTo: document.body,
-    global: { components },
   })
   await flushPromises()
   const target = wrapper.get<HTMLInputElement>(

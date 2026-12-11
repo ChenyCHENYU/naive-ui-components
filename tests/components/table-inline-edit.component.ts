@@ -2,7 +2,8 @@
 import { expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, KeepAlive, nextTick, shallowRef, ref } from 'vue'
-import { NInput, NInputNumber, NDataTable } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
+import { ElInput, ElInputNumber } from 'element-plus'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type {
   NormalTableColumn,
@@ -60,15 +61,17 @@ test('inline renders every editable cell and merges same-tick updates without sa
   })
   const original = rows.value
   const names = wrapper
-    .findAllComponents(NInput)
+    .findAllComponents(ElInput)
     .filter(input => input.props('placeholder') === '请输入名称')
   expect(names).toHaveLength(2)
-  expect(wrapper.findAllComponents(NInputNumber)).toHaveLength(2)
+  expect(wrapper.findAllComponents(ElInputNumber)).toHaveLength(2)
   expect(wrapper.text()).not.toContain('操作')
-  names[0].vm.$emit('update:value', '0.01000')
-  wrapper.findAllComponents(NInputNumber)[0].vm.$emit('update:value', 0)
-  names[1].vm.$emit('update:value', 'ND')
-  wrapper.findAllComponents(NInputNumber)[1].vm.$emit('update:value', null)
+  names[0].vm.$emit('update:modelValue', '0.01000')
+  wrapper.findAllComponents(ElInputNumber)[0].vm.$emit('update:modelValue', 0)
+  names[1].vm.$emit('update:modelValue', 'ND')
+  wrapper
+    .findAllComponents(ElInputNumber)[1]
+    .vm.$emit('update:modelValue', null)
   await nextTick()
   expect(rows.value).toEqual([
     { id: 0, name: '0.01000', quantity: 0 },
@@ -90,15 +93,15 @@ test('sorted inline cells retain source row identity and source-index permission
       editable: (_row, index) => index === 1,
     },
   ])
-  wrapper.getComponent(NDataTable).vm.$emit('update:sorter', {
+  wrapper.getComponent(TableSurface).vm.$emit('update:sorter', {
     columnKey: 'name',
     order: 'descend',
     sorter: 'default',
   })
   await nextTick()
-  expect(wrapper.findAllComponents(NInput)).toHaveLength(1)
-  expect(wrapper.getComponent(NInput).props('value')).toBe('B')
-  wrapper.getComponent(NInput).vm.$emit('update:value', 'sorted')
+  expect(wrapper.findAllComponents(ElInput)).toHaveLength(1)
+  expect(wrapper.getComponent(ElInput).props('modelValue')).toBe('B')
+  wrapper.getComponent(ElInput).vm.$emit('update:modelValue', 'sorted')
   await nextTick()
   expect(rows.value.map(row => row.name)).toEqual(['A', 'sorted'])
   wrapper.unmount()
@@ -251,11 +254,11 @@ test('inline does not keep an unacknowledged model as a hidden draft after the t
     },
   })
   const name = wrapper
-    .findAllComponents(NInput)
+    .findAllComponents(ElInput)
     .find(input => input.props('placeholder') === '请输入名称')!
-  name.vm.$emit('update:value', 'ignored-by-parent')
+  name.vm.$emit('update:modelValue', 'ignored-by-parent')
   await nextTick()
-  wrapper.findAllComponents(NInputNumber)[0].vm.$emit('update:value', 0)
+  wrapper.findAllComponents(ElInputNumber)[0].vm.$emit('update:modelValue', 0)
   expect(wrapper.emitted('update:data')?.at(-1)?.[0]).toEqual([
     { id: 0, name: 'A', quantity: 0 },
     rows[1],
@@ -298,10 +301,10 @@ test('inline keeps explicit business actions and switches back to save/cancel ce
     actions: { render: () => h('button', '业务处理') },
   })
   expect(wrapper.text()).toContain('业务处理')
-  const stale = wrapper.getComponent(NInput).props('onUpdate:value')
+  const stale = wrapper.getComponent(ElInput).props('onUpdate:modelValue')
   config.value = { ...config.value, edit: 'cell' }
   await nextTick()
-  expect(wrapper.findAllComponents(NInput)).toHaveLength(0)
+  expect(wrapper.findAllComponents(ElInput)).toHaveLength(0)
   if (typeof stale === 'function')
     Reflect.apply(stale, undefined, ['old-inline'])
   expect(rows.value[0].name).toBe('A')

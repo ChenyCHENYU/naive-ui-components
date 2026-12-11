@@ -3,18 +3,18 @@
   import {
     FORM_GLOBAL_CONFIG_KEY,
     type FormConfig,
-  } from '@robot-admin/naive-ui-components/config'
-  import { C_Date } from '@robot-admin/naive-ui-components/C_Date'
-  import { C_FormSearch } from '@robot-admin/naive-ui-components/C_FormSearch'
-  import { C_Menu } from '@robot-admin/naive-ui-components/C_Menu'
+  } from '@robot-admin/element-plus-components/config'
+  import { C_Date } from '@robot-admin/element-plus-components/C_Date'
+  import { C_FormSearch } from '@robot-admin/element-plus-components/C_FormSearch'
+  import { C_Menu } from '@robot-admin/element-plus-components/C_Menu'
   import {
     createFormRendererRegistry,
     FORM_RENDERER_REGISTRY_KEY,
-  } from '@robot-admin/naive-ui-components/C_Form'
+  } from '@robot-admin/element-plus-components/C_Form'
   import {
     C_Table,
     defineTableConfig,
-  } from '@robot-admin/naive-ui-components/C_Table'
+  } from '@robot-admin/element-plus-components/C_Table'
 
   const date = ref<string | null>(null)
   const formDefaults: FormConfig = { density: 'compact' }

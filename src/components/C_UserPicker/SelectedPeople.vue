@@ -38,42 +38,42 @@
         >
         <div class="c-user-picker__item-actions">
           <template v-if="ordered">
-            <NButton
+            <ElButton
               text
-              size="tiny"
+              size="small"
               :disabled="context.disabled || start + index === 0"
               :aria-label="t('userPicker.moveUp', { name: item.label })"
               @click="context.move(item.value, -1)"
-              >↑</NButton
+              >↑</ElButton
             >
-            <NButton
+            <ElButton
               text
-              size="tiny"
+              size="small"
               :disabled="
                 context.disabled || start + index === context.items.length - 1
               "
               :aria-label="t('userPicker.moveDown', { name: item.label })"
               @click="context.move(item.value, 1)"
-              >↓</NButton
+              >↓</ElButton
             >
           </template>
-          <NButton
+          <ElButton
             text
-            size="tiny"
+            size="small"
             :disabled="context.disabled"
             :aria-label="t('userPicker.remove', { name: item.label })"
             @click="context.remove(item.value)"
-            >×</NButton
+            >×</ElButton
           >
         </div>
       </li>
     </ol>
-    <NPagination
+    <ElPagination
       v-if="context.items.length > 8"
-      v-model:page="page"
+      v-model:current-page="page"
       :page-size="8"
-      :item-count="context.items.length"
-      simple
+      :total="context.items.length"
+      layout="prev, pager, next"
       size="small"
       :aria-label="t('userPicker.selectedPages')"
     />
@@ -82,7 +82,7 @@
 <script setup lang="ts" generic="T extends object">
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import { computed, ref, watch } from 'vue'
-  import { NButton, NPagination, useThemeVars } from 'naive-ui'
+  import { ElButton, ElPagination } from 'element-plus'
   import { useComponentLocale } from '../../composables/useComponentLocale'
   import type { ComponentLocale } from '../../core/contracts'
   import type { DataPickerSelectionContext } from '../C_DataPicker/types'
@@ -97,11 +97,10 @@
   }>()
   const { t } = useComponentLocale(() => props.locale)
   const componentTheme = useComponentTheme()
-  const theme = useThemeVars()
   const themeStyle = computed(() => ({
     ...componentTheme.value,
-    '--c-user-picker-muted': theme.value.textColor3,
-    '--c-user-picker-border': theme.value.borderColor,
+    '--c-user-picker-muted': 'var(--c-theme-text-3)',
+    '--c-user-picker-border': 'var(--c-theme-border)',
   }))
   const page = ref(1)
   const start = computed(() => (page.value - 1) * 8)

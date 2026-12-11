@@ -13,13 +13,12 @@
       v-if="showControls && isDynamicStateAvailable"
       class="dynamic-controls"
     >
-      <NCard
-        :size="controlSize ?? 'small'"
+      <LayoutCard
         title="动态表单控制"
         :bordered="false"
       >
         <template #header-extra>
-          <NBadge
+          <ElBadge
             :value="dynamicFieldsCount"
             type="warning"
           >
@@ -27,16 +26,13 @@
               :name="'mdi:layers'"
               :size="16"
             />
-          </NBadge>
+          </ElBadge>
         </template>
 
-        <NSpace
-          justify="space-between"
-          align="center"
-        >
-          <NSpace>
-            <NButton
-              :size="controlSize ?? 'small'"
+        <div class="c-form-layout-actions">
+          <ElSpace>
+            <ElButton
+              :size="nativeSize(controlSize) ?? 'small'"
               type="primary"
               :disabled="!canAddMoreFields"
               @click="handleAddField"
@@ -48,10 +44,10 @@
                 />
               </template>
               添加字段 ({{ dynamicFieldsCount }}/{{ maxFields }})
-            </NButton>
+            </ElButton>
 
-            <NButton
-              :size="controlSize ?? 'small'"
+            <ElButton
+              :size="nativeSize(controlSize) ?? 'small'"
               type="warning"
               :disabled="dynamicFieldsCount === 0"
               @click="handleRemoveField"
@@ -63,11 +59,11 @@
                 />
               </template>
               移除字段
-            </NButton>
+            </ElButton>
 
-            <NButton
-              :size="controlSize ?? 'small'"
-              type="error"
+            <ElButton
+              :size="nativeSize(controlSize) ?? 'small'"
+              type="danger"
               :disabled="dynamicFieldsCount === 0"
               @click="handleClearFields"
             >
@@ -78,31 +74,31 @@
                 />
               </template>
               清空动态
-            </NButton>
-          </NSpace>
+            </ElButton>
+          </ElSpace>
 
           <!-- 最大字段数配置 -->
           <div class="max-fields-config">
             <span>最大字段数:</span>
-            <NInputNumber
-              :value="maxFields"
-              @update:value="handleMaxFieldsChange"
+            <ElInputNumber
+              :model-value="maxFields"
+              @update:model-value="handleMaxFieldsChange"
               :min="5"
               :max="50"
-              :size="controlSize ?? 'small'"
+              :size="nativeSize(controlSize) ?? 'small'"
               style="width: 100px"
             />
           </div>
-        </NSpace>
+        </div>
 
         <!-- 状态信息 -->
         <div class="dynamic-stats">
-          <NSpace>
-            <NTag type="info">总字段: {{ totalFieldsCount }}</NTag>
-            <NTag type="warning">动态: {{ dynamicFieldsCount }}</NTag>
-          </NSpace>
+          <ElSpace>
+            <ElTag type="info">总字段: {{ totalFieldsCount }}</ElTag>
+            <ElTag type="warning">动态: {{ dynamicFieldsCount }}</ElTag>
+          </ElSpace>
         </div>
-      </NCard>
+      </LayoutCard>
     </div>
 
     <!-- 状态不可用时的提示 -->
@@ -110,37 +106,34 @@
       v-else-if="showControls && !isDynamicStateAvailable"
       class="dynamic-controls-fallback"
     >
-      <NCard
-        :size="controlSize ?? 'small'"
+      <LayoutCard
         title="动态表单控制 (静态模式)"
         :bordered="false"
       >
-        <NAlert
+        <ElAlert
           type="info"
           show-icon
         >
-          <template #icon>
-            <C_Icon
-              :name="'mdi:information-outline'"
-              :size="16"
-            />
-          </template>
           当前为静态模式，如需动态功能请在父组件中提供动态表单状态。
-        </NAlert>
-      </NCard>
+        </ElAlert>
+      </LayoutCard>
     </div>
 
     <!-- 表单项渲染区域 -->
     <div class="dynamic-form-items">
-      <NGrid
-        :cols="gridCols"
-        :x-gap="gridGutter"
-        :y-gap="gridGutter"
+      <div
+        class="dynamic-grid"
+        :style="{
+          gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`,
+          gap: `${gridGutter}px`,
+        }"
       >
-        <NGridItem
+        <div
           v-for="(item, index) in formItems"
           :key="getItemKey(item, index)"
-          :span="getItemSpan(index)"
+          :style="{
+            gridColumn: `span ${Math.min(gridCols, getItemSpan(index))}`,
+          }"
         >
           <div
             class="dynamic-item-wrapper"
@@ -148,13 +141,23 @@
           >
             <component :is="item" />
           </div>
-        </NGridItem>
-      </NGrid>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import {
+    ElAlert,
+    ElBadge,
+    ElButton,
+    ElInputNumber,
+    ElSpace,
+    ElTag,
+  } from 'element-plus'
+  import LayoutCard from '../LayoutCard.vue'
+  import { nativeSize } from '../../../../adapters/element-plus/fieldProps'
   import { computed, inject, type VNode } from 'vue'
   import type {
     DynamicFieldConfig,
@@ -241,7 +244,7 @@
     if (removedCount > 0) emit('fields-clear')
   }
 
-  const handleMaxFieldsChange = (value: number | null): void => {
+  const handleMaxFieldsChange = (value: number | null | undefined): void => {
     if (value !== null) dynamicState.value?.updateConfig({ maxFields: value })
   }
 

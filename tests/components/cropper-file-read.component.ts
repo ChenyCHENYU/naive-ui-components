@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import { NButton } from 'naive-ui'
+import { ElButton } from 'element-plus'
 import C_ImageCropper from '../../src/components/C_ImageCropper/index.vue'
 
 const readers: FakeReader[] = []
@@ -66,7 +66,7 @@ test('reopening the same modal image invalidates the earlier confirmation', asyn
     },
     global: {
       stubs: {
-        NModal: {
+        ControlledDialog: {
           props: ['show'],
           template: '<div v-if="show"><slot/><slot name="footer"/></div>',
         },
@@ -79,7 +79,7 @@ test('reopening the same modal image invalidates the earlier confirmation', asyn
     wrapper.getComponent({ name: 'VueCropper' }).vm.$emit('img-load', 'success')
     await nextTick()
     const button = wrapper
-      .findAllComponents(NButton)
+      .findAllComponents(ElButton)
       .find(item => item.text() === '确认裁剪')!
     await button.trigger('click')
   }

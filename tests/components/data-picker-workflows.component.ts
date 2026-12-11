@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
-import { NButton, NPagination, NModal } from 'naive-ui'
+import { ElButton, ElPagination, ElDialog } from 'element-plus'
 import C_DataPicker from '../../src/components/C_DataPicker/index.vue'
 import PickerPanel from '../../src/components/C_DataPicker/PickerPanel.vue'
 import C_Table from '../../src/components/C_Table/index.vue'
@@ -44,7 +44,7 @@ const table = (wrapper: ReturnType<typeof mount>) =>
   wrapper.getComponent(C_Table).vm as unknown as TableInstance<Entity>
 const button = (wrapper: ReturnType<typeof mount>, text: string) => {
   const found = wrapper
-    .findAllComponents(NButton)
+    .findAllComponents(ElButton)
     .find(item => item.text() === text)
   if (!found) throw new Error(`Missing button ${text}`)
   return found
@@ -158,7 +158,7 @@ test('page selection, imperative APIs and confirmation share eligibility and the
   expect(table(wrapper).selectRow(1)).toBe(false)
   table(wrapper).selectRow(0)
   await flushPromises()
-  wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+  wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
   await flushPromises()
   table(wrapper).selectAll()
   await flushPromises()
@@ -230,12 +230,9 @@ test('tree navigation changes only its filter and returns to the first page', as
     },
   })
   await open(wrapper)
-  wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+  wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
   await flushPromises()
-  await wrapper
-    .getComponent(C_Tree)
-    .get('.n-tree-node-content')
-    .trigger('click')
+  await wrapper.getComponent(C_Tree).get('.c-tree-content').trigger('click')
   await flushPromises()
   expect(adapter.request).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -274,7 +271,7 @@ test('popover search and full modal preserve one draft and keyboard escape cance
   await flushPromises()
   await wrapper.get('.c-data-picker__more').trigger('click')
   await flushPromises()
-  expect(wrapper.getComponent(NModal).props('show')).toBe(true)
+  expect(wrapper.getComponent(ElDialog).props('modelValue')).toBe(true)
   expect(table(wrapper).getSelectedRows()).toEqual([records[2]])
   await button(wrapper, '取消').trigger('click')
   await flushPromises()

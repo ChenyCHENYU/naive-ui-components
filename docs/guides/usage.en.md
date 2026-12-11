@@ -27,11 +27,12 @@ The [component catalog](../components.en.md) lists all public entries. The [scen
 ```typescript
 import { createApp } from 'vue'
 import App from './App.vue'
-import NaiveUIComponents from '@robot-admin/naive-ui-components'
-import '@robot-admin/naive-ui-components/style.css'
+import RobotElementPlusComponents from '@robot-admin/element-plus-components'
+import 'element-plus/dist/index.css'
+import '@robot-admin/element-plus-components/style.css'
 
 const app = createApp(App)
-app.use(NaiveUIComponents)
+app.use(RobotElementPlusComponents)
 app.mount('#app')
 ```
 
@@ -41,8 +42,8 @@ Root imports aggregate all components and need `vue-router` at runtime. Prefer c
 
 ```vue
 <script setup lang="ts">
-  import { C_Icon, C_Table, C_Form } from '@robot-admin/naive-ui-components'
-  import '@robot-admin/naive-ui-components/style.css'
+  import { C_Icon, C_Table, C_Form } from '@robot-admin/element-plus-components'
+  import '@robot-admin/element-plus-components/style.css'
 </script>
 ```
 
@@ -52,13 +53,13 @@ Each component provides an independent subpath entry that loads only the target 
 
 ```vue
 <script setup lang="ts">
-  import { C_Form } from '@robot-admin/naive-ui-components/C_Form'
-  import { C_Table } from '@robot-admin/naive-ui-components/C_Table'
-  import { C_Icon } from '@robot-admin/naive-ui-components/C_Icon'
-  import { createMenuOptions } from '@robot-admin/naive-ui-components/C_Menu'
-  import '@robot-admin/naive-ui-components/C_Form/base.css'
-  import '@robot-admin/naive-ui-components/C_Table/base.css'
-  import '@robot-admin/naive-ui-components/C_Icon/style.css'
+  import { C_Form } from '@robot-admin/element-plus-components/C_Form'
+  import { C_Table } from '@robot-admin/element-plus-components/C_Table'
+  import { C_Icon } from '@robot-admin/element-plus-components/C_Icon'
+  import { createMenuOptions } from '@robot-admin/element-plus-components/C_Menu'
+  import '@robot-admin/element-plus-components/C_Form/base.css'
+  import '@robot-admin/element-plus-components/C_Table/base.css'
+  import '@robot-admin/element-plus-components/C_Icon/style.css'
 </script>
 ```
 
@@ -74,7 +75,7 @@ import {
   defineActions,
   serializeSearch,
   useFormModalEditor,
-} from '@robot-admin/naive-ui-components/workflows'
+} from '@robot-admin/element-plus-components/workflows'
 ```
 
 This entry also exports `defineFormOptions` and `defineFormConfig`. Templates can load components and styles through the resolver or individual component subpaths.
@@ -82,9 +83,9 @@ This entry also exports `defineFormOptions` and `defineFormConfig`. Templates ca
 ### Standalone Composables
 
 ```typescript
-import { useTableManager } from '@robot-admin/naive-ui-components/C_Table'
-import { useFormState } from '@robot-admin/naive-ui-components/C_Form'
-import { usePlayerCore } from '@robot-admin/naive-ui-components/C_VideoPlayer'
+import { useTableManager } from '@robot-admin/element-plus-components/C_Table'
+import { useFormState } from '@robot-admin/element-plus-components/C_Form'
+import { usePlayerCore } from '@robot-admin/element-plus-components/C_VideoPlayer'
 ```
 
 ### Automatic On-demand Imports (Recommended)
@@ -93,10 +94,10 @@ The resolver loads component subpaths by default, preventing unused components a
 
 ```typescript
 import Components from 'unplugin-vue-components/vite'
-import { RobotNaiveUiResolver } from '@robot-admin/naive-ui-components/resolver'
+import { RobotElementPlusResolver } from '@robot-admin/element-plus-components/resolver'
 
 Components({
-  resolvers: [RobotNaiveUiResolver({ importStyle: true })],
+  resolvers: [RobotElementPlusResolver({ importStyle: true })],
 })
 ```
 
@@ -109,8 +110,8 @@ Every `C_*/style.css` file is a self-contained component style entry. When a com
 The style tiers can also be imported explicitly:
 
 ```typescript
-import '@robot-admin/naive-ui-components/C_Form/base.css'
-import '@robot-admin/naive-ui-components/C_Table/base.css'
+import '@robot-admin/element-plus-components/C_Form/base.css'
+import '@robot-admin/element-plus-components/C_Table/base.css'
 // Full mode is also available as C_Form/full.css and C_Table/full.css.
 ```
 
@@ -126,13 +127,13 @@ Use a model and one flat config. Existing individual props remain supported; tem
   import {
     C_Cron,
     type CronConfig,
-  } from '@robot-admin/naive-ui-components/C_Cron'
+  } from '@robot-admin/element-plus-components/C_Cron'
   import {
     C_FormulaEditor,
     type FormulaEditorConfig,
-  } from '@robot-admin/naive-ui-components/C_FormulaEditor'
-  import '@robot-admin/naive-ui-components/C_Cron/style.css'
-  import '@robot-admin/naive-ui-components/C_FormulaEditor/style.css'
+  } from '@robot-admin/element-plus-components/C_FormulaEditor'
+  import '@robot-admin/element-plus-components/C_Cron/style.css'
+  import '@robot-admin/element-plus-components/C_FormulaEditor/style.css'
 
   const expression = ref('0 30 8 * * ?')
   const cronConfig: CronConfig = { previewCount: 5 }
@@ -166,8 +167,8 @@ Provide targets and steps; the component owns its theme, optional SVG illustrati
   import {
     C_Guide,
     type GuideStep,
-  } from '@robot-admin/naive-ui-components/C_Guide'
-  import '@robot-admin/naive-ui-components/C_Guide/style.css'
+  } from '@robot-admin/element-plus-components/C_Guide'
+  import '@robot-admin/element-plus-components/C_Guide/style.css'
 
   const steps: GuideStep[] = [
     {
@@ -186,7 +187,7 @@ Provide targets and steps; the component owns its theme, optional SVG illustrati
 </template>
 ```
 
-Inside `NConfigProvider`, the popover follows its light/dark theme and primary color. Targets accept selectors, elements, or resolver functions; invisible targets are skipped by default and omitting a target creates a centered step. The engine loads when opened. With `persistence` enabled, only completion is remembered; the trigger always allows replay. Every step shows a skip button by default. Skipping emits `skip` and `close` without recording completion; configure it with `showSkipButton` and `skipBtnText`. `GuideExpose` provides `startGuide(force?)`, `stopGuide()`, `isCompleted()`, and `resetCompleted()` for host lifecycle integration.
+The popover follows the workspace theme and primary color. Targets accept selectors, elements, or resolver functions; invisible targets are skipped by default and omitting a target creates a centered step. The engine loads when opened. With `persistence` enabled, only completion is remembered; the trigger always allows replay. Every step shows a skip button by default. Skipping emits `skip` and `close` without recording completion; configure it with `showSkipButton` and `skipBtnText`. `GuideExpose` provides `startGuide(force?)`, `stopGuide()`, `isCompleted()`, and `resetCompleted()` for host lifecycle integration.
 
 ## Recommended C_Form / C_Table setup
 
@@ -206,7 +207,7 @@ import {
   defineFormConfig,
   defineFormOptions,
   useCForm,
-} from '@robot-admin/naive-ui-components/C_Form'
+} from '@robot-admin/element-plus-components/C_Form'
 
 interface UserForm {
   name: string
@@ -227,7 +228,7 @@ const { model, formRef, bindings } = useCForm({
 })
 ```
 
-`C_Form` includes `@robot-admin/form-validate`; consumers need no local type adapter or separate validation installation. `rules` and `rulesWhen` accept native Naive UI rules, the package's `NaiveRule`, and framework-independent `RuleSpec` objects, including mixed lists. `required: true` uses the same empty-value rules and preserves valid `0` and `false` values.
+`C_Form` includes `@robot-admin/form-validate`; consumers need no local type adapter or separate validation installation. `rules` and `rulesWhen` accept native Element Plus rules, the package's `ElementRule`, and framework-independent `RuleSpec` objects, including mixed lists. `required: true` uses the same empty-value rules and preserves valid `0` and `false` values.
 
 ```ts
 import {
@@ -235,7 +236,7 @@ import {
   PRESET_RULES,
   NAIVE_COMBOS,
   SPEC_RULES,
-} from '@robot-admin/naive-ui-components/C_Form'
+} from '@robot-admin/element-plus-components/C_Form'
 
 const fields = defineFormOptions([
   {
@@ -268,13 +269,13 @@ For create/edit flows, `C_FormModal` consumes a structural headless `editor` dir
 
 ```vue
 <script setup lang="ts">
-  import { C_FormModal } from '@robot-admin/naive-ui-components/C_FormModal'
-  import type { FormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
-  import { NCheckbox } from 'naive-ui'
+  import { C_FormModal } from '@robot-admin/element-plus-components/C_FormModal'
+  import type { FormModalEditor } from '@robot-admin/element-plus-components/C_FormModal'
+  import { ElCheckbox } from 'element-plus'
   import {
     defineFormConfig,
     defineFormOptions,
-  } from '@robot-admin/naive-ui-components/C_Form'
+  } from '@robot-admin/element-plus-components/C_Form'
 
   interface UserForm {
     name: string
@@ -296,11 +297,11 @@ For create/edit flows, `C_FormModal` consumes a structural headless `editor` dir
     :config="formConfig"
   >
     <template #after-form="{ model, disabled, update }">
-      <NCheckbox
-        :checked="model.notify"
+      <ElCheckbox
+        :model-value="model.notify"
         :disabled="disabled"
-        @update:checked="notify => update({ notify })"
-        >Send a notification after saving</NCheckbox
+        @update:model-value="notify => update({ notify: notify === true })"
+        >Send a notification after saving</ElCheckbox
       >
     </template>
   </C_FormModal>
@@ -321,7 +322,7 @@ For remote tables, `useTableQuery` owns cancellation, latest-request-wins behavi
 import {
   defineTableColumns,
   useTableQuery,
-} from '@robot-admin/naive-ui-components/C_Table'
+} from '@robot-admin/element-plus-components/C_Table'
 
 interface UserRow {
   id: string
@@ -345,7 +346,7 @@ The table displays continuous row numbers and a pager with 10 rows per page by d
 
 Use `:config="{ pagination: { variant: 'numbered' } }"` for a bounded set of page numbers. The total stays on the left in both styles. Clicking an ellipsis moves to the nearest hidden page. The page-size picker remains available on a single page, and the numbered pager disappears after an empty result is confirmed. Changing style keeps the current page and size. A separate `:pagination` object continues to configure Naive UI's native pager.
 
-Numbered pagination was verified with Naive UI 2.45.3. Older versions without `showQuickJumpDropdown`, including 2.35.0, use the classic pager.
+Both pagination styles preserve the current page and size when toggled.
 
 Tree data can use `<C_Table :data="rows" :columns="columns" :config="{ tree: { defaultExpandAll: true }, pagination: false }" />` directly. `children` is the default child key and can be changed with `tree.childrenKey`. Default expansion includes parent rows added later without reopening rows the user collapsed.
 
@@ -357,7 +358,10 @@ content can opt into `render`, `pane`, or `pane-{key}` slots:
 ```vue
 <script setup lang="ts">
   import { ref } from 'vue'
-  import { C_Tabs, defineTabs } from '@robot-admin/naive-ui-components/C_Tabs'
+  import {
+    C_Tabs,
+    defineTabs,
+  } from '@robot-admin/element-plus-components/C_Tabs'
 
   const activeView = ref('basic')
   const views = defineTabs([
@@ -389,8 +393,8 @@ content can opt into `render`, `pane`, or `pane-{key}` slots:
 Use `C_ActionBar` as the single page/table action model instead of maintaining another toolbar abstraction. It defaults to compact `tiny` buttons with icons and a `6px` gap. Semantic keys such as `add`, `refresh`, `export`, `columns`, and `settings` supply consistent labels, icons, and button types; custom actions receive a neutral icon when none is provided. `show`, `disabled`, and `loading` accept booleans, refs, or getters; async handlers are guarded against duplicate clicks and receive automatic loading feedback. `C_Table` consumes the same actions through `toolbar.actions` / `toolbar.rightActions` while preserving its existing toolbar slots. Override `actionBar.size` or an individual action's `size` when a larger control is required:
 
 ```ts
-import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
-import { defineTableConfig } from '@robot-admin/naive-ui-components/C_Table'
+import { defineActions } from '@robot-admin/element-plus-components/C_ActionBar'
+import { defineTableConfig } from '@robot-admin/element-plus-components/C_Table'
 
 const actions = defineActions([
   { key: 'add', onClick: openCreate },
@@ -428,7 +432,7 @@ For fixed-height tables, use `flex-height` with `wrapper-class`. The root wrappe
 
 Add `{ type: 'selection' }` explicitly. Receive keys and rows through `@selection-change="(keys, rows) => ..."`; use the public `clearSelection()` instance method instead of observing internal manager state.
 
-`C_Table` remains owned by its current Naive UI table implementation. A MachTable mode should render MachTable with its native columns, events, and instance API as a complete engine boundary rather than translating between the two engines. They only share engine-neutral page actions such as `C_ActionBar`.
+`C_Table` uses the package-owned rendering layer and Element Plus controls. A MachTable mode should render MachTable with its native columns, events, and instance API as a complete engine boundary rather than translating between the two engines. They only share engine-neutral page actions such as `C_ActionBar`.
 
 Expanded child tables use the same selection rules for `selectChildRow`, `unselectChildRow`, `selectAllChildren`, `clearChildrenSelection`, and checkbox interaction: only loaded, eligible children are selected, with the configured parent linkage and parent selection limit. `child-selection-change` includes selected keys and complete child records. Duplicate selections and invalid keys do not emit extra events.
 
@@ -472,7 +476,7 @@ For `C_Tree`, read `tree.value?.selectedKeys`, `expandedKeys`, and `checkedKeys`
 
 ### Table editing validation
 
-`required` and `editProps.rules` share the same extraction and native validation semantics in modal, row, and cell editing. Use Naive `FormItemRule` entries such as `{ type: 'email', message: 'Invalid email' }`. Number and switch editors infer their basic type unless explicitly specified. Prefer Promise-based async rules; `asyncValidator` callbacks are supported too. Warning-level rules do not block saves.
+`required` and `editProps.rules` share the same extraction and native validation semantics in modal, row, and cell editing. Use Element Plus `FormItemRule` entries such as `{ type: 'email', message: 'Invalid email' }`. Number and switch editors infer their basic type unless explicitly specified. Prefer Promise-based async rules; `asyncValidator` callbacks are supported too. Warning-level rules do not block saves.
 
 Selection, expansion, index, and action columns are automatically excluded from generated form fields. Read-only business columns remain excluded. Numeric field keys are converted to form field strings. Existing configuration and compatibility entries remain supported.
 
@@ -532,13 +536,13 @@ Use `C_FormSearch` with `v-model`; legacy `formParams` remains supported. Put re
   import {
     C_FormSearch,
     type SearchFormItem,
-  } from '@robot-admin/naive-ui-components/C_FormSearch'
+  } from '@robot-admin/element-plus-components/C_FormSearch'
   import {
     C_Table,
     useTableQuery,
-  } from '@robot-admin/naive-ui-components/C_Table'
-  import '@robot-admin/naive-ui-components/C_FormSearch/style.css'
-  import '@robot-admin/naive-ui-components/C_Table/base.css'
+  } from '@robot-admin/element-plus-components/C_Table'
+  import '@robot-admin/element-plus-components/C_FormSearch/style.css'
+  import '@robot-admin/element-plus-components/C_Table/base.css'
 
   const initialQuery = { keyword: '' }
   const filters = ref({ ...initialQuery })
@@ -563,7 +567,7 @@ Use `C_FormSearch` with `v-model`; legacy `formParams` remains supported. Put re
 </template>
 ```
 
-The search button, native form submission (including Enter in an input), and exposed `searchFn()` share validation and duplicate prevention. Only currently mounted search controls participate in Naive form validation. Editing conditions, enabling external loading, or unmounting during async validation cancels dispatch; requests receive the successfully validated snapshot. At least one non-pagination value is required by default; set `requireValue: false` to allow an empty query.
+The search button, native form submission (including Enter in an input), and exposed `searchFn()` share validation and duplicate prevention. Only currently mounted search controls participate in Element Plus form validation. Editing conditions, enabling external loading, or unmounting during async validation cancels dispatch; requests receive the successfully validated snapshot. At least one non-pagination value is required by default; set `requireValue: false` to allow an empty query.
 
 The `reset(params)` event carries the reset snapshot after the synchronous v-model update. By default, reset restores field defaults and retains `pageNum/pageSize`. This example enables `searchOnReset` to reload the first page through the same `onSearch` callback. For custom fields declared as `SearchFormItem<Query>`, `render` infers `value` and `updateValue` from `prop`. Arbitrary named field slots still require narrowing the actual value.
 
@@ -602,8 +606,8 @@ Duplicate keys in one ActionBar share a task lock and cooldown. A stable key pre
     C_Map,
     type MapExpose,
     type MapMarker,
-  } from '@robot-admin/naive-ui-components/C_Map'
-  import '@robot-admin/naive-ui-components/C_Map/style.css'
+  } from '@robot-admin/element-plus-components/C_Map'
+  import '@robot-admin/element-plus-components/C_Map/style.css'
 
   const mapRef = ref<MapExpose>()
   const markers: MapMarker[] = [
@@ -708,7 +712,7 @@ Connect navigation lifecycles through `start()` / `finish(id)`. The component ha
 ```
 
 ```ts
-import { createPageLoading } from '@robot-admin/naive-ui-components/C_PageLoading'
+import { createPageLoading } from '@robot-admin/element-plus-components/C_PageLoading'
 const loading = createPageLoading({ delay: 160 })
 const id = loading.start()
 // After completion, cancellation or failure
@@ -744,7 +748,7 @@ Parent buttons open a themed directory panel with page counts and current-page f
 
 ## Configuration and behavior contracts (0.21)
 
-Use `@robot-admin/naive-ui-components/config` to import shared injection keys, protocol types, palettes and the theme factory. This entry shares injection identities with the root entry without registering components or importing the router or message/dialog feedback adapter. The theme factory uses Naive UI's public theme API; native CJS imports load Naive UI. Provide a reactive configuration or locale getter for language changes. Built-in `zh-CN`/`en-US` text covers Tree, Transfer, SplitPane, Chat, NotificationCenter, Theme, Language, Skeleton, Timeline, Upload, AvatarGroup, City, GlobalSearch, Guide and Login alongside Form/Table/Search/Breadcrumb. DataPicker's local locale also reaches its category tree. Explicit labels, file names and server error messages remain application-owned.
+Use `@robot-admin/element-plus-components/config` to import shared injection keys, protocol types, palettes and the theme factory. This entry shares injection identities with the root entry without registering components or importing the router or message/dialog feedback adapter. The theme factory uses Naive UI's public theme API; native CJS imports load Naive UI. Provide a reactive configuration or locale getter for language changes. Built-in `zh-CN`/`en-US` text covers Tree, Transfer, SplitPane, Chat, NotificationCenter, Theme, Language, Skeleton, Timeline, Upload, AvatarGroup, City, GlobalSearch, Guide and Login alongside Form/Table/Search/Breadcrumb. DataPicker's local locale also reaches its category tree. Explicit labels, file names and server error messages remain application-owned.
 
 Form action slots receive the current model, including a normal business field named `value`. Collapsed search fields remain mounted and validated; errors expand the form. `show: false` excludes a field. Table expansion discards stale completions after dataset changes, and nested selection honors eligibility, parent limits and consistent events. Native Menu options preserve string/number keys; route-mode callbacks remain string paths. Chat drafts belong to the contact and retain at most 50 nonempty inactive drafts. ER and Workflow emit user-completed canvas edits without echoing parent updates. Human verification gates password login; SMS uses its own validation.
 

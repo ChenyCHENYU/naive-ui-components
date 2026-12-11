@@ -11,7 +11,7 @@ export interface PageLoadingProps {
   label?: string
   /** 可选说明，例如目标页面名称。 */
   description?: string
-  /** 默认使用 Naive UI 主色。 */
+  /** 默认继承当前页面的 Element Plus 主色。 */
   color?: string
 }
 

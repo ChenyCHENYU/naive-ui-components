@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, KeepAlive, nextTick, ref } from 'vue'
-import { NButton, NPagination, NSelect, NTag, NModal, NInput } from 'naive-ui'
+import { ElButton, ElPagination, ElTag, ElDialog, ElInput } from 'element-plus'
+import C_Select from '../../src/components/C_Select/index.vue'
 import { FORM_GLOBAL_CONFIG_KEY } from '../../src/context'
 import C_DataPicker from '../../src/components/C_DataPicker/index.vue'
 import C_BatchResult from '../../src/components/C_BatchResult/index.vue'
@@ -40,7 +41,7 @@ function deferred<T>() {
 
 function button(wrapper: ReturnType<typeof mount>, label: string) {
   const result = wrapper
-    .findAllComponents(NButton)
+    .findAllComponents(ElButton)
     .find(item => item.text() === label)
   if (!result) throw new Error(`未找到按钮 ${label}`)
   return result
@@ -110,7 +111,7 @@ describe('C_DataPicker远程选择会话', () => {
           wrapper.getComponent(C_Table)
             .vm as unknown as TableInstance<IdentityRow>
         expect(table().getSelectedRows()).toEqual([records[0]])
-        wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+        wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
         await flushPromises()
         expect(table().getSelectedRows()).toEqual([])
         table().selectRow('0')
@@ -142,7 +143,7 @@ describe('C_DataPicker远程选择会话', () => {
       await trigger.trigger('click')
       await flushPromises()
       expect(wrapper.findAll('form')).toHaveLength(1)
-      expect(picker.findComponent(NModal).exists()).toBe(false)
+      expect(picker.findComponent(ElDialog).exists()).toBe(false)
       const panel = picker.get('[role="region"]')
       expect(trigger.attributes('aria-expanded')).toBe('true')
       expect(trigger.attributes('aria-controls')).toBe(panel.attributes('id'))
@@ -221,13 +222,15 @@ describe('C_DataPicker远程选择会话', () => {
         .vm as unknown as TableInstance<Row>
       table.selectRow('r0')
       await flushPromises()
-      wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+      wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
       await flushPromises()
       expect(request.mock.calls[1]?.[0]).toMatchObject({
         page: 2,
         filters: initialValues,
       })
-      await wrapper.get('button[type="button"]:not(.n-button)').trigger('click')
+      await wrapper
+        .get('button[type="button"]:not(.el-button)')
+        .trigger('click')
       await flushPromises()
       const pending = request.mock.calls[2]?.[0]
       expect(pending).toMatchObject({
@@ -264,7 +267,7 @@ describe('C_DataPicker远程选择会话', () => {
       await wrapper.get('.c-data-picker__open').trigger('click')
       await flushPromises()
       expect(
-        wrapper.getComponent(NInput).get('input').attributes('aria-label')
+        wrapper.getComponent(ElInput).get('input').attributes('aria-label')
       ).toBe('搜索候选数据')
       expect(button(wrapper, '搜索').attributes('type')).toBe('submit')
     } finally {
@@ -310,26 +313,22 @@ describe('C_DataPicker远程选择会话', () => {
       .vm as unknown as TableInstance<Row>
     table.selectRow('r1')
     await flushPromises()
-    picker.getComponent(NPagination).vm.$emit('update:page', 2)
+    picker.getComponent(ElPagination).vm.$emit('update:current-page', 2)
     await flushPromises()
     expect(document.querySelector('.c-data-picker__modal')).not.toBeNull()
     shown.value = false
     await nextTick()
     await flushPromises()
     expect(signal?.aborted).toBe(true)
-    expect(picker.getComponent(NModal).props('show')).toBe(false)
-    expect(
-      window.getComputedStyle(
-        document.querySelector<HTMLElement>('.c-data-picker__modal')!
-      ).display
-    ).toBe('none')
+    expect(picker.findComponent(ElDialog).exists()).toBe(false)
+    expect(document.querySelector('.c-data-picker__modal')).toBeNull()
     expect(picker.emitted('update:modelValue')).toBeUndefined()
     expect(picker.emitted('select')).toBeUndefined()
     pending.resolve({ rows: [allRows[2]!], total: allRows.length })
     shown.value = true
     await nextTick()
     await flushPromises()
-    expect(picker.getComponent(NModal).props('show')).toBe(false)
+    expect(picker.getComponent(ElDialog).props('modelValue')).toBe(false)
     await wrapper.get('.c-data-picker__open').trigger('click')
     await flushPromises()
     await button(wrapper, '确定').trigger('click')
@@ -352,12 +351,12 @@ describe('C_DataPicker远程选择会话', () => {
       wrapper.getComponent(C_Table).vm as unknown as TableInstance<Row>
     table().selectRow('r1')
     await flushPromises()
-    wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+    wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
     await flushPromises()
     table().selectRow('r2')
     await flushPromises()
     expect(
-      wrapper.findAllComponents(NButton).some(item => item.text() === '确定')
+      wrapper.findAllComponents(ElButton).some(item => item.text() === '确定')
     ).toBe(true)
     await button(wrapper, '取消').trigger('click')
     await flushPromises()
@@ -389,7 +388,7 @@ describe('C_DataPicker远程选择会话', () => {
     try {
       await wrapper.get('.c-data-picker__open').trigger('click')
       await flushPromises()
-      const tags = () => wrapper.findAllComponents(NTag)
+      const tags = () => wrapper.findAllComponents(ElTag)
       expect(tags().map(tag => tag.text())).toEqual(['1', '2'])
       tags()[1]!.vm.$emit('close')
       labels.resolve(allRows.slice(1))
@@ -456,7 +455,7 @@ describe('C_DataPicker远程选择会话', () => {
       table.selectRow('r1')
       await flushPromises()
       await wrapper.setProps({ modelValue: [0] })
-      expect(wrapper.findAllComponents(NTag).map(tag => tag.text())).toEqual([
+      expect(wrapper.findAllComponents(ElTag).map(tag => tag.text())).toEqual([
         '客户零',
         '客户一',
       ])
@@ -481,7 +480,7 @@ describe('C_DataPicker远程选择会话', () => {
       api.selectRow('r1')
       await flushPromises()
       expect(table.emitted('selection-change')).toHaveLength(1)
-      expect(wrapper.findAllComponents(NTag).map(tag => tag.text())).toEqual([
+      expect(wrapper.findAllComponents(ElTag).map(tag => tag.text())).toEqual([
         '客户一',
       ])
     } finally {
@@ -527,7 +526,7 @@ describe('C_DataPicker远程选择会话', () => {
       expect(trigger.text()).toContain('客户零')
       await trigger.trigger('click')
       await flushPromises()
-      expect(form.findComponent(NModal).exists()).toBe(false)
+      expect(form.findComponent(ElDialog).exists()).toBe(false)
       const table = form.getComponent(C_Table)
         .vm as unknown as TableInstance<Row>
       table.unselectRow('r0')
@@ -560,19 +559,19 @@ describe('C_DataPicker远程选择会话', () => {
     })
     await wrapper.get('.c-data-picker__open').trigger('click')
     await flushPromises()
-    const pager = () => wrapper.getComponent(NPagination)
+    const pager = () => wrapper.getComponent(ElPagination)
     expect(button(wrapper, '确定').props('disabled')).toBe(true)
-    expect(pager().props('itemCount')).toBe(3)
-    pager().vm.$emit('update:page', 2)
+    expect(pager().props('total')).toBe(3)
+    pager().vm.$emit('update:current-page', 2)
     await flushPromises()
-    expect(pager().props('page')).toBe(2)
-    expect(pager().props('itemCount')).toBe(3)
+    expect(pager().props('currentPage')).toBe(2)
+    expect(pager().props('total')).toBe(3)
     expect(tableData(wrapper)).toEqual([])
     pending.resolve({ rows: [], total: 1 })
     await flushPromises()
     expect(request.mock.calls.map(([query]) => query.page)).toEqual([1, 2, 1])
     expect(tableData(wrapper)).toEqual([allRows[0]])
-    expect(wrapper.findComponent(NPagination).exists()).toBe(false)
+    expect(wrapper.findComponent(ElPagination).exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -692,14 +691,14 @@ describe('C_DataPicker远程选择会话', () => {
     })
     await wrapper.get('.c-data-picker__open').trigger('click')
     await flushPromises()
-    wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+    wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
     await flushPromises()
     const chosen = wrapper
-      .findAllComponents(NTag)
+      .findAllComponents(ElTag)
       .find(item => item.text() === '第二页名称')!
     expect(chosen.exists()).toBe(true)
     expect(
-      wrapper.findAllComponents(NTag).some(item => item.text() === '99')
+      wrapper.findAllComponents(ElTag).some(item => item.text() === '99')
     ).toBe(true)
     chosen.vm.$emit('close')
     await flushPromises()
@@ -726,12 +725,12 @@ describe('C_DataPicker远程选择会话', () => {
     })
     await wrapper.get('.c-data-picker__open').trigger('click')
     await flushPromises()
-    expect(wrapper.getComponent(NModal).props('title')).toBe('自定义标题')
+    expect(wrapper.getComponent(ElDialog).props('title')).toBe('自定义标题')
     expect(button(wrapper, 'Cancel').exists()).toBe(true)
     expect(button(wrapper, 'Confirm').exists()).toBe(true)
     await wrapper.setProps({ locale: { locale: 'zh-CN' } })
     expect(button(wrapper, '确定').exists()).toBe(true)
-    expect(wrapper.getComponent(NModal).props('show')).toBe(true)
+    expect(wrapper.getComponent(ElDialog).props('modelValue')).toBe(true)
     wrapper.unmount()
   })
 
@@ -744,9 +743,9 @@ describe('C_DataPicker远程选择会话', () => {
         },
       },
     })
-    expect(wrapper.getComponent(NButton).props('size')).toBe('large')
+    expect(wrapper.getComponent(ElButton).props('size')).toBe('large')
     await wrapper.setProps({ density: 'compact' })
-    expect(wrapper.getComponent(NButton).props('size')).toBe('small')
+    expect(wrapper.getComponent(ElButton).props('size')).toBe('small')
     wrapper.unmount()
   })
 
@@ -757,11 +756,11 @@ describe('C_DataPicker远程选择会话', () => {
     })
     await wrapper.get('.c-data-picker__open').trigger('click')
     await flushPromises()
-    wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+    wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 2)
     await flushPromises()
     const before = vi.mocked(source.request).mock.calls.length
-    const input = wrapper.getComponent(NInput)
-    input.vm.$emit('update:value', '新条件')
+    const input = wrapper.getComponent(ElInput)
+    input.vm.$emit('update:modelValue', '新条件')
     await flushPromises()
     input.element
       .closest('form')!
@@ -844,7 +843,7 @@ describe('C_BatchResult结果展示', () => {
     expect(wrapper.text()).not.toContain('旧失败')
     await button(wrapper, '重试可重试项（2）').trigger('click')
     expect(wrapper.emitted('retry')![0]![0]).toEqual(['conflict', 'retry'])
-    wrapper.getComponent(NSelect).vm.$emit('update:value', 'failure')
+    wrapper.getComponent(C_Select).vm.$emit('update:modelValue', 'failure')
     await flushPromises()
     expect(tableData(wrapper)).toEqual(
       results.filter(result => result.key === 'bad' || result.key === 'retry')
@@ -866,13 +865,13 @@ describe('C_BatchResult结果展示', () => {
     await flushPromises()
     expect(tableData(wrapper)).toHaveLength(20)
     expect(wrapper.findAll('tbody tr').length).toBeLessThanOrEqual(20)
-    wrapper.getComponent(NPagination).vm.$emit('update:page', 500)
+    wrapper.getComponent(ElPagination).vm.$emit('update:current-page', 500)
     await flushPromises()
     expect((tableData(wrapper) as BatchOperationResult[])[0]!.key).toBe(9980)
-    wrapper.getComponent(NSelect).vm.$emit('update:value', 'success')
+    wrapper.getComponent(C_Select).vm.$emit('update:modelValue', 'success')
     await flushPromises()
     expect(tableData(wrapper)).toEqual([results[0]])
-    expect(wrapper.findComponent(NPagination).exists()).toBe(false)
+    expect(wrapper.findComponent(ElPagination).exists()).toBe(false)
     expect(wrapper.emitted('retry')).toBeUndefined()
     wrapper.unmount()
   })

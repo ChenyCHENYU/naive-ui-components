@@ -1,0 +1,48 @@
+.c-progress {
+  --c-progress-rail: var(--el-border-color-lighter, var(--c-theme-border));
+
+  color: var(--c-text-1, var(--c-theme-text-1));
+
+  &--line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__track {
+    flex: 1;
+    min-width: 0;
+    border-radius: var(--c-progress-radius, 100px);
+    background-color: var(--c-progress-rail);
+
+    :deep(.el-progress-bar__outer) {
+      background: transparent;
+      border-radius: var(--c-progress-radius, 100px);
+    }
+
+    :deep(.el-progress-bar__inner) {
+      border-radius: var(--c-progress-fill-radius, 100px);
+    }
+
+    :deep(.el-progress-bar__innerText) {
+      color: var(--c-progress-indicator, var(--c-theme-on-solid));
+    }
+  }
+
+  &--motion :deep(.el-progress-bar__inner) {
+    transition: none;
+  }
+
+  &__indicator,
+  &__native-circle :deep(.el-progress__text) {
+    color: var(--c-progress-indicator, var(--c-progress-accent, currentColor));
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-progress :deep(.el-progress-bar__inner),
+  .c-progress :deep(.el-progress-circle__path) {
+    transition: none !important;
+  }
+}

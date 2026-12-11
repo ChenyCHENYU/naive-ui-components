@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
-import { NInput, NGrid, NGridItem, NCard, NAlert } from 'naive-ui'
+import { ElInput } from 'element-plus'
 import C_Form from '../../src/components/C_Form/index.vue'
 import C_FormModal from '../../src/components/C_FormModal/index.vue'
 import {
@@ -23,7 +23,12 @@ test.each(['form', 'modal'] as const)(
     }))
     const input: FormRenderer = (props, item) => {
       renders.set(item.prop, (renders.get(item.prop) ?? 0) + 1)
-      return h(NInput, props)
+      const { value, 'onUpdate:value': update, ...attrs } = props
+      return h(ElInput, {
+        ...attrs,
+        modelValue: typeof value === 'string' ? value : '',
+        'onUpdate:modelValue': update,
+      })
     }
     const config = {
       density: 'compact',
@@ -65,7 +70,6 @@ test.each(['form', 'modal'] as const)(
     const wrapper = mount(Host, {
       attachTo: document.body,
       global: {
-        components: { NGrid, NGridItem, NCard, NAlert },
         provide: { [FORM_RENDERER_REGISTRY_KEY as symbol]: registry },
       },
     })

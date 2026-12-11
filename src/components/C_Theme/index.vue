@@ -6,30 +6,28 @@
  * Copyright (c) 2025 by CHENY, All Rights Reserved.
 -->
 <template>
-  <NTooltip
+  <ElTooltip
     placement="bottom"
     trigger="hover"
+    :content="themeTooltip"
   >
-    <template #trigger>
-      <NButton
-        text
-        :aria-label="themeTooltip"
-        @click="cycleThemeMode"
-      >
-        <C_Icon
-          :name="currentIconName"
-          :size="18"
-        />
-      </NButton>
-    </template>
-    <span>{{ themeTooltip }}</span>
-  </NTooltip>
+    <ElButton
+      text
+      :aria-label="themeTooltip"
+      @click="cycleThemeMode"
+    >
+      <C_Icon
+        :name="currentIconName"
+        :size="18"
+      />
+    </ElButton>
+  </ElTooltip>
 </template>
 
 <script setup lang="ts">
-  import { useComponentLocale } from '../../component-config'
+  import { useComponentLocale } from '../../composables/useComponentLocale'
   import { computed } from 'vue'
-  import { NTooltip, NButton } from 'naive-ui'
+  import { ElButton, ElTooltip } from 'element-plus'
   import C_Icon from '../C_Icon/index.vue'
   import type { ThemeMode } from './types'
 

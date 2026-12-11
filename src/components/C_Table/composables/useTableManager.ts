@@ -14,7 +14,7 @@ import {
   type MaybeRefOrGetter,
   type VNodeChild,
 } from 'vue'
-import type { DataTableRowKey } from 'naive-ui'
+import type { DataTableRowKey } from '../tableSurfaceTypes'
 import type {
   DataRecord,
   ExpandConfig,

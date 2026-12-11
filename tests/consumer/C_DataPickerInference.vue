@@ -4,8 +4,8 @@
     C_DataPicker,
     createLocalDataPickerSource as createLegacyLocalSource,
     type DataPickerValue,
-  } from '@robot-admin/naive-ui-components/C_DataPicker'
-  import { createLocalDataPickerSource } from '@robot-admin/naive-ui-components/workflows'
+  } from '@robot-admin/element-plus-components/C_DataPicker'
+  import { createLocalDataPickerSource } from '@robot-admin/element-plus-components/workflows'
 
   const material = { id: 1, name: '物料' }
   const source = {

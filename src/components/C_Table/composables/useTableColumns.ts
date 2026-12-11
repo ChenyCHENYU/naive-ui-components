@@ -15,7 +15,9 @@ import {
   type VNodeChild,
   type ComputedRef,
 } from 'vue'
-import { NTag, type DataTableRowKey, type DataTableColumn } from 'naive-ui'
+import { ElTag } from 'element-plus'
+import { elementTag } from '../../../adapters/element-plus/controls'
+import type { DataTableRowKey, DataTableColumn } from '../tableSurfaceTypes'
 import {
   createColumnMeasurer,
   resolveColumnStatus,
@@ -117,23 +119,18 @@ export function renderDisplayCell(
     'primary',
   ].includes(color)
   return h(
-    NTag,
+    ElTag,
     {
       size: 'small',
       round: true,
-      bordered: false,
-      type: semantic
-        ? (color as
-            'default' | 'success' | 'warning' | 'error' | 'info' | 'primary')
-        : 'default',
-      ...(semantic
-        ? {}
+      type: semantic ? elementTag(color) : 'info',
+      style: semantic
+        ? { border: 0 }
         : {
-            color: {
-              textColor: color,
-              color: `color-mix(in srgb, ${color} 12%, transparent)`,
-            },
-          }),
+            color,
+            backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
+            border: 0,
+          },
     },
     () => status.label
   )

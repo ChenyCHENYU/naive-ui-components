@@ -18,7 +18,7 @@ export default defineConfig({
           importer?.endsWith('/business-scenarios-data.ts')
         ) {
           return this.resolve(
-            '@robot-admin/naive-ui-components/workflows',
+            '@robot-admin/element-plus-components/workflows',
             importer,
             { skipSelf: true }
           )
@@ -53,7 +53,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       'vue',
-      'naive-ui',
+      'element-plus',
       '@iconify/vue',
       '@robot-admin/form-validate',
       'async-validator',

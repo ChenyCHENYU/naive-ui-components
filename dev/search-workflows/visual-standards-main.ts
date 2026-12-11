@@ -1,9 +1,11 @@
+import { registerWorkflowDefaultIcons } from './workflow-default-icons'
 import { createApp, defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { registerVisualStandardsIcons } from './visual-standards-icons'
 import VisualStandards from './VisualStandards.vue'
 
 registerVisualStandardsIcons()
+registerWorkflowDefaultIcons()
 
 const EmptyPage = defineComponent({ render: () => null })
 const router = createRouter({

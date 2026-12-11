@@ -130,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { ref, toRef, useId } from 'vue'
   import C_Icon from '../C_Icon/index.vue'
   import { useCollapsePanel } from './composables/useCollapsePanel'
@@ -142,7 +142,7 @@
   } from './types'
 
   defineOptions({ name: 'C_CollapsePanel' })
-  const themeStyle = useComponentTheme()
+  const themeStyle = useElementComponentTheme()
 
   interface Props {
     /** 面板项配置数组 */

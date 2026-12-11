@@ -1,5 +1,5 @@
 /**
- * 菜单适配器 — 将路由数据转换为 NMenu 的 MenuOption[]
+ * 将路由数据转换为独立的业务菜单项。
  *
  * 设计理念：
  * - 开箱即用：`createMenuOptions(routes)` 零配置即可生成菜单
@@ -8,7 +8,7 @@
  *
  * @example 基础用法
  * ```ts
- * import { createMenuOptions } from '@robot-admin/naive-ui-components'
+ * import { createMenuOptions } from '@robot-admin/element-plus-components'
  *
  * const menuOptions = createMenuOptions(routes)
  * ```
@@ -31,7 +31,7 @@
 
 import { h, type VNode } from 'vue'
 import { Icon } from '@iconify/vue'
-import type { MenuOption } from 'naive-ui'
+import type { MenuOption } from '../C_Menu/types'
 import type { RouteItem } from './types'
 
 /**
@@ -99,7 +99,7 @@ const defaultRenderIcon = (
       h(
         'span',
         {
-          class: 'n-icon',
+          class: 'c-menu-route-icon',
           style: 'display: inline-flex; align-items: center;',
         },
         [h(Icon, { icon })]
@@ -110,7 +110,7 @@ const defaultRenderIcon = (
 }
 
 /**
- * 将路由数据转换为 NMenu 的 MenuOption[]
+ * 将路由数据转换为菜单配置。
  *
  * 支持的输入格式：
  * 1. **Vue Router RouteRecordRaw** — 直接传 `router.getRoutes()` 或手写路由表
@@ -119,7 +119,7 @@ const defaultRenderIcon = (
  *
  * @param routes 路由数据数组
  * @param config 适配器配置
- * @returns NMenu 可直接使用的 MenuOption[]
+ * @returns C_Menu 可直接使用的菜单配置。
  */
 export function createMenuOptions(
   routes: RouteItem[],
@@ -136,7 +136,7 @@ export function createMenuOptions(
 
   const convert = (items: RouteItem[]): MenuOption[] => {
     return items.filter(filter).map(item => {
-      const icon = item.meta?.icon || (item as any).icon
+      const icon = item.meta?.icon || item.icon
       const children =
         recursive && item.children?.length ? convert(item.children) : undefined
 
@@ -148,7 +148,7 @@ export function createMenuOptions(
         ...(item.type && { type: item.type }),
         ...(children?.length && { children }),
       }
-    }) as MenuOption[]
+    })
   }
 
   return convert(routes)

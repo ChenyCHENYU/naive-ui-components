@@ -1,7 +1,8 @@
 <template>
-  <NAlert
+  <ElAlert
     v-if="issues.length"
     type="error"
+    :closable="false"
     class="c-error-summary"
     :title="`${title || t('validation.summary')}（${issues.length}）`"
   >
@@ -23,12 +24,13 @@
       v-if="issues.length > itemLimit"
       class="c-error-summary__pages"
     >
-      <NButton
+      <ElButton
         text
+        type="danger"
         size="small"
         :disabled="currentPage === 0"
         @click="page = currentPage - 1"
-        >{{ t('validation.previous') }}</NButton
+        >{{ t('validation.previous') }}</ElButton
       >
       <span aria-live="polite"
         >{{ currentPage * itemLimit + 1 }}–{{
@@ -36,20 +38,21 @@
         }}
         / {{ issues.length }}</span
       >
-      <NButton
+      <ElButton
         text
+        type="danger"
         size="small"
         :disabled="currentPage === pageCount - 1"
         @click="page = currentPage + 1"
-        >{{ t('validation.next') }}</NButton
+        >{{ t('validation.next') }}</ElButton
       >
     </div>
-  </NAlert>
+  </ElAlert>
 </template>
 
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
-  import { NAlert, NButton } from 'naive-ui'
+  import { ElAlert, ElButton } from 'element-plus'
   import type { ErrorSummaryProps } from './types'
   import type { ValidationIssue } from '../../core/validation'
   import { useComponentLocale } from '../../composables/useComponentLocale'

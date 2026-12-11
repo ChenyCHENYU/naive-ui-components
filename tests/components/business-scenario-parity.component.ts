@@ -2,7 +2,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { effectScope, defineComponent, h } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NButton, NInput, NPagination } from 'naive-ui'
+import { ElButton, ElPagination } from 'element-plus'
 import {
   useProductionParity,
   useQualityParity,
@@ -45,8 +45,8 @@ const settle = async () => {
 }
 const button = (wrapper: ReturnType<typeof mount>, label: string) => {
   const found = wrapper
-    .findAllComponents(NButton)
-    .find(item => item.text() === label)
+    .findAllComponents(ElButton)
+    .find(item => item.text().trim() === label)
   if (!found) throw new Error(`Missing button ${label}`)
   return found
 }
@@ -187,10 +187,13 @@ test('continuous quality inputs retain both edits, the active sample and exact i
       }),
   })
   const wrapper = mount(Host)
-  const inputs = wrapper.findAllComponents(NInput)
+  const editInputs = () => wrapper.findAll<HTMLInputElement>('tbody input')
+  const inputs = editInputs()
   expect(inputs).toHaveLength(2)
-  inputs[0].vm.$emit('update:value', '0.00000')
-  inputs[1].vm.$emit('update:value', '0.01000')
+  await Promise.all([
+    inputs[0].setValue('0.00000'),
+    inputs[1].setValue('0.01000'),
+  ])
   await settle()
   page.integrate()
   expect(page.results).toMatchObject([
@@ -209,14 +212,13 @@ test('continuous quality inputs retain both edits, the active sample and exact i
   ])
   page.selectSample('sample-2')
   await settle()
-  expect(
-    wrapper.findAllComponents(NInput).map(input => input.props('value'))
-  ).toEqual(['', ''])
+  expect(editInputs().map(input => input.element.value)).toEqual(['', ''])
   page.selectSample('sample-1')
   await settle()
-  expect(
-    wrapper.findAllComponents(NInput).map(input => input.props('value'))
-  ).toEqual(['0.00000', '0.01000'])
+  expect(editInputs().map(input => input.element.value)).toEqual([
+    '0.00000',
+    '0.01000',
+  ])
   wrapper.unmount()
 })
 
@@ -272,7 +274,7 @@ test('material category, paging, fixed status and cancel/confirm share the actua
   await settle()
   await wrapper
     .getComponent(C_Tree)
-    .findAll('.n-tree-node-content')[1]
+    .findAll('[role=treeitem]')[1]
     .trigger('click')
   await vi.advanceTimersByTimeAsync(120)
   await settle()
@@ -291,7 +293,10 @@ test('material category, paging, fixed status and cancel/confirm share the actua
   await wrapper.get('.c-data-picker__open').trigger('click')
   await vi.advanceTimersByTimeAsync(120)
   await settle()
-  wrapper.getComponent(NPagination).vm.$emit('update:page', 2)
+  await wrapper
+    .getComponent(ElPagination)
+    .get('button.btn-next')
+    .trigger('click')
   await vi.advanceTimersByTimeAsync(120)
   await settle()
   const secondTable = wrapper.getComponent(C_Table)
@@ -343,7 +348,7 @@ test('material form search and reset retain the category; cancel/reopen resets b
   await settle()
   await wrapper
     .getComponent(C_Tree)
-    .findAll('.n-tree-node-content')[1]
+    .findAll('[role=treeitem]')[1]
     .trigger('click')
   await vi.advanceTimersByTimeAsync(120)
   await settle()

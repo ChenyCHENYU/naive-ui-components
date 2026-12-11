@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { h } from 'vue'
-import { NDataTable } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
 import Sortable, { type SortableEvent } from 'sortablejs'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type { DataRecord } from '../../src/components/C_Table/types'
@@ -17,7 +17,7 @@ const markedRows = (element: HTMLElement) =>
   ) as HTMLElement[]
 const activeDrag = async (wrapper: VueWrapper) => {
   await flushPromises()
-  const element = wrapper.get('.n-data-table-tbody').element as HTMLElement
+  const element = wrapper.get('.c-table-surface__body').element as HTMLElement
   await vi.waitFor(() => expect(Sortable.get(element)).toBeTruthy())
   const instance = Sortable.get(element)!
   return {
@@ -277,7 +277,8 @@ describe('table drag uses stable business row identity', () => {
     drag.options.onStart?.(event)
     drag.element.append(rows[0])
 
-    const table = wrapper.getComponent(NDataTable).vm
+    const table = wrapper.getComponent(TableSurface).vm.$
+      .exposed as import('../../src/components/C_Table/tableSurfaceTypes').DataTableInst
     table.sort('id', 'ascend')
     await flushPromises()
     drag.options.onEnd?.(event)

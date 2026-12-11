@@ -7,11 +7,11 @@
     type WorkflowData,
     type WorkflowNode,
     type WorkflowExpose,
-  } from '@robot-admin/naive-ui-components/C_WorkFlow'
+  } from '@robot-admin/element-plus-components/C_WorkFlow'
   import {
     C_AntV,
     type DiagramExpose,
-  } from '@robot-admin/naive-ui-components/C_AntV'
+  } from '@robot-admin/element-plus-components/C_AntV'
   import {
     C_VtableGantt,
     appendGanttGroup,
@@ -24,7 +24,7 @@
     type GanttOptions,
     type GanttTaskBarLayout,
     type GanttTaskCellLayout,
-  } from '@robot-admin/naive-ui-components/C_VtableGantt'
+  } from '@robot-admin/element-plus-components/C_VtableGantt'
 
   interface Assignment extends GanttTask {
     ownerId: number

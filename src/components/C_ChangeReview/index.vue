@@ -2,6 +2,8 @@
   <section
     class="c-change-review"
     :aria-label="resolvedTitle"
+    :class="`c-change-review--${size}`"
+    :style="theme"
   >
     <header class="c-change-review__header">
       <div class="c-change-review__heading">
@@ -13,13 +15,13 @@
           })
         }}</span>
       </div>
-      <NCheckbox
+      <ElCheckbox
         v-if="rows.length"
-        v-model:checked="onlyChanged"
-        :size="size"
+        v-model="onlyChanged"
+        :size="controlSize"
       >
         {{ t('changeReview.onlyChanged') }}
-      </NCheckbox>
+      </ElCheckbox>
     </header>
 
     <div
@@ -29,10 +31,7 @@
       :aria-label="t('changeReview.table')"
       tabindex="0"
     >
-      <NTable
-        :size="size"
-        :bordered="false"
-      >
+      <table class="c-change-review__table">
         <thead>
           <tr>
             <th scope="col">{{ t('changeReview.field') }}</th>
@@ -78,35 +77,39 @@
               </slot>
             </td>
             <td class="c-change-review__status">
-              <NTag
+              <ElTag
                 :type="statusTone[row.status]"
-                :bordered="false"
+                disable-transitions
                 size="small"
               >
                 {{ t(`changeReview.${row.status}`) }}
-              </NTag>
+              </ElTag>
             </td>
             <td
               v-if="selectable"
               class="c-change-review__selection"
             >
-              <NCheckbox
+              <ElCheckbox
                 v-if="row.eligible"
                 :aria-label="
                   t('changeReview.selectField', { field: row.field.label })
                 "
-                :checked="selected.has(row.field.key)"
+                :model-value="selected.has(row.field.key)"
                 :disabled="disabled"
-                :size="size"
-                @update:checked="toggleSelection(row.field.key, $event)"
-              />
+                :size="controlSize"
+                @change="toggleSelection(row.field.key, $event === true)"
+              >
+                <span class="c-change-review__sr-only">{{
+                  t('changeReview.selectField', { field: row.field.label })
+                }}</span>
+              </ElCheckbox>
               <span v-else>—</span>
             </td>
           </tr>
         </tbody>
-      </NTable>
+      </table>
     </div>
-    <NEmpty
+    <ElEmpty
       v-else
       class="c-change-review__empty"
       :description="
@@ -121,22 +124,22 @@
       <span role="status">{{
         t('changeReview.selected', { count: selected.size })
       }}</span>
-      <NButton
-        attr-type="button"
+      <ElButton
         type="primary"
-        :size="size"
+        :size="controlSize"
         :disabled="disabled || !selected.size"
         @click="apply"
       >
         {{ t('changeReview.apply') }}
-      </NButton>
+      </ElButton>
     </footer>
   </section>
 </template>
 
 <script setup lang="ts" generic="T extends object">
   import { computed } from 'vue'
-  import { NButton, NCheckbox, NEmpty, NTable, NTag } from 'naive-ui'
+  import { ElButton, ElCheckbox, ElEmpty, ElTag } from 'element-plus'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { useComponentDensity } from '../../composables/useComponentDensity'
   import { useChangeReviewLocale } from './locale'
   import { resolveComponentDensity } from '../../core/density'
@@ -166,12 +169,16 @@
   const { t } = useChangeReviewLocale(() => props.locale)
   const density = useComponentDensity(() => props.density)
   const size = computed(() => resolveComponentDensity(density.value).size)
+  const controlSize = computed(() =>
+    size.value === 'medium' ? 'default' : size.value
+  )
+  const theme = useElementComponentTheme()
   const resolvedTitle = computed(() => props.title ?? t('changeReview.title'))
   const sides = ['before', 'after'] as const
   const statusTone = {
-    unchanged: 'default',
+    unchanged: 'info',
     added: 'success',
-    removed: 'error',
+    removed: 'danger',
     changed: 'warning',
   } as const
 

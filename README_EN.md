@@ -1,12 +1,12 @@
-<!-- Banner source and export instructions: docs/assets/README.md -->
+# Robot Element Plus Components
 
-![Naive UI Components — Vue 3 business components in the Robot ecosystem](./docs/assets/naive-ui-components-banner.png)
+Vue 3 business components from the Robot component library. The Element Plus edition exposes 78 component entry points and uses **Element Plus 2.14.9** as its test baseline.
 
 <div align="center">
+  <img src="./docs/assets/naive-ui-components-logo.png" alt="Robot" width="96">
   <p><strong>A Vue 3 component library for administration interfaces</strong></p>
-  <p>Naive UI · TypeScript · 78 components</p>
+  <p>Element Plus · TypeScript · 78 components</p>
   <p>
-    <a href="https://www.npmjs.com/package/@robot-admin/naive-ui-components"><img src="https://img.shields.io/npm/v/@robot-admin/naive-ui-components?style=flat-square&amp;color=249D70&amp;labelColor=183C2E" alt="npm version"></a>
     <a href="./package.json"><img src="https://img.shields.io/badge/Vue-3.5+-249D70?style=flat-square&amp;logo=vue.js&amp;logoColor=white&amp;labelColor=183C2E" alt="Vue 3.5+"></a>
     <a href="./docs/engineering.en.md#typescript-build-and-consumption"><img src="https://img.shields.io/badge/TypeScript-5.9.3-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white&amp;labelColor=183C2E" alt="Build: TypeScript 5.9.3"></a>
     <a href="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml"><img src="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -18,29 +18,31 @@
     <a href="#integration-recipes">Integration recipes</a> ·
     <a href="#imports-and-styles">Imports</a> ·
     <a href="./docs/components.en.md">Component catalog</a> ·
-    <a href="https://www.tzagileteam.com/robot/components/preface">Online docs</a> ·
-    <a href="https://robotadmin.cn">Live demo</a> ·
     <a href="./README.md">简体中文</a>
   </p>
 </div>
 
 ## Overview
 
-**Naive UI Components** is a Vue 3 library extracted from [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) and published independently as `@robot-admin/naive-ui-components`. It provides typed configuration for forms, tables, entity pickers, and workspaces. The host application owns endpoints, permissions, and task execution.
+**Robot Element Plus Components** is a Vue 3 library extracted from [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) with the independent package name `@robot-admin/element-plus-components`. It provides typed configuration for forms, tables, entity pickers, and workspaces. The host application owns endpoints, permissions, and task execution.
 
-The current repository version is **0.43.8**. This release improves async form options and validation, picker keyboard focus, and notification retries. Excel previews now support background parsing and pagination for wide sheets. [Usage guide](./docs/guides/usage.en.md) · [Changelog](./CHANGELOG.md)
+The migration retains the public `C_*` entry points and common business configuration. Renderer-specific options, theme configuration and native instance types follow the Element Plus version.
+
+The current repository version is **0.43.8**.
 
 ## Quick start
 
 ### Install
 
-Install the library alongside its required peers in your Vue 3 project. Use your project's package manager.
+Install the independent package and its peer dependencies in the consuming project.
 
 ```bash
-bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
+bun add @robot-admin/element-plus-components@0.43.8 vue@^3.5.3 element-plus@^2.14.9
 ```
 
 The package root, `C_Breadcrumb`, and `C_TagsView` require `vue-router@^4.6.4` or `^5.3.1`. Table row and column dragging require `sortablejs@^1.15.7`. See the [consumer environment matrix](./docs/engineering.en.md#consumer-environment-matrix) for verified browser, declaration, and SSR combinations.
+
+Add `import 'element-plus/dist/index.css'` once in the consumer entry point when importing components manually. The on-demand resolver can load the narrower native CSS imports.
 
 ### Configure a form
 
@@ -50,8 +52,8 @@ The package root, `C_Breadcrumb`, and `C_TagsView` require `vue-router@^4.6.4` o
   import {
     C_Form,
     defineFormOptions,
-  } from '@robot-admin/naive-ui-components/C_Form'
-  import '@robot-admin/naive-ui-components/C_Form/base.css'
+  } from '@robot-admin/element-plus-components/C_Form'
+  import '@robot-admin/element-plus-components/C_Form/base.css'
 
   const draft = ref({ name: '' })
   const fields = defineFormOptions<typeof draft.value>([
@@ -77,8 +79,8 @@ Pass a save handler to `config.onSubmit`. Use `useCForm()` when code outside the
   import {
     C_DataPicker,
     createLocalDataPickerSource,
-  } from '@robot-admin/naive-ui-components/C_DataPicker'
-  import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
+  } from '@robot-admin/element-plus-components/C_DataPicker'
+  import '@robot-admin/element-plus-components/C_DataPicker/style.css'
 
   const selected = ref<number[]>([])
   const source = createLocalDataPickerSource({
@@ -139,17 +141,38 @@ Provide a reactive `persistPrefix` via `TABLE_GLOBAL_CONFIG_KEY`, then give each
 
 ## Imports and styles
 
-| Strategy                            | Styles                                                                                              |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Component subpaths                  | Import `C_Component/style.css` for the component, composed styles, and shared tokens                |
-| Resolver                            | Set `RobotNaiveUiResolver({ importStyle: true })` in Vite's `unplugin-vue-components` configuration |
-| Package root or global registration | Import the individual styles you need or the package root's `style.css`                             |
+| Strategy                            | Styles                                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Component subpaths                  | Import `C_Component/style.css` for the component, composed styles, and shared tokens                    |
+| Resolver                            | Set `RobotElementPlusResolver({ importStyle: true })` in Vite's `unplugin-vue-components` configuration |
+| Package root or global registration | Import the individual styles you need or the package root's `style.css`                                 |
 
 Import action and form configuration, local picker sources, query serialization, and form dialog sessions from `/workflows` in page scripts. [Workflow helper imports](./docs/guides/usage.en.md#helpers-for-page-scripts)
 
 Use full styles for built-in rich-text fields. Ordinary forms and tables can use `C_Form/base.css` and `C_Table/base.css`, or `importStyle: 'base'` with the resolver. See [import strategies](./docs/guides/usage.en.md#import-strategies) for configuration examples.
 
 `C_Table` loads its column settings panel the first time it opens. `C_DataPicker` loads its candidate table when the picker opens. `check:consumer-size` measures the initial bundle and the JavaScript loaded when opening the picker separately. [Runtime performance guide](./docs/guides/runtime-performance.md)
+
+## Scoped theme
+
+```vue
+<script setup lang="ts">
+  import { createComponentTheme } from '@robot-admin/element-plus-components/config'
+
+  const theme = createComponentTheme({ mode: 'dark', primary: '#60a5fa' })
+</script>
+
+<template>
+  <section
+    :data-theme="theme.mode"
+    :style="theme.style"
+  >
+    <slot />
+  </section>
+</template>
+```
+
+Apply theme settings to a workspace container. The native menu instance follows the Element Plus `MenuInstance` interface. Tables and trees retain library-owned business configuration and state.
 
 ## Documentation
 

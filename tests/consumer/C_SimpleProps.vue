@@ -12,13 +12,13 @@
     type CodeProps,
     type EditorProps,
     type MarkdownProps,
-  } from '@robot-admin/naive-ui-components'
-  import type { BarcodeProps as BarcodeInput } from '@robot-admin/naive-ui-components/C_Barcode'
-  import type { ProgressProps as ProgressInput } from '@robot-admin/naive-ui-components/C_Progress'
-  import type { StepsProps as StepsInput } from '@robot-admin/naive-ui-components/C_Steps'
-  import type { CodeProps as CodeInput } from '@robot-admin/naive-ui-components/C_Code'
-  import type { EditorProps as EditorInput } from '@robot-admin/naive-ui-components/C_Editor'
-  import type { MarkdownProps as MarkdownInput } from '@robot-admin/naive-ui-components/C_Markdown'
+  } from '@robot-admin/element-plus-components'
+  import type { BarcodeProps as BarcodeInput } from '@robot-admin/element-plus-components/C_Barcode'
+  import type { ProgressProps as ProgressInput } from '@robot-admin/element-plus-components/C_Progress'
+  import type { StepsProps as StepsInput } from '@robot-admin/element-plus-components/C_Steps'
+  import type { CodeProps as CodeInput } from '@robot-admin/element-plus-components/C_Code'
+  import type { EditorProps as EditorInput } from '@robot-admin/element-plus-components/C_Editor'
+  import type { MarkdownProps as MarkdownInput } from '@robot-admin/element-plus-components/C_Markdown'
 
   const barcode = { value: '12345', format: 'CODE128' } satisfies BarcodeProps
   const progress = {

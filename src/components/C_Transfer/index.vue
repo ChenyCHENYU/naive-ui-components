@@ -10,16 +10,16 @@
     <!-- ================ Source Panel ================ -->
     <div class="c-transfer__panel">
       <div class="c-transfer__header">
-        <NCheckbox
+        <ElCheckbox
           v-if="mergedProps.showSelectAll"
-          :checked="isSourceAllChecked"
+          :model-value="isSourceAllChecked"
           :indeterminate="isSourceIndeterminate"
           :disabled="locked"
-          :size="mergedProps.size"
-          @update:checked="toggleSourceAll"
+          :size="controlSize"
+          @change="toggleSourceAll($event === true)"
         >
           {{ mergedProps.titles?.[0] }}
-        </NCheckbox>
+        </ElCheckbox>
         <span
           v-else
           class="c-transfer__title"
@@ -35,18 +35,18 @@
         v-if="mergedProps.filterable"
         class="c-transfer__filter"
       >
-        <NInput
-          v-model:value="sourceQuery"
+        <ElInput
+          v-model="sourceQuery"
           clearable
-          :size="mergedProps.size"
+          :size="controlSize"
           :placeholder="mergedProps.filterPlaceholder"
           :disabled="props.disabled"
-          :input-props="{ 'aria-label': t('transfer.searchSource') }"
+          :aria-label="t('transfer.searchSource')"
         >
           <template #prefix>
             <C_Icon name="mdi:magnify" />
           </template>
-        </NInput>
+        </ElInput>
       </div>
 
       <TransferList
@@ -99,16 +99,16 @@
     <!-- ================ Target Panel ================ -->
     <div class="c-transfer__panel">
       <div class="c-transfer__header">
-        <NCheckbox
+        <ElCheckbox
           v-if="mergedProps.showSelectAll"
-          :checked="isTargetAllChecked"
+          :model-value="isTargetAllChecked"
           :indeterminate="isTargetIndeterminate"
           :disabled="locked"
-          :size="mergedProps.size"
-          @update:checked="toggleTargetAll"
+          :size="controlSize"
+          @change="toggleTargetAll($event === true)"
         >
           {{ mergedProps.titles?.[1] }}
-        </NCheckbox>
+        </ElCheckbox>
         <span
           v-else
           class="c-transfer__title"
@@ -124,18 +124,18 @@
         v-if="mergedProps.filterable"
         class="c-transfer__filter"
       >
-        <NInput
-          v-model:value="targetQuery"
+        <ElInput
+          v-model="targetQuery"
           clearable
-          :size="mergedProps.size"
+          :size="controlSize"
           :placeholder="mergedProps.filterPlaceholder"
           :disabled="props.disabled"
-          :input-props="{ 'aria-label': t('transfer.searchTarget') }"
+          :aria-label="t('transfer.searchTarget')"
         >
           <template #prefix>
             <C_Icon name="mdi:magnify" />
           </template>
-        </NInput>
+        </ElInput>
       </div>
 
       <TransferList
@@ -161,10 +161,10 @@
 </template>
 
 <script setup lang="ts" generic="T extends TransferItem = TransferItem">
-  import { useComponentLocale } from '../../component-config'
+  import { useComponentLocale } from '../../composables/useComponentLocale'
   import { computed, shallowReactive, ref, watch } from 'vue'
-  import { NCheckbox, NInput } from 'naive-ui'
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { ElCheckbox, ElInput } from 'element-plus'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import C_Icon from '../C_Icon/index.vue'
   import TransferList from './components/TransferList.vue'
   import { movableKeys, allMovableChecked } from './transferSelection'
@@ -186,7 +186,10 @@
 
   defineOptions({ name: 'C_Transfer' })
   const emit = defineEmits<TransferEmits<T>>()
-  const componentTheme = useComponentTheme()
+  const componentTheme = useElementComponentTheme()
+  const controlSize = computed(() =>
+    props.size === 'medium' ? 'default' : props.size
+  )
   const locked = computed(() => props.disabled || props.readonly)
 
   const mergedProps = computed(() => ({

@@ -15,7 +15,7 @@
   >
     <!-- 浮动工具栏 -->
     <div class="floating-toolbar">
-      <NButton
+      <ElButton
         size="small"
         type="primary"
         :disabled="readonly"
@@ -28,8 +28,8 @@
           />
         </template>
         保存
-      </NButton>
-      <NButton
+      </ElButton>
+      <ElButton
         size="small"
         @click="previewWorkflow"
       >
@@ -40,8 +40,8 @@
           />
         </template>
         预览
-      </NButton>
-      <NButton
+      </ElButton>
+      <ElButton
         size="small"
         @click="validateCurrentWorkflow"
         title="检查工作流配置是否正确"
@@ -53,9 +53,9 @@
           />
         </template>
         验证流程
-      </NButton>
+      </ElButton>
       <div class="toolbar-divider"></div>
-      <NButton
+      <ElButton
         size="small"
         @click="fitView"
         title="适应窗口"
@@ -66,10 +66,10 @@
             :size="16"
           />
         </template>
-      </NButton>
-      <NButton
+      </ElButton>
+      <ElButton
         size="small"
-        type="error"
+        type="danger"
         :disabled="readonly"
         @click="clearWorkflow"
         title="清空画布"
@@ -80,7 +80,7 @@
             :size="16"
           />
         </template>
-      </NButton>
+      </ElButton>
     </div>
 
     <!-- Vue Flow 画布 -->
@@ -117,7 +117,7 @@
         v-show="showAddMenu"
         class="add-node-menu"
         :style="{
-          ...workflowStyle,
+          ...overlayTheme,
           left: boundedMenuPosition.x + 'px',
           top: boundedMenuPosition.y + 'px',
         }"
@@ -149,7 +149,7 @@
     <!-- 节点配置弹窗 - 拆分到独立组件 -->
     <NodeConfigModal
       v-if="showNodeConfig"
-      :style="workflowStyle"
+      :style="overlayTheme"
       v-model:show="showNodeConfig"
       :current-node="currentNode"
       :users="users"
@@ -163,296 +163,292 @@
     />
 
     <!-- 验证错误日志抽屉 -->
-    <NDrawer
-      v-model:show="showValidationErrors"
-      :style="workflowStyle"
-      :width="450"
-      placement="right"
+    <WorkflowDrawer
+      v-if="showValidationErrors"
+      v-model="showValidationErrors"
+      :style="overlayTheme"
+      :size="450"
+      direction="rtl"
+      append-to-body
+      destroy-on-close
+      title="流程验证结果"
     >
-      <NDrawerContent
-        title="流程验证结果"
-        closable
+      <div
+        v-if="validationErrors.length === 0"
+        class="validation-success"
       >
-        <div
-          v-if="validationErrors.length === 0"
-          class="validation-success"
-        >
-          <div class="success-icon">
+        <div class="success-icon">
+          <C_Icon
+            name="mdi:check-circle"
+            :size="32"
+            color="var(--c-success, var(--c-theme-success, #18a058))"
+          />
+        </div>
+        <h3>验证通过</h3>
+        <p>流程结构和节点配置验证通过；审批执行、权限与业务规则由后端校验。</p>
+      </div>
+
+      <div
+        v-else
+        class="validation-errors"
+      >
+        <div class="error-summary">
+          <div class="error-icon">
             <C_Icon
-              name="mdi:check-circle"
-              :size="32"
-              color="var(--c-success, var(--c-theme-success, #18a058))"
+              name="mdi:alert-circle"
+              :size="24"
+              color="var(--c-error, var(--c-theme-error, #d03050))"
             />
           </div>
-          <h3>验证通过</h3>
-          <p
-            >流程结构和节点配置验证通过；审批执行、权限与业务规则由后端校验。</p
-          >
+          <h3>发现 {{ validationErrors.length }} 个问题</h3>
+          <p>请修复以下问题后重新验证：</p>
         </div>
 
-        <div
-          v-else
-          class="validation-errors"
-        >
-          <div class="error-summary">
-            <div class="error-icon">
+        <div class="error-list">
+          <div
+            v-for="(error, index) in validationErrors"
+            :key="`${error.nodeId}-${error.field}-${index}`"
+            class="error-item"
+          >
+            <div class="error-header">
+              <span class="error-number">{{ index + 1 }}</span>
+              <div class="error-info">
+                <strong class="error-node">{{ error.nodeName }}</strong>
+                <span class="error-field">{{
+                  getFieldDisplayName(error.field)
+                }}</span>
+              </div>
+              <div
+                class="error-type"
+                :class="error.type"
+              >
+                {{ getErrorTypeText(error.type) }}
+              </div>
+            </div>
+            <div class="error-message">{{ error.message }}</div>
+            <div class="error-actions">
+              <ElButton
+                size="small"
+                type="primary"
+                :disabled="!error.nodeId"
+                @click="jumpToErrorNode(error.nodeId)"
+              >
+                <template #icon>
+                  <C_Icon
+                    name="mdi:target"
+                    :size="16"
+                  />
+                </template>
+                定位节点
+              </ElButton>
+            </div>
+          </div>
+        </div>
+
+        <div class="validation-tips">
+          <h4
+            ><C_Icon
+              name="mdi:lightbulb-outline"
+              :size="16"
+            />
+            常见问题解决方案：</h4
+          >
+          <ul>
+            <li>
+              <strong>审批人未设置：</strong>点击审批节点，在弹窗中选择审批人员
+            </li>
+            <li>
+              <strong>条件分支未配置：</strong
+              >点击条件节点，添加至少一个条件分支
+            </li>
+            <li>
+              <strong>节点连接断开：</strong> 检查节点之间的连线是否正确
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="validation-footer">
+          <ElButton @click="showValidationErrors = false">关闭</ElButton>
+          <ElButton
+            type="primary"
+            @click="validateCurrentWorkflow"
+          >
+            <template #icon>
               <C_Icon
-                name="mdi:alert-circle"
-                :size="24"
-                color="var(--c-error, var(--c-theme-error, #d03050))"
-              />
-            </div>
-            <h3>发现 {{ validationErrors.length }} 个问题</h3>
-            <p>请修复以下问题后重新验证：</p>
-          </div>
-
-          <div class="error-list">
-            <div
-              v-for="(error, index) in validationErrors"
-              :key="`${error.nodeId}-${error.field}-${index}`"
-              class="error-item"
-            >
-              <div class="error-header">
-                <span class="error-number">{{ index + 1 }}</span>
-                <div class="error-info">
-                  <strong class="error-node">{{ error.nodeName }}</strong>
-                  <span class="error-field">{{
-                    getFieldDisplayName(error.field)
-                  }}</span>
-                </div>
-                <div
-                  class="error-type"
-                  :class="error.type"
-                >
-                  {{ getErrorTypeText(error.type) }}
-                </div>
-              </div>
-              <div class="error-message">{{ error.message }}</div>
-              <div class="error-actions">
-                <NButton
-                  size="small"
-                  type="primary"
-                  :disabled="!error.nodeId"
-                  @click="jumpToErrorNode(error.nodeId)"
-                >
-                  <template #icon>
-                    <C_Icon
-                      name="mdi:target"
-                      :size="16"
-                    />
-                  </template>
-                  定位节点
-                </NButton>
-              </div>
-            </div>
-          </div>
-
-          <div class="validation-tips">
-            <h4
-              ><C_Icon
-                name="mdi:lightbulb-outline"
+                name="mdi:refresh"
                 :size="16"
               />
-              常见问题解决方案：</h4
-            >
-            <ul>
-              <li>
-                <strong>审批人未设置：</strong
-                >点击审批节点，在弹窗中选择审批人员
-              </li>
-              <li>
-                <strong>条件分支未配置：</strong
-                >点击条件节点，添加至少一个条件分支
-              </li>
-              <li>
-                <strong>节点连接断开：</strong> 检查节点之间的连线是否正确
-              </li>
-            </ul>
-          </div>
+            </template>
+            重新验证
+          </ElButton>
         </div>
-
-        <template #footer>
-          <div class="validation-footer">
-            <NButton @click="showValidationErrors = false">关闭</NButton>
-            <NButton
-              type="primary"
-              @click="validateCurrentWorkflow"
-            >
-              <template #icon>
-                <C_Icon
-                  name="mdi:refresh"
-                  :size="16"
-                />
-              </template>
-              重新验证
-            </NButton>
-          </div>
-        </template>
-      </NDrawerContent>
-    </NDrawer>
+      </template>
+    </WorkflowDrawer>
 
     <!-- 流程预览抽屉 -->
-    <NDrawer
-      v-model:show="showPreview"
-      :style="workflowStyle"
-      :width="520"
-      placement="right"
+    <WorkflowDrawer
+      v-if="showPreview"
+      v-model="showPreview"
+      :style="overlayTheme"
+      :size="520"
+      direction="rtl"
+      append-to-body
+      destroy-on-close
+      title="流程设计预览"
     >
-      <NDrawerContent
-        title="流程设计预览"
-        closable
-      >
-        <!-- 统计概览 -->
-        <div class="preview-stats">
-          <div class="stat-item">
-            <span class="stat-value">{{ previewStats.totalNodes }}</span>
-            <span class="stat-label">总节点</span>
-          </div>
-          <div class="stat-item approval">
-            <span class="stat-value">{{ previewStats.approvalNodes }}</span>
-            <span class="stat-label">审批</span>
-          </div>
-          <div class="stat-item copy">
-            <span class="stat-value">{{ previewStats.copyNodes }}</span>
-            <span class="stat-label">抄送</span>
-          </div>
-          <div class="stat-item condition">
-            <span class="stat-value">{{ previewStats.conditionNodes }}</span>
-            <span class="stat-label">条件</span>
-          </div>
-          <div class="stat-item edge">
-            <span class="stat-value">{{ previewStats.totalEdges }}</span>
-            <span class="stat-label">连线</span>
-          </div>
+      <!-- 统计概览 -->
+      <div class="preview-stats">
+        <div class="stat-item">
+          <span class="stat-value">{{ previewStats.totalNodes }}</span>
+          <span class="stat-label">总节点</span>
         </div>
-
-        <!-- 流程步骤时间线 -->
-        <div class="preview-timeline">
-          <div
-            v-for="(step, index) in previewSteps"
-            :key="step.node.id"
-            class="preview-step"
-            :class="step.colorClass"
-          >
-            <!-- 时间线连接线 -->
-            <div class="step-connector">
-              <div class="step-dot">
-                <C_Icon
-                  :name="step.icon"
-                  :size="16"
-                />
-              </div>
-              <div
-                v-if="index < previewSteps.length - 1"
-                class="step-line"
-              ></div>
-            </div>
-
-            <!-- 步骤内容 -->
-            <div class="step-content">
-              <div class="step-header">
-                <span class="step-order">步骤 {{ step.order }}</span>
-                <span class="step-type-badge">{{ step.nodeTypeLabel }}</span>
-              </div>
-              <div class="step-title">{{ step.node.data.title }}</div>
-              <div
-                v-if="step.details.length > 0"
-                class="step-details"
-              >
-                <div
-                  v-for="(detail, dIdx) in step.details"
-                  :key="dIdx"
-                  class="step-detail-item"
-                  :class="{ 'is-warning': detail.type === 'warning' }"
-                >
-                  <span class="detail-label">{{ detail.label }}：</span>
-
-                  <!-- 审批方式 badge -->
-                  <span
-                    v-if="detail.type === 'mode'"
-                    class="mode-badge"
-                    :class="detail.modeKey"
-                  >
-                    {{ detail.value }}
-                  </span>
-
-                  <!-- 人员 tags -->
-                  <template v-else-if="detail.type === 'users'">
-                    <NTag
-                      v-for="user in detail.users"
-                      :key="user.id"
-                      size="small"
-                      :bordered="false"
-                      round
-                      class="user-tag"
-                    >
-                      <template #icon>
-                        <C_Icon
-                          name="mdi:account"
-                          :size="12"
-                        />
-                      </template>
-                      {{ user.name }}
-                    </NTag>
-                  </template>
-
-                  <!-- 警告文案 -->
-                  <span
-                    v-else-if="detail.type === 'warning'"
-                    class="warning-text"
-                  >
-                    <C_Icon
-                      name="mdi:alert-outline"
-                      :size="14"
-                    />
-                    {{ detail.value }}
-                  </span>
-
-                  <!-- 普通文本 -->
-                  <span v-else>{{ detail.value }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div class="stat-item approval">
+          <span class="stat-value">{{ previewStats.approvalNodes }}</span>
+          <span class="stat-label">审批</span>
         </div>
+        <div class="stat-item copy">
+          <span class="stat-value">{{ previewStats.copyNodes }}</span>
+          <span class="stat-label">抄送</span>
+        </div>
+        <div class="stat-item condition">
+          <span class="stat-value">{{ previewStats.conditionNodes }}</span>
+          <span class="stat-label">条件</span>
+        </div>
+        <div class="stat-item edge">
+          <span class="stat-value">{{ previewStats.totalEdges }}</span>
+          <span class="stat-label">连线</span>
+        </div>
+      </div>
 
-        <!-- 空状态 -->
+      <!-- 流程步骤时间线 -->
+      <div class="preview-timeline">
         <div
-          v-if="previewSteps.length === 0"
-          class="preview-empty"
+          v-for="(step, index) in previewSteps"
+          :key="step.node.id"
+          class="preview-step"
+          :class="step.colorClass"
         >
-          <C_Icon
-            name="mdi:file-document-outline"
-            :size="48"
-            color="#d1d5db"
-          />
-          <p>暂无流程节点</p>
-        </div>
-
-        <template #footer>
-          <div class="preview-footer">
-            <NButton @click="closePreview">关闭</NButton>
-            <NButton
-              type="primary"
-              :disabled="readonly"
-              @click="confirmAndSave"
-            >
-              <template #icon>
-                <C_Icon
-                  name="mdi:content-save"
-                  :size="16"
-                />
-              </template>
-              确认并保存
-            </NButton>
+          <!-- 时间线连接线 -->
+          <div class="step-connector">
+            <div class="step-dot">
+              <C_Icon
+                :name="step.icon"
+                :size="16"
+              />
+            </div>
+            <div
+              v-if="index < previewSteps.length - 1"
+              class="step-line"
+            ></div>
           </div>
-        </template>
-      </NDrawerContent>
-    </NDrawer>
+
+          <!-- 步骤内容 -->
+          <div class="step-content">
+            <div class="step-header">
+              <span class="step-order">步骤 {{ step.order }}</span>
+              <span class="step-type-badge">{{ step.nodeTypeLabel }}</span>
+            </div>
+            <div class="step-title">{{ step.node.data.title }}</div>
+            <div
+              v-if="step.details.length > 0"
+              class="step-details"
+            >
+              <div
+                v-for="(detail, dIdx) in step.details"
+                :key="dIdx"
+                class="step-detail-item"
+                :class="{ 'is-warning': detail.type === 'warning' }"
+              >
+                <span class="detail-label">{{ detail.label }}：</span>
+
+                <!-- 审批方式 badge -->
+                <span
+                  v-if="detail.type === 'mode'"
+                  class="mode-badge"
+                  :class="detail.modeKey"
+                >
+                  {{ detail.value }}
+                </span>
+
+                <!-- 人员 tags -->
+                <template v-else-if="detail.type === 'users'">
+                  <ElTag
+                    v-for="user in detail.users"
+                    :key="user.id"
+                    size="small"
+                    round
+                    class="user-tag"
+                  >
+                    <template #icon>
+                      <C_Icon
+                        name="mdi:account"
+                        :size="12"
+                      />
+                    </template>
+                    {{ user.name }}
+                  </ElTag>
+                </template>
+
+                <!-- 警告文案 -->
+                <span
+                  v-else-if="detail.type === 'warning'"
+                  class="warning-text"
+                >
+                  <C_Icon
+                    name="mdi:alert-outline"
+                    :size="14"
+                  />
+                  {{ detail.value }}
+                </span>
+
+                <!-- 普通文本 -->
+                <span v-else>{{ detail.value }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <div
+        v-if="previewSteps.length === 0"
+        class="preview-empty"
+      >
+        <C_Icon
+          name="mdi:file-document-outline"
+          :size="48"
+          color="#d1d5db"
+        />
+        <p>暂无流程节点</p>
+      </div>
+
+      <template #footer>
+        <div class="preview-footer">
+          <ElButton @click="closePreview">关闭</ElButton>
+          <ElButton
+            type="primary"
+            :disabled="readonly"
+            @click="confirmAndSave"
+          >
+            <template #icon>
+              <C_Icon
+                name="mdi:content-save"
+                :size="16"
+              />
+            </template>
+            确认并保存
+          </ElButton>
+        </div>
+      </template>
+    </WorkflowDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElTag } from 'element-plus'
+
   import {
     ref,
     shallowRef,
@@ -464,9 +460,9 @@
     nextTick,
   } from 'vue'
   import { VueFlow } from '@vue-flow/core'
-  import { NButton, NDrawer, NDrawerContent, NTag } from 'naive-ui'
   import { C_Icon } from '../C_Icon'
   import { useComponentFeedback } from '../../component-config'
+  import { useElementOverlayTheme } from '../../adapters/element-plus/theme'
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import type {
     WorkflowProps,
@@ -478,6 +474,11 @@
   } from './types'
   import { NODE_TYPE_OPTIONS } from './data'
   import { cloneData, isDataEqual } from '../../utils/data'
+  const WorkflowDrawer = defineAsyncComponent(() =>
+    import('element-plus/es/components/drawer/index.mjs').then(
+      module => module.ElDrawer
+    )
+  )
   const NodeConfigModal = defineAsyncComponent(
     () => import('./NodeConfigModal.vue')
   )
@@ -636,6 +637,14 @@
     useWorkflowPreview(nodes, edges)
   let previewBaseline: WorkflowData | undefined
   let previewSource: WorkflowData | undefined
+  const overlayTheme = useElementOverlayTheme(
+    () => workflowStyle.value,
+    () =>
+      showAddMenu.value ||
+      showNodeConfig.value ||
+      showValidationErrors.value ||
+      showPreview.value
+  )
   const isPreviewSourceCurrent = () =>
     isDataEqual(props.modelValue, previewSource) ||
     isDataEqual(props.modelValue, previewBaseline)

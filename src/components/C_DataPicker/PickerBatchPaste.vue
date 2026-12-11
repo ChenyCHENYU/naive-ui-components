@@ -1,12 +1,12 @@
 <template>
   <div class="c-data-picker__batch">
-    <NButton
+    <ElButton
       :size="size"
       :disabled="confirming"
       :aria-expanded="visible"
       :aria-controls="visible ? batchId : undefined"
       @click="toggleBatch"
-      >{{ t('picker.batch.open') }}</NButton
+      >{{ t('picker.batch.open') }}</ElButton
     >
     <section
       v-if="visible"
@@ -15,35 +15,35 @@
       :aria-label="t('picker.batch.open')"
       :aria-busy="pending"
     >
-      <NInput
+      <ElInput
         ref="batchInput"
         type="textarea"
-        :value="input"
+        :model-value="input"
         :size="size"
         :rows="4"
-        :resizable="false"
+        resize="none"
         :placeholder="t('picker.batch.hint')"
-        :input-props="{ 'aria-label': t('picker.batch.input') }"
+        :aria-label="t('picker.batch.input')"
         :disabled="confirming"
-        @update:value="update"
+        @update:model-value="update"
         @keydown.enter.stop
       />
       <div class="c-data-picker__batch-actions">
-        <NButton
+        <ElButton
           :size="size"
           :disabled="confirming"
           :loading="pending"
           @click="lookup"
-          >{{ t('picker.batch.lookup') }}</NButton
+          >{{ t('picker.batch.lookup') }}</ElButton
         >
-        <NButton
+        <ElButton
           v-if="results.length"
           :size="size"
           :disabled="confirming || !count"
           type="primary"
-          secondary
+          plain
           @click="apply"
-          >{{ t('picker.batch.add', { count: count }) }}</NButton
+          >{{ t('picker.batch.add', { count: count }) }}</ElButton
         >
       </div>
       <p
@@ -72,16 +72,16 @@
             class="c-data-picker__batch-label"
             >{{ source.label(result.row) }}</span
           >
-          <NTag
+          <ElTag
             :type="
               result.status === 'match'
                 ? 'success'
                 : result.status === 'selected'
-                  ? 'default'
+                  ? 'info'
                   : 'warning'
             "
             size="small"
-            >{{ t(`picker.batch.${result.status}`) }}</NTag
+            >{{ t(`picker.batch.${result.status}`) }}</ElTag
           >
         </li>
       </ul>
@@ -91,7 +91,7 @@
 
 <script setup lang="ts" generic="T extends object">
   import { nextTick, shallowRef } from 'vue'
-  import { NButton, NInput, NTag, type InputInst } from 'naive-ui'
+  import { ElButton, ElInput, ElTag, type InputInstance } from 'element-plus'
   import { useBatchLocale } from './batchLocale'
   import type { usePickerBatchPaste } from './usePickerBatchPaste'
   import type { DataPickerSourceInput } from './types'
@@ -99,7 +99,7 @@
   const props = defineProps<{
     state: ReturnType<typeof usePickerBatchPaste<T, object>>
     source: Pick<DataPickerSourceInput<T>, 'label'>
-    size: 'tiny' | 'small' | 'medium' | 'large'
+    size: 'small' | 'default' | 'large'
     confirming: boolean
     batchId: string
   }>()
@@ -117,7 +117,7 @@
     lookup,
     apply,
   } = props.state
-  const batchInput = shallowRef<InputInst | null>(null)
+  const batchInput = shallowRef<InputInstance | null>(null)
   function toggleBatch() {
     props.state.toggle()
     if (visible.value) void nextTick(() => batchInput.value?.focus())

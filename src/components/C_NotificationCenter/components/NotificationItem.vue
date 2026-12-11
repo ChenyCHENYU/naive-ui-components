@@ -26,11 +26,11 @@
 
     <!-- 头像 -->
     <div class="notification-item__avatar">
-      <NAvatar
+      <ElAvatar
         v-if="message.sender?.avatar"
         :src="message.sender.avatar"
         :size="36"
-        round
+        shape="circle"
       />
       <div
         v-else
@@ -52,15 +52,14 @@
     >
       <div class="notification-item__header">
         <span class="notification-item__title">{{ message.title }}</span>
-        <NTag
+        <ElTag
           v-if="message.priority === 'urgent' || message.priority === 'high'"
-          :type="priorityConfig.type"
-          size="tiny"
-          :bordered="false"
+          :type="elementTag(priorityConfig.type)"
+          size="small"
           round
         >
           {{ t(`notification.${message.priority}`) }}
-        </NTag>
+        </ElTag>
         <slot name="badges" />
       </div>
       <div class="notification-item__summary">
@@ -83,12 +82,12 @@
       @click.stop
     >
       <slot name="actions">
-        <NTooltip
+        <ElTooltip
           v-if="message.status === 'unread'"
           trigger="hover"
           placement="top"
         >
-          <template #trigger>
+          <template #default>
             <button
               class="notification-item__action"
               type="button"
@@ -100,15 +99,14 @@
                 name="mdi:check"
                 :size="16"
               />
-            </button>
-          </template>
-          {{ t('notification.markRead') }}
-        </NTooltip>
-        <NTooltip
+            </button> </template
+          ><template #content> {{ t('notification.markRead') }}</template>
+        </ElTooltip>
+        <ElTooltip
           trigger="hover"
           placement="top"
         >
-          <template #trigger>
+          <template #default>
             <button
               class="notification-item__action"
               type="button"
@@ -120,19 +118,21 @@
                 name="mdi:delete-outline"
                 :size="16"
               />
-            </button>
-          </template>
-          {{ t('common.delete') }}
-        </NTooltip>
+            </button> </template
+          ><template #content> {{ t('common.delete') }}</template>
+        </ElTooltip>
       </slot>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElAvatar, ElTag, ElTooltip } from 'element-plus'
+  import { elementTag } from '../../../adapters/element-plus/controls'
+
   import { useComponentLocale } from '../../../component-config'
   import { computed } from 'vue'
-  import { NAvatar, NTag, NTooltip } from 'naive-ui'
+
   import C_Icon from '../../C_Icon/index.vue'
   import type { NotificationMessage } from '../types'
   import { CATEGORY_MAP, PRIORITY_MAP } from '../constants'

@@ -4,8 +4,8 @@
     C_Breadcrumb,
     type BreadcrumbItem,
     type BreadcrumbMenuItem,
-  } from '@robot-admin/naive-ui-components/C_Breadcrumb'
-  import type { BreadcrumbMenuItem as RootBreadcrumbMenuItem } from '@robot-admin/naive-ui-components'
+  } from '@robot-admin/element-plus-components/C_Breadcrumb'
+  import type { BreadcrumbMenuItem as RootBreadcrumbMenuItem } from '@robot-admin/element-plus-components'
 
   // App menu icons can be render functions; the breadcrumb only renders names it understands.
   const menus = [

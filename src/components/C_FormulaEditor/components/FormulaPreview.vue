@@ -51,30 +51,33 @@
           ><label :for="`${inputId}-${item.field}`">{{ item.name }}</label
           ><code>{{ item.field }}</code></div
         >
-        <NInputNumber
+        <ElInputNumber
+          :value-on-clear="null"
           v-if="editable && item.type === 'number'"
-          :value="typeof item.value === 'number' ? item.value : null"
-          :input-props="{
+          :model-value="typeof item.value === 'number' ? item.value : null"
+          v-bind="{
             id: `${inputId}-${item.field}`,
             'aria-label': `试算值：${item.name}`,
           }"
           placeholder="请输入数值"
-          @update:value="value => emit('update-value', item.field, value)"
+          @update:model-value="
+            value => emit('update-value', item.field, value ?? null)
+          "
         />
-        <NSwitch
+        <ElSwitch
           v-else-if="editable && item.type === 'boolean'"
-          :value="item.value === true"
+          :model-value="item.value === true"
           :aria-label="`试算值：${item.name}`"
-          @update:value="value => emit('update-value', item.field, value)"
+          @update:model-value="value => emit('update-value', item.field, value)"
         />
-        <NInput
+        <ElInput
           v-else-if="editable && item.type === 'text'"
-          :value="typeof item.value === 'string' ? item.value : ''"
-          :input-props="{
+          :model-value="typeof item.value === 'string' ? item.value : ''"
+          v-bind="{
             id: `${inputId}-${item.field}`,
             'aria-label': `试算值：${item.name}`,
           }"
-          @update:value="value => emit('update-value', item.field, value)"
+          @update:model-value="value => emit('update-value', item.field, value)"
         />
         <span
           v-else
@@ -98,8 +101,10 @@
   </aside>
 </template>
 <script setup lang="ts">
+  import { ElInput, ElInputNumber, ElSwitch } from 'element-plus'
+
   import { useId } from 'vue'
-  import { NInput, NInputNumber, NSwitch } from 'naive-ui'
+
   import type { FormulaVariable } from '../types'
   defineOptions({ name: 'FormulaPreview' })
   defineProps<{

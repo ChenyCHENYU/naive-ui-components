@@ -11,20 +11,21 @@
     <div class="file-toolbar">
       <div class="flex justify-between items-center">
         <div class="flex gap-2 items-center">
-          <NTabs
+          <ElTabs
             v-if="sheets.length > 1"
-            v-model:value="activeSheet"
+            class="excel-sheet-tabs"
+            :model-value="activeSheet"
+            @update:model-value="selectSheet"
             type="card"
             size="small"
           >
-            <NTabPane
+            <ElTabPane
               v-for="sheet in sheets"
               :key="sheet.name"
               :name="sheet.name"
-            >
-              <template #tab>{{ sheet.name }}</template>
-            </NTabPane>
-          </NTabs>
+              :label="sheet.name"
+            />
+          </ElTabs>
           <span
             v-else
             class="text-sm text-gray-600"
@@ -34,15 +35,13 @@
         </div>
 
         <div class="flex gap-2 items-center">
-          <NButton
+          <ElButton
             size="small"
             @click="showExcelFormat = !showExcelFormat"
           >
-            <template #icon>
-              <C_Icon name="ic:outline-format-paint" />
-            </template>
+            <template #icon><C_Icon name="ic:outline-format-paint" /></template>
             {{ showExcelFormat ? '紧凑视图' : '完整格式' }}
-          </NButton>
+          </ElButton>
         </div>
       </div>
     </div>
@@ -53,29 +52,30 @@
         v-if="currentData.length > 0"
         class="excel-info"
       >
-        <NText
-          depth="3"
+        <ElText
+          type="info"
           class="text-sm"
         >
           当前工作表: {{ activeSheet }} | 总行数: {{ currentData.length }} |
           总列数: {{ currentColumns.length }} | 当前页:
           {{ currentExcelPage }}/{{ totalExcelPages }}
-        </NText>
+        </ElText>
         <div
           v-if="totalColumnPages > 1"
           class="excel-column-pagination"
           role="group"
           aria-label="工作表列分页"
         >
-          <NText depth="3">
+          <ElText type="info">
             列 {{ getColumnLetter(columnStart) }}–{{
               getColumnLetter(columnEnd - 1)
             }}
-          </NText>
-          <NPagination
-            v-model:page="currentColumnPage"
+          </ElText>
+          <ElPagination
+            v-model:current-page="currentColumnPage"
             :page-count="totalColumnPages"
-            :page-slot="5"
+            :pager-count="5"
+            layout="prev, pager, next"
             size="small"
           />
         </div>
@@ -147,25 +147,26 @@
             class="excel-empty"
             role="status"
           >
-            <NSpin size="small"
-              ><template #description>正在加载工作表…</template></NSpin
-            >
+            <div
+              v-loading="true"
+              class="excel-sheet-loading"
+              element-loading-text="正在加载工作表…"
+              aria-label="正在加载工作表"
+            />
           </div>
 
           <div
             v-else
             class="excel-empty"
           >
-            <NEmpty :description="sheetError || '该工作表没有数据或解析失败'">
-              <template #extra>
-                <NButton
-                  size="small"
-                  @click="$emit('reload')"
-                >
-                  重新解析
-                </NButton>
-              </template>
-            </NEmpty>
+            <ElEmpty :description="sheetError || '该工作表没有数据或解析失败'">
+              <ElButton
+                size="small"
+                @click="$emit('reload')"
+              >
+                重新解析
+              </ElButton>
+            </ElEmpty>
           </div>
         </div>
 
@@ -174,11 +175,11 @@
           v-if="showRowPagination"
           class="excel-pagination"
         >
-          <NPagination
-            v-model:page="currentExcelPage"
+          <ElPagination
+            v-model:current-page="currentExcelPage"
             :page-count="totalExcelPages"
             :page-size="pageSize"
-            show-size-picker
+            layout="prev, pager, next, sizes"
             :page-sizes="PAGE_SIZE_OPTIONS"
             @update:page-size="handlePageSizeChange"
           />
@@ -191,14 +192,15 @@
 <script setup lang="ts">
   import { ref, shallowRef, computed, watch, toRaw, onScopeDispose } from 'vue'
   import {
-    NButton,
-    NTabs,
-    NTabPane,
-    NText,
-    NEmpty,
-    NSpin,
-    NPagination,
-  } from 'naive-ui'
+    ElButton,
+    ElTabs,
+    ElTabPane,
+    ElText,
+    ElEmpty,
+    ElLoadingDirective as vLoading,
+    ElPagination,
+  } from 'element-plus'
+  import { C_Icon } from '../../../C_Icon'
   import {
     getColumnLetter,
     formatCellValue,
@@ -227,6 +229,9 @@
 
   /* ==================== 内部状态 ==================== */
   const activeSheet = ref(props.sheets[0]?.name ?? '')
+  function selectSheet(value: string | number) {
+    if (typeof value === 'string') activeSheet.value = value
+  }
   const sheetError = ref('')
   const sheetLoading = ref(false)
   const showExcelFormat = ref(false)

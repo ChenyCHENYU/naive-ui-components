@@ -90,7 +90,7 @@
 </template>
 
 <script setup lang="ts" generic="T extends object = DraggableItem">
-  import { useComponentTheme } from '../../composables/useComponentTheme'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
   import { computed, nextTick, readonly, ref, useId } from 'vue'
   import { VueDraggable } from 'vue-draggable-plus'
   import { useScopedComponentLocale } from '../_shared/useScopedComponentLocale'
@@ -103,7 +103,7 @@
   } from './types'
 
   defineOptions({ name: 'C_Draggable' })
-  const themeStyle = useComponentTheme()
+  const themeStyle = useElementComponentTheme()
   const { t } = useScopedComponentLocale(
     {
       'draggable.keyboard': '按 Alt 加上箭头或下箭头调整顺序。',

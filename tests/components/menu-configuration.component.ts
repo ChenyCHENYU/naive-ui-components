@@ -1,50 +1,80 @@
-/*
- * @Description: 菜单图标尺寸的原生转发与默认行为回归
- */
 import { expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { h } from 'vue'
-import { NMenu } from 'naive-ui'
+import { h, nextTick } from 'vue'
+import { ElMenu } from 'element-plus'
 import C_Menu from '../../src/components/C_Menu/index.vue'
 
 const options = [{ key: 'home', label: '首页', icon: () => h('span', '图标') }]
 
-test('常态图标尺寸转发至真实 NMenu，收起态继续使用独立尺寸', async () => {
+test('Element 菜单支持独立的常态和收起图标尺寸', async () => {
   const wrapper = mount(C_Menu, {
     props: { options, iconSize: 18 },
-    global: { components: { NMenu } },
   })
-  const native = wrapper.getComponent(NMenu)
-  expect(native.props('iconSize')).toBe(18)
-  expect(native.props('collapsedIconSize')).toBe(22)
-  expect(
-    wrapper.get('.n-menu-item-content__icon').attributes('style')
-  ).toContain('font-size: 18px')
+  const native = wrapper.getComponent(ElMenu)
+  const style = () => wrapper.get('.c-menu-icon').attributes('style')
+  expect(native.props('collapse')).toBe(false)
+  expect(style()).toContain('font-size: 18px')
 
   await wrapper.setProps({ collapsed: true })
-  expect(
-    wrapper.get('.n-menu-item-content__icon').attributes('style')
-  ).toContain('font-size: 22px')
+  expect(native.props('collapse')).toBe(true)
+  expect(style()).toContain('font-size: 22px')
 
   await wrapper.setProps({ iconSize: 20, collapsedIconSize: 18 })
-  expect(native.props('iconSize')).toBe(20)
-  expect(native.props('collapsedIconSize')).toBe(18)
-  expect(
-    wrapper.get('.n-menu-item-content__icon').attributes('style')
-  ).toContain('font-size: 18px')
+  expect(style()).toContain('font-size: 18px')
+  await wrapper.setProps({ collapsed: false })
+  expect(style()).toContain('font-size: 20px')
+
+  await wrapper.setProps({ iconSize: undefined })
+  expect(style()).toContain('font-size: 16px')
+  wrapper.unmount()
 })
 
-test('未传常态图标尺寸时保留 NMenu 默认值，清除显式值后恢复默认', async () => {
-  const baseline = mount(NMenu, { props: { options } })
+test('菜单保留数字与字符串身份，以及独立预取意图和选中事件', async () => {
   const wrapper = mount(C_Menu, {
-    props: { options },
-    global: { components: { NMenu } },
+    props: {
+      modelValue: '0',
+      options: [
+        { key: 0, label: '数字' },
+        { key: '0', label: '字符串' },
+      ],
+    },
   })
-  const native = wrapper.getComponent(NMenu)
-  expect(native.props('iconSize')).toBe(baseline.props('iconSize'))
+  const [numeric, text] = wrapper.findAll('.el-menu-item')
+  expect(text.classes()).toContain('is-active')
+  await numeric.trigger('pointerenter')
+  expect(wrapper.emitted('intent')).toEqual([[0]])
+  expect(wrapper.emitted('select')).toBeUndefined()
+  await numeric.trigger('click')
+  expect(wrapper.emitted('update:modelValue')).toEqual([[0]])
+  expect(wrapper.emitted('select')).toEqual([[0]])
+  await wrapper.setProps({ modelValue: 0 })
+  expect(numeric.classes()).toContain('is-active')
+  wrapper.unmount()
+})
 
-  await wrapper.setProps({ iconSize: 18 })
-  expect(native.props('iconSize')).toBe(18)
-  await wrapper.setProps({ iconSize: undefined })
-  expect(native.props('iconSize')).toBe(baseline.props('iconSize'))
+test('展开状态以宿主为准，宿主同意或撤回时同步原生子菜单', async () => {
+  const wrapper = mount(C_Menu, {
+    props: {
+      options: [
+        {
+          key: 'parent',
+          label: '父级',
+          children: [{ key: 'child', label: '子级' }],
+        },
+      ],
+      expandedKeys: [],
+    },
+  })
+  const title = wrapper.get('.el-sub-menu__title')
+  const opened = () =>
+    wrapper.get('.el-sub-menu').classes().includes('is-opened')
+  await title.trigger('click')
+  await nextTick()
+  expect(wrapper.emitted('update:expandedKeys')).toEqual([[['parent']]])
+  expect(opened()).toBe(false)
+  await wrapper.setProps({ expandedKeys: ['parent'] })
+  expect(opened()).toBe(true)
+  await wrapper.setProps({ expandedKeys: [] })
+  expect(opened()).toBe(false)
+  wrapper.unmount()
 })

@@ -13,13 +13,16 @@
     aria-live="polite"
     aria-atomic="true"
     :aria-label="label || t('common.loading')"
-    :style="{
-      '--c-loading-size': `${safeSize}px`,
-      '--c-loading-surface': themeVars.cardColor,
-      '--c-loading-border': themeVars.dividerColor,
-      '--c-loading-text': themeVars.textColor2,
-      color: color || themeVars.primaryColor,
-    }"
+    :style="[
+      theme,
+      {
+        '--c-loading-size': `${safeSize}px`,
+        '--c-loading-surface': 'var(--c-bg-card, var(--c-theme-bg-card))',
+        '--c-loading-border': 'var(--c-border, var(--c-theme-border))',
+        '--c-loading-text': 'var(--c-text-2, var(--c-theme-text-2))',
+        color: color || 'var(--c-primary, var(--c-theme-primary))',
+      },
+    ]"
   >
     <svg
       class="c-loading__glyph"
@@ -143,8 +146,8 @@
 
 <script setup lang="ts">
   import { computed, useId } from 'vue'
-  import { useThemeVars } from 'naive-ui'
-  import { useComponentLocale } from '../../component-config'
+  import { useElementComponentTheme } from '../../adapters/element-plus/theme'
+  import { useComponentLocale } from '../../composables/useComponentLocale'
   import type { LoadingProps } from './types'
 
   defineOptions({ name: 'C_Loading' })
@@ -152,7 +155,7 @@
     size: 48,
     label: '',
   })
-  const themeVars = useThemeVars()
+  const theme = useElementComponentTheme()
   // useId 在同一 Vue 应用内唯一。同页多个应用需设置各自的 app.config.idPrefix。
   const id = useId()
   const orbitGradientId = `c-loading-orbit-${id}`

@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h, ref } from 'vue'
-import { NCheckbox, NDataTable } from 'naive-ui'
+import TableSurface from '../../src/components/C_Table/components/TableSurface'
+import { ElCheckbox } from 'element-plus'
 import C_Table from '../../src/components/C_Table/index.vue'
 import { TABLE_GLOBAL_CONFIG_KEY } from '../../src/components/C_Table/composables/useTableGlobalConfig'
 import type { TableConfig } from '../../src/components/C_Table/composables/useTableConfig'
@@ -52,16 +53,22 @@ describe('explicit selection columns own the omitted selection default', () => {
   test('real row and header checkbox clicks update controlled state, emit real rows, and clear selection', async () => {
     const { wrapper, api } = table()
     await flushPromises()
-    const first = () => wrapper.findAll('.n-checkbox')[1]
-    expect(first().attributes('aria-checked')).toBe('false')
-    await first().trigger('click')
-    expect(first().attributes('aria-checked')).toBe('true')
+    const first = () =>
+      wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1]
+    expect(first().element.checked).toBe(false)
+    await first().setValue(!first().element.checked)
+    expect(first().element.checked).toBe(true)
     expect(api.getSelectedRows()).toEqual([rows[0]])
     expect(wrapper.emitted('selection-change')?.at(-1)?.slice(0, 2)).toEqual([
       [1],
       [rows[0]],
     ])
-    await wrapper.findAll('.n-checkbox')[0].trigger('click')
+    await wrapper
+      .findAll<HTMLInputElement>('.el-checkbox input')[0]
+      .setValue(
+        !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[0].element
+          .checked
+      )
     expect(api.getSelectedRows()).toEqual(rows)
     expect(wrapper.emitted('selection-change')?.at(-1)?.slice(0, 2)).toEqual([
       [1, 2],
@@ -69,7 +76,7 @@ describe('explicit selection columns own the omitted selection default', () => {
     ])
     api.clearSelection()
     await flushPromises()
-    expect(first().attributes('aria-checked')).toBe('false')
+    expect(first().element.checked).toBe(false)
     expect(api.getSelectedRows()).toEqual([])
     expect(wrapper.emitted('selection-change')).toHaveLength(3)
   })
@@ -81,14 +88,17 @@ describe('explicit selection columns own the omitted selection default', () => {
       await flushPromises()
       expect(
         wrapper
-          .findAllComponents(NCheckbox)
+          .findAllComponents(ElCheckbox)
           .slice(1)
           .every(box => box.props('disabled'))
       ).toBe(true)
-      await wrapper.findAll('.n-checkbox')[1].trigger('click')
-      expect(wrapper.findAll('.n-checkbox')[1].attributes('aria-checked')).toBe(
-        'false'
-      )
+      await wrapper
+        .findAll<HTMLInputElement>('.el-checkbox input')[1]
+        .trigger('click')
+      expect(
+        wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+          .checked
+      ).toBe(false)
       expect(api.getSelectedRows()).toEqual([])
       expect(api.selectRow(1)).toBe(false)
       expect(wrapper.emitted('selection-change')).toBeUndefined()
@@ -102,14 +112,17 @@ describe('explicit selection columns own the omitted selection default', () => {
       await flushPromises()
       expect(
         wrapper
-          .findAllComponents(NCheckbox)
+          .findAllComponents(ElCheckbox)
           .slice(1)
           .every(box => box.props('disabled'))
       ).toBe(true)
-      await wrapper.findAll('.n-checkbox')[1].trigger('click')
-      expect(wrapper.findAll('.n-checkbox')[1].attributes('aria-checked')).toBe(
-        'false'
-      )
+      await wrapper
+        .findAll<HTMLInputElement>('.el-checkbox input')[1]
+        .trigger('click')
+      expect(
+        wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+          .checked
+      ).toBe(false)
       expect(api.getSelectedRows()).toEqual([])
       expect(wrapper.emitted('selection-change')).toBeUndefined()
     }
@@ -118,10 +131,15 @@ describe('explicit selection columns own the omitted selection default', () => {
   test('explicit local true overrides a disabled global default', async () => {
     const { wrapper, api } = table(true, { enabled: false })
     await flushPromises()
-    await wrapper.findAll('.n-checkbox')[1].trigger('click')
-    expect(wrapper.findAll('.n-checkbox')[1].attributes('aria-checked')).toBe(
-      'true'
-    )
+    await wrapper
+      .findAll<HTMLInputElement>('.el-checkbox input')[1]
+      .setValue(
+        !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+          .checked
+      )
+    expect(
+      wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element.checked
+    ).toBe(true)
     expect(api.getSelectedRows()).toEqual([rows[0]])
   })
 
@@ -139,14 +157,14 @@ describe('explicit selection columns own the omitted selection default', () => {
     })
     const api = wrapper.vm as unknown as TableInstance<Row>
     await flushPromises()
-    const boxes = () => wrapper.findAllComponents(NCheckbox).slice(1)
+    const boxes = () => wrapper.findAllComponents(ElCheckbox).slice(1)
     expect(boxes().map(box => box.props('disabled'))).toEqual([
       true,
       true,
       true,
     ])
-    expect(boxes()[0].attributes('tabindex')).toBeUndefined()
-    await boxes()[0].trigger('click')
+    expect(boxes()[0].get('input').element.disabled).toBe(true)
+    await boxes()[0].get<HTMLInputElement>('input').trigger('click')
     expect(wrapper.emitted('selection-change')).toBeUndefined()
     await wrapper.setProps({
       config: { ...config, selection: { enabled: true, rowCheckable } },
@@ -156,10 +174,10 @@ describe('explicit selection columns own the omitted selection default', () => {
       true,
       true,
     ])
-    expect(boxes()[0].attributes('tabindex')).toBe('0')
+    expect(boxes()[0].get('input').element.disabled).toBe(false)
     expect(api.selectRow(2)).toBe(false)
     expect(api.selectRow(3)).toBe(false)
-    await boxes()[0].trigger('click')
+    await boxes()[0].get<HTMLInputElement>('input').setValue(true)
     expect(api.getSelectedRows()).toEqual([source[0]])
     expect(wrapper.emitted('selection-change')?.at(-1)?.slice(0, 2)).toEqual([
       [1],
@@ -196,7 +214,12 @@ describe('explicit selection columns own the omitted selection default', () => {
     expect(api.getSelectedRows()).toEqual([rows[0]])
 
     await wrapper.setProps({ data: [{ id: 3, name: 'Three' }, fourth] })
-    await wrapper.findAll('.n-checkbox')[1].trigger('click')
+    await wrapper
+      .findAll<HTMLInputElement>('.el-checkbox input')[1]
+      .setValue(
+        !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+          .checked
+      )
     expect([...api.crossPageSelection.selectedKeys.value]).toEqual([1, 3])
     allowed.value = false
     await flushPromises()
@@ -233,13 +256,13 @@ describe('explicit selection columns own the omitted selection default', () => {
       },
     })
     await flushPromises()
-    const columns = wrapper.getComponent(NDataTable).props('columns')!
+    const columns = wrapper.getComponent(TableSurface).props('columns')!
     expect(columns.find(column => column.type === 'expand')?.renderExpand).toBe(
       renderExpand
     )
     expect(
       wrapper
-        .findAllComponents(NCheckbox)
+        .findAllComponents(ElCheckbox)
         .slice(1)
         .every(box => box.props('disabled'))
     ).toBe(true)
@@ -249,7 +272,7 @@ describe('explicit selection columns own the omitted selection default', () => {
     })
     expect(
       wrapper
-        .findAllComponents(NCheckbox)
+        .findAllComponents(ElCheckbox)
         .slice(1)
         .every(box => box.props('disabled'))
     ).toBe(true)
@@ -262,13 +285,15 @@ describe('explicit selection columns own the omitted selection default', () => {
     })
     await flushPromises()
     expect(api.getSelectedRows()).toEqual([rows[0]])
-    expect(wrapper.findAll('.n-checkbox')[1].attributes('aria-checked')).toBe(
-      'true'
-    )
-    await wrapper.findAll('.n-checkbox')[2].trigger('click')
-    expect(wrapper.findAll('.n-checkbox')[2].attributes('aria-checked')).toBe(
-      'false'
-    )
+    expect(
+      wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element.checked
+    ).toBe(true)
+    await wrapper
+      .findAll<HTMLInputElement>('.el-checkbox input')[2]
+      .trigger('click')
+    expect(
+      wrapper.findAll<HTMLInputElement>('.el-checkbox input')[2].element.checked
+    ).toBe(false)
     expect(api.getSelectedRows()).toEqual([rows[0]])
   })
 
@@ -279,25 +304,44 @@ describe('explicit selection columns own the omitted selection default', () => {
     })
     const api = wrapper.vm as unknown as TableInstance<Row>
     await flushPromises()
-    expect(wrapper.findAll('.n-checkbox')).toHaveLength(0)
+    expect(
+      wrapper.findAll<HTMLInputElement>('.el-checkbox input')
+    ).toHaveLength(0)
     expect(api.selectRow(1)).toBe(false)
 
     columns.value.unshift({ type: 'selection' })
     await flushPromises()
-    await wrapper.findAll('.n-checkbox')[1].trigger('click')
+    await wrapper
+      .findAll<HTMLInputElement>('.el-checkbox input')[1]
+      .setValue(
+        !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+          .checked
+      )
     expect(api.getSelectedRows()).toEqual([rows[0]])
-    await wrapper.findAll('.n-checkbox')[1].trigger('click')
+    await wrapper
+      .findAll<HTMLInputElement>('.el-checkbox input')[1]
+      .setValue(
+        !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[1].element
+          .checked
+      )
     expect(api.getSelectedRows()).toEqual([])
 
     columns.value.shift()
     await flushPromises()
-    expect(wrapper.findAll('.n-checkbox')).toHaveLength(0)
+    expect(
+      wrapper.findAll<HTMLInputElement>('.el-checkbox input')
+    ).toHaveLength(0)
     expect(api.selectRow(1)).toBe(false)
     expect(wrapper.emitted('selection-change')).toHaveLength(2)
 
     columns.value.unshift({ type: 'selection' })
     await flushPromises()
-    await wrapper.findAll('.n-checkbox')[2].trigger('click')
+    await wrapper
+      .findAll<HTMLInputElement>('.el-checkbox input')[2]
+      .setValue(
+        !wrapper.findAll<HTMLInputElement>('.el-checkbox input')[2].element
+          .checked
+      )
     expect(api.getSelectedRows()).toEqual([rows[1]])
     expect(wrapper.emitted('selection-change')?.at(-1)?.slice(0, 2)).toEqual([
       [2],

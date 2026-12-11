@@ -8,14 +8,14 @@
   <div class="file-container pdf-container">
     <div class="file-toolbar"
       ><span>PDF 阅读器 · 翻页、缩放与打印由浏览器提供</span
-      ><NButton
+      ><ElButton
         v-if="pdfUrl"
         tag="a"
         :href="pdfUrl"
         target="_blank"
         rel="noopener noreferrer"
         size="small"
-        >在新标签页打开</NButton
+        >在新标签页打开</ElButton
       ></div
     >
     <div class="file-viewer"
@@ -28,7 +28,7 @@
   </div>
 </template>
 <script setup lang="ts">
-  import { NButton } from 'naive-ui'
+  import { ElButton } from 'element-plus'
   defineOptions({ name: 'FilePreviewPdfViewer' })
   defineProps<{ pdfUrl: string; totalPages: number }>()
 </script>

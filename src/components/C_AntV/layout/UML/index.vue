@@ -7,8 +7,8 @@
       class="toolbar"
       v-if="showToolbar"
     >
-      <NSpace>
-        <NButton
+      <ElSpace>
+        <ElButton
           @click="addClass"
           :disabled="readonly"
           type="primary"
@@ -21,8 +21,8 @@
             />
           </template>
           添加类
-        </NButton>
-        <NButton
+        </ElButton>
+        <ElButton
           @click="centerContent"
           size="small"
         >
@@ -33,8 +33,8 @@
             />
           </template>
           居中
-        </NButton>
-        <NButton
+        </ElButton>
+        <ElButton
           @click="zoomToFit"
           size="small"
         >
@@ -45,12 +45,12 @@
             />
           </template>
           适应
-        </NButton>
-        <NDropdown
+        </ElButton>
+        <OptionMenu
           :options="exportOptions"
           @select="(key: string) => handleExport(key, getCurrentData)"
         >
-          <NButton size="small">
+          <ElButton size="small">
             <template #icon>
               <C_Icon
                 name="mdi:export"
@@ -58,9 +58,9 @@
               />
             </template>
             导出
-          </NButton>
-        </NDropdown>
-      </NSpace>
+          </ElButton>
+        </OptionMenu>
+      </ElSpace>
     </div>
 
     <div
@@ -81,14 +81,14 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch, onMounted } from 'vue'
-  import { NSpace, NButton, NDropdown } from 'naive-ui'
+  import { ElButton, ElSpace } from 'element-plus'
+  import OptionMenu from '../../../../adapters/element-plus/OptionMenu.vue'
+
+  import { ref, watch, onMounted } from 'vue'
+
   import { Graph, ObjectExt, type Node, type Cell, type Edge } from '@antv/x6'
   import { useGraphBase } from '../../composables/useGraphBase'
-  import {
-    useComponentTheme,
-    useComponentColorMode,
-  } from '../../../../composables/useComponentTheme'
+  import { useComponentTheme } from '../../../../composables/useComponentTheme'
   import { useGraphExport } from '../../composables/useGraphExport'
   import { useEdgeInteraction } from '../../composables/useEdgeInteraction'
   import { bindReadonlyGuard } from '../../composables/readonlyGraph'
@@ -133,10 +133,8 @@
   // ==================== Composables ====================
   const containerRef = ref<HTMLDivElement>()
   const componentTheme = useComponentTheme(() => props.theme)
-  const colorMode = useComponentColorMode(() => props.theme)
-  const isDark = computed(() => colorMode.value === 'dark')
   const { graph, initGraph, centerContent, zoomToFit, scheduleZoomToFit } =
-    useGraphBase(containerRef, isDark)
+    useGraphBase(containerRef)
   const { exportOptions, handleExport } = useGraphExport(graph, 'uml-diagram')
   const { bindInteractions } = useEdgeInteraction(graph, {
     defaultColor: 'var(--c-primary, var(--c-theme-primary, #2080f0))',

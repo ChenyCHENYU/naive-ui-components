@@ -1,4 +1,4 @@
-import type { SelectProps as NaiveSelectProps } from 'naive-ui'
+import type { InputHTMLAttributes } from 'vue'
 import type { OptionSource } from '../../core/optionSource'
 import type { ComponentDensity } from '../../core/density'
 import type { ComponentLocale } from '../../core/contracts'
@@ -54,12 +54,19 @@ export interface SelectProps<
   readonly?: boolean
   loading?: boolean
   placeholder?: string
-  maxTagCount?: NaiveSelectProps['maxTagCount']
-  size?: NaiveSelectProps['size']
-  status?: NaiveSelectProps['status']
-  virtualScroll?: NaiveSelectProps['virtualScroll']
-  inputProps?: NaiveSelectProps['inputProps']
-  fallbackOption?: NaiveSelectProps['fallbackOption']
+  maxTagCount?: number | 'responsive'
+  size?: 'tiny' | 'small' | 'medium' | 'default' | 'large'
+  status?: 'warning' | 'error'
+  virtualScroll?: boolean
+  inputProps?: InputHTMLAttributes
+  fallbackOption?:
+    | false
+    | ((
+        value: V
+      ) =>
+        | { label: string; disabled?: boolean; [key: string]: unknown }
+        | null
+        | undefined)
 }
 
 export type SelectSelection<

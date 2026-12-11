@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { ElPopover } from 'element-plus'
 import C_Breadcrumb from '../../src/components/C_Breadcrumb/index.vue'
 import type {
   BreadcrumbItem,
@@ -486,6 +487,40 @@ describe('breadcrumb navigation through real route and menu data', () => {
     expect(firstTrigger(wrapper).attributes('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(outside)
     expect(wrapper.emitted('select')).toBeUndefined()
+  })
+
+  test('the native popover uses local theme ancestry, toggles from its trigger, and dismisses outside pointers', async () => {
+    const router = await createNavigation()
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+    const wrapper = mount(C_Breadcrumb, {
+      attachTo: document.body,
+      attrs: { style: { '--el-color-primary': '#8b5cf6' } },
+      props: { menus },
+      global: { plugins: [router] },
+    })
+    try {
+      const trigger = firstTrigger(wrapper)
+      await open(wrapper)
+      expect(wrapper.getComponent(ElPopover).props('virtualTriggering')).toBe(
+        true
+      )
+      expect(wrapper.element.contains(panel().element)).toBe(true)
+      expect(trigger.attributes('aria-controls')).toBe(panel().attributes('id'))
+      trigger.element.focus()
+      await trigger.trigger('click')
+      await settle()
+      expect(body().find('.c-breadcrumb-panel').exists()).toBe(false)
+      expect(document.activeElement).toBe(trigger.element)
+      await open(wrapper)
+      await new DOMWrapper(outside).trigger('pointerdown')
+      await settle()
+      expect(trigger.attributes('aria-expanded')).toBe('false')
+      expect(wrapper.emitted('select')).toBeUndefined()
+    } finally {
+      wrapper.unmount()
+      outside.remove()
+    }
   })
 
   test('narrow containers retain the current page and expose hidden ancestors through a complete-path button', async () => {

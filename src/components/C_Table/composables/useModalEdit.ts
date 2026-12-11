@@ -5,7 +5,7 @@
  */
 
 import { computed, ref } from 'vue'
-import type { DataTableRowKey } from 'naive-ui'
+import type { DataTableRowKey } from '../tableSurfaceTypes'
 import { flattenTableColumns } from '../helpers'
 import { constrainTableEdit, isTableColumnEditable } from './tableValidation'
 import type { TableColumn, DataRecord } from '../types'

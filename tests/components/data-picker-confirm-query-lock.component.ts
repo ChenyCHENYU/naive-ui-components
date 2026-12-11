@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h, nextTick, type ComponentPublicInstance } from 'vue'
-import { NButton } from 'naive-ui'
+import { ElButton } from 'element-plus'
 import DataPicker from '../../src/components/C_DataPicker/index.vue'
 import Table from '../../src/components/C_Table/index.vue'
 import type { TreeProps } from '../../src/components/C_Tree/types'
@@ -89,7 +89,7 @@ test.each(['standard', 'custom'] as const)(
       await vi.waitFor(() =>
         expect(wrapper.findComponent({ name: 'C_Tree' }).exists()).toBe(true)
       )
-    await wrapper.getComponent(Table).get('.n-checkbox').trigger('click')
+    await wrapper.getComponent(Table).get('input[type=checkbox]').setValue(true)
     await flushPromises()
     const count = request.mock.calls.length
     const confirming = wrapper.vm.confirm()
@@ -98,7 +98,7 @@ test.each(['standard', 'custom'] as const)(
       expect(tree(wrapper).props('disabled')).toBe(true)
       expect(
         wrapper
-          .findAllComponents(NButton)
+          .findAllComponents(ElButton)
           .find(button => button.text() === '全部分类')
           ?.props('disabled')
       ).toBe(true)

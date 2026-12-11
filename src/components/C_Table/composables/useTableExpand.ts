@@ -16,7 +16,10 @@ import {
   type VNodeChild,
   type Ref,
 } from 'vue'
-import { type DataTableRowKey, NSpin, NDataTable, NButton } from 'naive-ui'
+import { ElButton } from 'element-plus'
+import { C_Loading } from '../../C_Loading'
+import TableSurface from '../components/TableSurface'
+import type { DataTableColumn, DataTableRowKey } from '../tableSurfaceTypes'
 import type {
   TableColumn,
   UseTableExpandOptions,
@@ -454,7 +457,7 @@ const useChildSelectionLogic = <T extends object, C>(
     if (!parent) return
     const expandData = state.expandDataMap.value.get(parentKey) || []
     const selectableChildren = expandData.filter(child =>
-      utils.isChildRowCheckable(child, parent)
+      utils.isChildRowCheckable(child as C, parent)
     )
     const availableKeys = new Set(selectableChildren.map(utils.getChildRowKey))
     const nextKeys = [...new Set(childKeys)].filter(key =>
@@ -536,10 +539,7 @@ const createLoadingView = (renderLoading?: () => VNodeChild): VNodeChild => {
     { class: 'flex justify-center items-center py-8' },
     renderLoading
       ? [renderLoading()]
-      : [
-          h(NSpin, { size: 'small' }),
-          h('span', { class: 'ml-2 text-gray-500' }, '加载中...'),
-        ]
+      : [h(C_Loading), h('span', { class: 'ml-2 text-gray-500' }, '加载中...')]
   )
 }
 
@@ -547,7 +547,7 @@ const createEmptyView = (): VNodeChild => {
   return h('div', { class: 'text-center py-8 text-gray-400' }, '暂无数据')
 }
 
-const createDefaultColumns = (expandData: DataRecord[]): DataRecord[] => {
+const createDefaultColumns = (expandData: DataRecord[]): DataTableColumn[] => {
   if (!expandData.length) return []
 
   const firstItem = expandData[0]
@@ -566,7 +566,7 @@ const createDefaultColumns = (expandData: DataRecord[]): DataRecord[] => {
       titleAlign: 'center',
       render: (_: unknown, index: number) => index + 1,
     },
-    ...dataKeys.map(key => ({
+    ...dataKeys.map<DataTableColumn>(key => ({
       key,
       title: key.charAt(0).toUpperCase() + key.slice(1),
       width: 120,
@@ -585,15 +585,15 @@ const createDefaultTable = <T extends object, C>(
   childLogic: ReturnType<typeof useChildSelectionLogic<T, C>>,
   options: UseTableExpandOptions<T, C>
 ): VNodeChild => {
-  const columns: Array<Record<string, unknown>> = []
+  const columns: DataTableColumn[] = []
 
   if (options.enableChildSelection) {
     columns.push({
       type: 'selection',
       multiple: true,
-      disabled: (child: C) => {
+      disabled: (child: DataRecord) => {
         const parent = utils.findRow(key)
-        return !parent || !utils.isChildRowCheckable(child, parent)
+        return !parent || !utils.isChildRowCheckable(child as C, parent)
       },
     })
   }
@@ -606,14 +606,14 @@ const createDefaultTable = <T extends object, C>(
       { class: 'mb-2 text-sm text-gray-600' },
       `详细信息 (${expandData.length} 条)`
     ),
-    h(NDataTable, {
+    h(TableSurface, {
       data: expandData,
-      columns: columns as any,
+      columns,
       size: 'small',
       striped: true,
       checkedRowKeys: childSelection?.selectedKeys || [],
       rowKey: (row: DataRecord) => utils.getChildRowKey(row as C),
-      onUpdateCheckedRowKeys: options.enableChildSelection
+      'onUpdate:checked-row-keys': options.enableChildSelection
         ? (keys: DataTableRowKey[]) => {
             childLogic.handleChildSelectionChange(key, keys)
           }
@@ -658,7 +658,7 @@ const useRenderer = <T extends object, C>(
       return h('div', { class: 'c-table-expand-error', role: 'alert' }, [
         h('span', t('table.loadFailed')),
         h(
-          NButton,
+          ElButton,
           { size: 'small', onClick: () => expandLogic.retryExpand(key) },
           () => t('common.retry')
         ),

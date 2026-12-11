@@ -16,13 +16,15 @@ const budgets = {
   // 0.42 的拖拽焦点与读屏样式使全量样式达到 728.3 KiB。
   // 活动行和排班区间状态使全量样式达到 730.3 KiB。
   // 搜索历史焦点、分隔器和排序拖拽提示的全量样式超出旧上限 518 B。
-  'style.css': { min: 430 * 1024, max: 732 * 1024 },
+  // Element Plus edition includes the owned table/tree rendering styles. Gzip
+  // entry and first-open limits are checked separately against browser bundles.
+  'style.css': { min: 430 * 1024, max: 765 * 1024 },
   'C_Form.base.css': { min: 20 * 1024, max: 45 * 1024 },
   'C_Form.css': { min: 80 * 1024, max: 120 * 1024 },
   // 0.40 的 inline 模式字面量产生两条 scoped 工具类，闭包实增 84 B；保留 1 KiB 有界余量。
   // 总数对齐和窄容器折行需要独立作用域的分页样式。
-  'C_Table.base.css': { min: 30 * 1024, max: 67 * 1024 + 256 },
-  'C_Table.css': { min: 90 * 1024, max: 148 * 1024 },
+  'C_Table.base.css': { min: 30 * 1024, max: 77 * 1024 },
+  'C_Table.css': { min: 90 * 1024, max: 154 * 1024 },
 }
 
 const walk = directory =>
@@ -114,7 +116,9 @@ const totalSize = files.reduce(
 // Worker 复用 SheetJS，另受消费构建的独立下载体积上限约束。
 // Excel 行列分页及异步操作保护实测超出物理总量上限 6,486 B，补 7 KiB。
 // 各公开入口的首屏、首开及 CSS 闭包预算仍分别校验。
-const totalLimit = 5 * 1024 * 1024 + 308 * 1024
+// The separate Element Plus package includes both formats and first-party
+// renderer code. Initial transfer is governed by check-consumer-size.
+const totalLimit = 5 * 1024 * 1024 + 610 * 1024
 if (totalSize - sheetJsSize > totalLimit) {
   failures.push(
     `dist excluding reviewed SheetJS: ${totalSize - sheetJsSize} bytes > ${totalLimit} bytes`

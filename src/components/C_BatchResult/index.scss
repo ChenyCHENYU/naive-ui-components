@@ -18,10 +18,10 @@
     justify-content: space-between;
     margin-bottom: 12px;
   }
-  &__toolbar :deep(.n-select) {
+  &__toolbar :deep(.el-select) {
     width: min(180px, 50%);
   }
-  :deep(.n-pagination) {
+  :deep(.el-pagination) {
     justify-content: flex-end;
     margin-top: 12px;
   }

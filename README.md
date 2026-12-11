@@ -1,12 +1,12 @@
-<!-- 封面源文件与导出方式：docs/assets/README.md -->
+# Robot Element Plus Components
 
-![Naive UI Components — Robot 生态的 Vue 3 业务组件库](./docs/assets/naive-ui-components-banner.png)
+Robot 生态的 Vue 3 业务组件库。Element Plus 版使用 **Element Plus 2.14.9** 作为验证基线，提供 78 个组件的独立入口。
 
 <div align="center">
+  <img src="./docs/assets/naive-ui-components-logo.png" alt="Robot" width="96">
   <p><strong>面向 Vue 3 后台工作台的组件库</strong></p>
-  <p>Naive UI · TypeScript · 78 个组件</p>
+  <p>Element Plus · TypeScript · 78 个组件</p>
   <p>
-    <a href="https://www.npmjs.com/package/@robot-admin/naive-ui-components"><img src="https://img.shields.io/npm/v/@robot-admin/naive-ui-components?style=flat-square&amp;color=249D70&amp;labelColor=183C2E" alt="npm version"></a>
     <a href="./package.json"><img src="https://img.shields.io/badge/Vue-3.5+-249D70?style=flat-square&amp;logo=vue.js&amp;logoColor=white&amp;labelColor=183C2E" alt="Vue 3.5+"></a>
     <a href="./docs/engineering.md#typescript-构建与消费"><img src="https://img.shields.io/badge/TypeScript-5.9.3-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white&amp;labelColor=183C2E" alt="Build: TypeScript 5.9.3"></a>
     <a href="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml"><img src="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -18,29 +18,31 @@
     <a href="#场景接入">场景接入</a> ·
     <a href="#按需加载与样式">按需加载</a> ·
     <a href="./docs/components.md">组件目录</a> ·
-    <a href="https://www.tzagileteam.com/robot/components/preface">在线文档</a> ·
-    <a href="https://robotadmin.cn">在线体验</a> ·
     <a href="./README_EN.md">English</a>
   </p>
 </div>
 
 ## 项目定位
 
-**Naive UI Components** 是从 [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) 提炼的 Vue 3 组件库，以 `@robot-admin/naive-ui-components` 独立发布。表单、表格、实体选择和工作台可以通过类型化的配置接入。业务接口、权限和任务执行由宿主应用负责。
+**Robot Element Plus Components** 是从 [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) 提炼的 Vue 3 组件库，包名为 `@robot-admin/element-plus-components`。表单、表格、实体选择和工作台可以通过类型化的配置接入。业务接口、权限和任务执行由宿主应用负责。
 
-当前仓库版本 **0.43.8**。本版完善表单异步选项与校验、选择器键盘焦点和消息重试，并为 Excel 预览加入后台解析与宽表分页。 [使用指南](./docs/guides/usage.md) · [变更记录](./CHANGELOG.md)
+迁移沿用公开 `C_*` 组件入口与通用业务配置。主题、原生控件扩展属性与组件实例类型以 Element Plus 版本为准。
+
+当前仓库版本 **0.43.8**。
 
 ## 快速开始
 
 ### 安装
 
-在 Vue 3 项目中使用现有包管理器安装。以下命令包含必需的 peer 依赖。
+在消费项目中安装独立组件包及其 peer 依赖。
 
 ```bash
-bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
+bun add @robot-admin/element-plus-components@0.43.8 vue@^3.5.3 element-plus@^2.14.9
 ```
 
 使用包根入口、`C_Breadcrumb` 或 `C_TagsView` 时安装 `vue-router@^4.6.4` 或 `^5.3.1`。启用 `C_Table` 行列拖拽时安装 `sortablejs@^1.15.7`。浏览器打包、声明及 SSR 的验证版本见[消费环境矩阵](./docs/engineering.md#消费环境矩阵)。
+
+手动导入组件时，在应用入口统一加载 `element-plus/dist/index.css`。按需引入可使用解析器加载实际依赖的原生样式。
 
 ### 配置一个表单
 
@@ -50,8 +52,8 @@ bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
   import {
     C_Form,
     defineFormOptions,
-  } from '@robot-admin/naive-ui-components/C_Form'
-  import '@robot-admin/naive-ui-components/C_Form/base.css'
+  } from '@robot-admin/element-plus-components/C_Form'
+  import '@robot-admin/element-plus-components/C_Form/base.css'
 
   const draft = ref({ name: '' })
   const fields = defineFormOptions<typeof draft.value>([
@@ -77,8 +79,8 @@ bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
   import {
     C_DataPicker,
     createLocalDataPickerSource,
-  } from '@robot-admin/naive-ui-components/C_DataPicker'
-  import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
+  } from '@robot-admin/element-plus-components/C_DataPicker'
+  import '@robot-admin/element-plus-components/C_DataPicker/style.css'
 
   const selected = ref<number[]>([])
   const source = createLocalDataPickerSource({
@@ -139,17 +141,38 @@ bun add @robot-admin/naive-ui-components vue@^3.5.3 naive-ui@^2.35.0
 
 ## 按需加载与样式
 
-| 方式              | 样式入口                                                                                  |
-| ----------------- | ----------------------------------------------------------------------------------------- |
-| 组件子路径        | 按组件导入 `C_组件名/style.css`，会加载所需的组合样式与共享变量                           |
-| 自动导入 Resolver | 在 Vite 的 `unplugin-vue-components` 中配置 `RobotNaiveUiResolver({ importStyle: true })` |
-| 根入口或全量注册  | 按需导入对应样式，或统一导入包根的 `style.css`                                            |
+| 方式              | 样式入口                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| 组件子路径        | 按组件导入 `C_组件名/style.css`，会加载所需的组合样式与共享变量                               |
+| 自动导入 Resolver | 在 Vite 的 `unplugin-vue-components` 中配置 `RobotElementPlusResolver({ importStyle: true })` |
+| 根入口或全量注册  | 按需导入对应样式，或统一导入包根的 `style.css`                                                |
 
 业务脚本中的按钮与表单配置、本地候选数据源、查询序列化和弹窗编辑会话可以统一从 `/workflows` 导入。 [组合函数用法](./docs/guides/usage.md#业务脚本中的组合函数)
 
 使用内置富文本字段时导入完整样式。普通表单与表格可以选用 `C_Form/base.css` 和 `C_Table/base.css`，自动导入对应的选项为 `importStyle: 'base'`。配置方式见[导入指南](./docs/guides/usage.md#导入方式)。
 
 `C_Table` 在首次打开列设置时加载设置面板，`C_DataPicker` 在打开选择器时加载候选表格。`check:consumer-size` 分别检查消费端首屏和打开选择器新增的 JavaScript。 [运行时性能指南](./docs/guides/runtime-performance.md)
+
+## 局部主题
+
+```vue
+<script setup lang="ts">
+  import { createComponentTheme } from '@robot-admin/element-plus-components/config'
+
+  const theme = createComponentTheme({ mode: 'dark', primary: '#60a5fa' })
+</script>
+
+<template>
+  <section
+    :data-theme="theme.mode"
+    :style="theme.style"
+  >
+    <slot />
+  </section>
+</template>
+```
+
+业务容器可以独立配置主题。菜单的原生实例遵循 Element Plus `MenuInstance`。表格与树保留包内业务状态和配置，由当前版本的渲染层负责呈现。
 
 ## 文档导航
 

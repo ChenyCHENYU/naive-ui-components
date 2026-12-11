@@ -41,7 +41,7 @@ describe('keyboard and status accessibility contracts', () => {
   test('login places the explicit captcha action before submit', () => {
     const source = read('src/components/C_Login/index.vue')
     expect(source.indexOf('class="c-login__captcha-wrap"')).toBeLessThan(
-      source.indexOf('class="c-login__submit-btn"')
+      source.indexOf('c-login__submit-btn')
     )
     expect(source).not.toContain('trigger-text=""')
     expect(source).toContain("emit('captcha-visible-change', $event)")

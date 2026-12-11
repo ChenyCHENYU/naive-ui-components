@@ -3,18 +3,18 @@
   import {
     C_Time,
     type TimeExpose,
-  } from '@robot-admin/naive-ui-components/C_Time'
+  } from '@robot-admin/element-plus-components/C_Time'
   import {
     C_Menu,
     type MenuExpose,
-  } from '@robot-admin/naive-ui-components/C_Menu'
+  } from '@robot-admin/element-plus-components/C_Menu'
   const time = ref<TimeExpose>()
   const menu = ref<MenuExpose>()
   const readState = () => {
     const single: number | null = time.value?.singleTime ?? null
     const start: number | null = time.value?.startTime ?? null
     const end: number | null = time.value?.endTime ?? null
-    menu.value?.menuRef?.showOption('home')
+    menu.value?.menuRef?.open('home')
     return [single, start, end]
   }
   void readState

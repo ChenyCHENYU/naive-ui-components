@@ -1,7 +1,9 @@
+import { ElButton, ElPopover } from 'element-plus'
 import { expect, test } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import { NButton, NConfigProvider, NPopover, darkTheme } from 'naive-ui'
+import { ElementThemeScope, themeToken } from './elementThemeScope'
+
 import ChapterMarkers from '../../src/components/C_VideoPlayer/components/ChapterMarkers.vue'
 
 test('chapter portal uses native focusable buttons and retains its scoped accent', async () => {
@@ -10,10 +12,10 @@ test('chapter portal uses native focusable buttons and retains its scoped accent
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
+          ElementThemeScope,
           {
-            theme: darkTheme,
-            themeOverrides: { common: { primaryColor: '#c861aa' } },
+            mode: 'dark',
+            colors: { primary: '#c861aa' },
           },
           {
             default: () =>
@@ -28,12 +30,14 @@ test('chapter portal uses native focusable buttons and retains its scoped accent
           }
         ),
     }),
-    { attachTo: document.body, global: { components: { NButton, NPopover } } }
+    { attachTo: document.body, global: { components: { ElButton, ElPopover } } }
   )
   await wrapper.get('.vp-chapter-trigger').trigger('click')
   await flushPromises()
-  const popup = document.querySelector<HTMLElement>('.n-popover')!
-  expect(popup.style.getPropertyValue('--c-theme-primary')).toBe('#c861aa')
+  const popup = document.querySelector<HTMLElement>(
+    '.el-popper:has(.vp-chapter-list)'
+  )!
+  expect(themeToken(popup, '--c-theme-primary')).toBe('#c861aa')
   const buttons = popup.querySelectorAll<HTMLButtonElement>('.vp-chapter-item')
   expect(buttons).toHaveLength(2)
   expect(buttons[0].tagName).toBe('BUTTON')

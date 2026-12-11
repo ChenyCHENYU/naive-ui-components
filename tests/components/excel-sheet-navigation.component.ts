@@ -6,7 +6,7 @@ import { loadExcel } from '../../src/components/C_FilePreview/data'
 import { loadInteractiveExcel } from '../../src/components/C_FilePreview/excelWorkerClient'
 import type { ExcelSheet } from '../../src/components/C_FilePreview/types'
 
-test('真实 Naive 页签显示工作表名称，点击后按需读取并切换数据', async () => {
+test('真实 Element Plus 页签显示工作表名称，点击后按需读取并切换数据', async () => {
   const loadReview = vi.fn(() => ({
     data: [{ A: { value: '跨表核对' } }],
     columns: [{ key: 'A', title: '工作项', width: 120 }],
@@ -30,7 +30,7 @@ test('真实 Naive 页签显示工作表名称，点击后按需读取并切换�
     props: { sheets },
     global: { stubs: { C_Icon: true } },
   })
-  const tabs = wrapper.findAll('.n-tabs-tab')
+  const tabs = wrapper.findAll('[role="tab"]')
   expect(tabs.map(tab => tab.text())).toEqual(['结算明细', '复核记录'])
   expect(loadReview).not.toHaveBeenCalled()
   expect(wrapper.get('.excel-table').text()).toContain('000042')
@@ -56,7 +56,7 @@ test('真实 Naive 页签显示工作表名称，点击后按需读取并切换�
   await wrapper.setProps({
     sheets: [sheets[0], { ...sheets[1], load: loadReplacement }],
   })
-  await wrapper.findAll('.n-tabs-tab')[1].trigger('click')
+  await wrapper.findAll('[role="tab"]')[1].trigger('click')
   expect(wrapper.get('.excel-table').text()).toContain('新文件同名工作表')
   expect(loadReplacement).toHaveBeenCalledOnce()
 })
@@ -81,7 +81,7 @@ test('无 Worker 时保留可读工作表，编程接口保留原有首表错误
       global: { stubs: { C_Icon: true } },
     })
     expect(wrapper.get('.excel-empty').text()).toContain('预览上限')
-    const tabs = wrapper.findAll('.n-tabs-tab')
+    const tabs = wrapper.findAll('[role="tab"]')
     expect(tabs.map(tab => tab.text())).toEqual(['超限表', '可读表'])
     await tabs[1].trigger('click')
     expect(wrapper.get('.excel-table').text()).toContain('可预览的数据')

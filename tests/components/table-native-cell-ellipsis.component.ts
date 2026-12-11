@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h, ref, type VNode } from 'vue'
 import { renderToString } from '@vue/server-renderer'
-import { NButton, NTooltip } from 'naive-ui'
+import { ElButton, ElTooltip } from 'element-plus'
 import { nativeCellEllipsis } from '../../src/components/C_Table/composables/nativeCellEllipsis'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type {
@@ -48,8 +48,7 @@ for (const tag of ['button', 'a'] as const) {
     expect(originalRef).toHaveBeenCalledWith(button.element, expect.any(Object))
     expect(mounted).toHaveBeenCalledTimes(1)
     expect(button.attributes('data-source')).toBe('business')
-    expect(wrapper.getComponent(NTooltip).props('trigger')).toBe('manual')
-    expect(wrapper.getComponent(NTooltip).props('getDisabled')).toBeUndefined()
+    expect(wrapper.getComponent(ElTooltip).props('visible')).toBe(false)
     let reads = 0
     let scroll = 140
     Object.defineProperty(button.element, 'scrollWidth', {
@@ -73,7 +72,7 @@ for (const tag of ['button', 'a'] as const) {
     expect(hover).toHaveBeenCalledTimes(1)
     expect(capturedHover).toHaveBeenCalledTimes(1)
     expect(reads).toBeGreaterThan(0)
-    expect(document.body.querySelector('.n-tooltip')?.textContent).toBe(
+    expect(document.body.querySelector('[role=tooltip]')?.textContent).toBe(
       text.value
     )
     await button.trigger('click')
@@ -81,7 +80,7 @@ for (const tag of ['button', 'a'] as const) {
     await button.trigger('focus')
     await button.trigger('mouseleave')
     await flushPromises()
-    expect(document.body.querySelector('.n-tooltip')?.textContent).toBe(
+    expect(document.body.querySelector('[role=tooltip]')?.textContent).toBe(
       text.value
     )
     await button.trigger('blur')
@@ -96,13 +95,13 @@ for (const tag of ['button', 'a'] as const) {
     scroll = 50
     await button.trigger('focus')
     await flushPromises()
-    const hidden = document.body.querySelector<HTMLElement>('.n-tooltip')
+    const hidden = document.body.querySelector<HTMLElement>('[role=tooltip]')
     expect(!hidden || hidden.style.display === 'none').toBe(true)
     await button.trigger('blur')
     scroll = 140
     await button.trigger('focus')
     await flushPromises()
-    expect(document.body.querySelector('.n-tooltip')?.textContent).toBe(
+    expect(document.body.querySelector('[role=tooltip]')?.textContent).toBe(
       text.value
     )
     wrapper.unmount()
@@ -113,7 +112,7 @@ for (const tag of ['button', 'a'] as const) {
 test('rich VNodes and component buttons keep their exact original presentation', () => {
   const nodes = [
     h('button', null, [h('b', 'rich')]),
-    h(NButton, null, () => 'Naive'),
+    h(ElButton, null, () => 'Element'),
     h('div', 'plain'),
     h('a', null, ''),
   ]
@@ -146,8 +145,8 @@ test.each([
     await flushPromises()
     expect(
       wrapper
-        .findAllComponents(NTooltip)
-        .filter(tooltip => tooltip.props('trigger') === 'manual')
+        .findAllComponents(ElTooltip)
+        .filter(tooltip => tooltip.props('visible') === false)
     ).toHaveLength(expected)
   }
 )

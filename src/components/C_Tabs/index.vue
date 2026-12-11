@@ -6,38 +6,40 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
 -->
 <template>
-  <NTabs
+  <ElTabs
     ref="tabsRef"
-    :value="nativeActiveValue"
-    @update:value="handleValueUpdate"
+    :model-value="nativeActiveName"
     class="c-tabs"
-    :class="[`is-${type}`, { 'is-tabs-only': tabsOnly }]"
-    :type="type"
-    :size="size"
-    :placement="placement"
-    :justify-content="justifyContent"
-    :animated="animated"
+    :class="[
+      `is-${type}`,
+      `is-size-${size}`,
+      { 'is-tabs-only': tabsOnly, 'is-static': !animated },
+    ]"
+    :style="{ '--c-tabs-justify': justifyContent }"
+    :type="type === 'card' ? 'card' : ''"
+    :tab-position="type === 'segment' ? 'top' : placement"
     :closable="closable"
     :addable="addable"
-    :on-before-leave="handleBeforeLeave"
-    @close="emit('close', $event)"
-    @add="emit('add')"
+    :before-leave="handleNativeLeave"
+    @tab-remove="handleClose"
+    @tab-add="emit('add')"
+    @keydown.capture="handleTabKeydown"
+    @vue:updated="syncTablist"
   >
-    <NTabPane
+    <ElTabPane
       v-for="item in items"
       :key="item.key"
-      :name="item.key"
+      :name="itemId(item)"
       :disabled="item.disabled"
-      :closable="item.closable"
-      :display-directive="displayDirective"
+      :closable="item.closable ?? closable"
+      :lazy="displayDirective !== 'show'"
       :class="paneClass"
       :style="paneStyle"
-      :tab-props="getTabProps(item)"
       :id="tabsOnly ? undefined : panelId(item)"
       :role="tabsOnly ? undefined : 'tabpanel'"
       :aria-labelledby="tabsOnly ? undefined : tabId(item)"
     >
-      <template #tab>
+      <template #label>
         <slot
           name="tab"
           :item="item"
@@ -59,17 +61,22 @@
               :size="tabIconSize"
             />
             <span>{{ item.label }}</span>
-            <NBadge
+            <ElBadge
               v-if="item.badge !== undefined"
               class="c-tabs__badge"
               :value="item.badge"
-              :type="item.badgeType || 'info'"
+              :type="badgeType(item)"
+              :max="Infinity"
             />
           </span>
         </slot>
       </template>
 
-      <template v-if="!tabsOnly">
+      <template
+        v-if="
+          !tabsOnly && (displayDirective !== 'if' || activeValue === item.key)
+        "
+      >
         <slot
           :name="getPaneSlotName(item)"
           :item="item"
@@ -88,8 +95,8 @@
           />
         </slot>
       </template>
-    </NTabPane>
-  </NTabs>
+    </ElTabPane>
+  </ElTabs>
 </template>
 
 <script setup lang="ts">
@@ -106,7 +113,7 @@
     type PropType,
     type VNodeChild,
   } from 'vue'
-  import { NBadge, NTabPane, NTabs } from 'naive-ui'
+  import { ElBadge, ElTabPane, ElTabs, type BadgeProps } from 'element-plus'
   import C_Icon from '../C_Icon/index.vue'
   import type { CTabsEmits, CTabsProps, TabsItem, TabsValue } from './types'
 
@@ -141,19 +148,39 @@
       (props.placement === 'left' || props.placement === 'right')
   )
 
+  function tablist(): HTMLElement | undefined {
+    return tabsRef.value?.$el?.querySelector('[role="tablist"]')
+  }
+
+  function tabElements(list: HTMLElement) {
+    return Array.from(list.children).filter(
+      (node): node is HTMLElement =>
+        node instanceof HTMLElement && node.getAttribute('role') === 'tab'
+    )
+  }
+
   function syncTablist() {
-    // NTabs 的第一层导航容器持有标签，内容区与它是同级节点。
-    const nav: Element | undefined = tabsRef.value?.$el?.firstElementChild
+    const nav = tablist()
     if (!nav) return
-    nav.setAttribute('role', 'tablist')
     nav.setAttribute(
       'aria-orientation',
       vertical.value ? 'vertical' : 'horizontal'
     )
     if (props.ariaLabel) nav.setAttribute('aria-label', props.ariaLabel)
     else nav.removeAttribute('aria-label')
+    // Element 生成导航节点与焦点。只在本实例补充其公共 API 无法设置的关联属性。
+    const focusedKey = activeValue.value ?? enabledItems.value[0]?.key
+    tabElements(nav).forEach((tab, index) => {
+      const item = props.items[index]
+      if (!item) return
+      tab.id = tabId(item)
+      tab.setAttribute('aria-disabled', String(!!item.disabled))
+      tab.tabIndex = !item.disabled && item.key === focusedKey ? 0 : -1
+      const target = props.tabsOnly ? item.panelId : panelId(item)
+      if (target) tab.setAttribute('aria-controls', target)
+      else tab.removeAttribute('aria-controls')
+    })
   }
-  watchPostEffect(syncTablist)
 
   const tabIconSize = computed(
     () => ({ small: 14, medium: 16, large: 18 })[props.size]
@@ -210,15 +237,6 @@
     },
   })
 
-  // Naive 的运行时支持显式 null 空态；其历史声明仅列出字符串与数字。
-  const nativeActiveValue = computed(
-    () => activeValue.value as TabsValue | undefined
-  )
-
-  const handleValueUpdate = (value: TabsValue): void => {
-    activeValue.value = value
-  }
-
   const handleBeforeLeave = async (
     target: TabsValue,
     current: TabsValue | null
@@ -248,6 +266,47 @@
   const tabId = (item: TabsItem) => item.tabId ?? `c-tab-${itemId(item)}`
   const panelId = (item: TabsItem) =>
     item.panelId ?? `c-tab-panel-${itemId(item)}`
+  const namedItems = computed(
+    () => new Map(props.items.map(item => [itemId(item), item]))
+  )
+  const nativeActiveName = computed(() => {
+    const active = props.items.find(item => item.key === activeValue.value)
+    return active ? itemId(active) : `${instanceId}-empty`
+  })
+
+  function badgeType(item: TabsItem): BadgeProps['type'] {
+    if (item.badgeType === 'error') return 'danger'
+    return item.badgeType === 'default' ? 'info' : (item.badgeType ?? 'info')
+  }
+
+  async function requestTab(target: TabsItem, origin?: HTMLElement) {
+    const current = activeValue.value
+    if (
+      target.key === current ||
+      !(await handleBeforeLeave(target.key, current))
+    )
+      return
+    activeValue.value = target.key
+    if (origin) {
+      await nextTick()
+      focusAcceptedTab(origin, target)
+    }
+  }
+
+  function handleNativeLeave(target: TabsValue) {
+    // 外部值驱动原生激活；用户触发统一等业务守卫，受控值未接受时不改变原生选中项。
+    if (target === nativeActiveName.value) return true
+    const item = namedItems.value.get(String(target))
+    if (item) void requestTab(item)
+    return false
+  }
+
+  function handleClose(name: TabsValue) {
+    const item = namedItems.value.get(String(name))
+    if (item) emit('close', item.key)
+  }
+
+  watchPostEffect(syncTablist)
 
   function adjacentTab(key: string, item: TabsItem, tab: HTMLElement) {
     const items = enabledItems.value
@@ -285,39 +344,20 @@
     document.getElementById(tabId(item))?.focus({ preventScroll: true })
   }
 
-  async function handleTabKeydown(event: KeyboardEvent, item: TabsItem) {
-    if (
-      item.disabled ||
-      event.target !== event.currentTarget ||
-      event.defaultPrevented
-    )
-      return
-    const tab = event.currentTarget as HTMLElement
+  function handleTabKeydown(event: KeyboardEvent) {
+    const list = tablist()
+    const tab = event.target
+    if (!list || !(tab instanceof HTMLElement) || event.defaultPrevented) return
+    const item = props.items[tabElements(list).indexOf(tab)]
+    if (!item || item.disabled) return
     const target = keyTarget(event.key, item, tab)
-    if (!target) return
-    event.preventDefault()
-    const current = activeValue.value
-    if (
-      target.key === current ||
-      !(await handleBeforeLeave(target.key, current))
-    )
+    if (!target) {
+      if (event.key.startsWith('Arrow')) event.stopPropagation()
       return
-    activeValue.value = target.key
-    await nextTick()
-    focusAcceptedTab(tab, target)
-  }
-
-  function getTabProps(item: TabsItem) {
-    const focusedKey = activeValue.value ?? enabledItems.value[0]?.key
-    return {
-      id: tabId(item),
-      role: 'tab',
-      'aria-selected': activeValue.value === item.key,
-      'aria-disabled': item.disabled || undefined,
-      'aria-controls': props.tabsOnly ? item.panelId : panelId(item),
-      tabindex: !item.disabled && item.key === focusedKey ? 0 : -1,
-      onKeydown: (event: KeyboardEvent) => handleTabKeydown(event, item),
     }
+    event.preventDefault()
+    event.stopPropagation()
+    void requestTab(target, tab)
   }
 
   watch(

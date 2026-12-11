@@ -14,7 +14,7 @@ export function useTableWidth(
   root: Ref<HTMLElement | undefined>,
   revision: () => unknown
 ) {
-  const viewport = shallowRef({ width: 0, outerWidth: 0 })
+  const viewport = shallowRef({ width: 0, outerWidth: 0, height: 0 })
   let observer: ResizeObserver | undefined
   let suspended = false
   let disposed = false
@@ -25,22 +25,22 @@ export function useTableWidth(
   const start = () => {
     stop()
     if (suspended || disposed) return
-    const body = root.value?.querySelector<HTMLElement>(
-      '.n-data-table-base-table-body'
+    const target = root.value?.querySelector<HTMLElement>(
+      '.c-table-surface__viewport'
     )
-    const target =
-      body?.querySelector<HTMLElement>('.n-scrollbar-container,.v-vl') ?? body
     if (!target) return
     const measure = () => {
       const width = target.clientWidth
+      const height = target.clientHeight
       const outerWidth = target.getBoundingClientRect().width
       if (
         width > 0 &&
         outerWidth > 0 &&
         (viewport.value.width !== width ||
+          viewport.value.height !== height ||
           viewport.value.outerWidth !== outerWidth)
       )
-        viewport.value = { width, outerWidth }
+        viewport.value = { width, outerWidth, height }
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return

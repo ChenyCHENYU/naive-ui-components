@@ -23,15 +23,15 @@
     </div>
 
     <!-- 章节列表面板 -->
-    <NPopover
+    <ElPopover
       trigger="click"
       placement="top-start"
       :show-arrow="false"
-      :style="{ ...themeStyle, maxHeight: '300px', overflowY: 'auto' }"
+      :popper-style="{ ...popoverTheme, maxHeight: '300px', overflowY: 'auto' }"
     >
-      <template #trigger>
-        <NButton
-          quaternary
+      <template #reference>
+        <ElButton
+          text
           size="small"
           class="vp-chapter-trigger"
         >
@@ -42,7 +42,7 @@
             />
           </template>
           章节
-        </NButton>
+        </ElButton>
       </template>
 
       <div class="vp-chapter-list">
@@ -62,11 +62,14 @@
           }}</span>
         </button>
       </div>
-    </NPopover>
+    </ElPopover>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElPopover } from 'element-plus'
+
+  import { useElementOverlayTheme } from '../../../adapters/element-plus/theme'
   import { useComponentTheme } from '../../../composables/useComponentTheme'
   import C_Icon from '../../C_Icon/index.vue'
   const themeStyle = useComponentTheme()
@@ -78,7 +81,11 @@
     currentIndex: number
   }
 
-  defineProps<Props>()
+  const props = defineProps<Props>()
+  const popoverTheme = useElementOverlayTheme(
+    () => themeStyle.value,
+    () => props.chapters.length > 0
+  )
 
   defineEmits<{
     goTo: [chapterId: string]

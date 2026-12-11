@@ -1,9 +1,11 @@
+import LoadingGlyph from '../../src/components/C_Loading/index.vue'
+import { ElInput, ElButton } from 'element-plus'
 import { test, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { NInput, NButton, NSpin } from 'naive-ui'
+
 import C_Chat from '../../src/components/C_Chat/index.vue'
 
-const global = { components: { NInput, NButton, NSpin } }
+const global = { components: { ElInput, ElButton, LoadingGlyph } }
 
 test('打开最旧的缓存草稿时先恢复目标，不会因保存当前草稿而淘汰它', async () => {
   const contacts = Array.from({ length: 51 }, (_, i) => ({

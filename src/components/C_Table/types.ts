@@ -9,9 +9,9 @@ import type { MaybeRef, VNodeChild, Ref, ComputedRef } from 'vue'
 import type {
   DataTableBaseColumn,
   DataTableRowKey,
-  FormItemRule,
   PaginationProps,
-} from 'naive-ui'
+} from './tableSurfaceTypes'
+import type { FormItemRule } from 'element-plus'
 import type { TableConfig, CrudBinding } from './composables/useTableConfig'
 import type { UseCrossPageSelectionReturn } from './composables/useCrossPageSelection'
 import type { ColumnFormatter } from './composables/useTableGlobalConfig'
@@ -213,6 +213,11 @@ export type SelectOption = Omit<BaseOption, 'value'> & {
 }
 
 /* ================= 编辑相关类型 ================= */
+export type TableFormRule = FormItemRule & {
+  key?: string
+  level?: 'warning' | 'error'
+}
+
 export interface EditProps<T extends object = DataRecord> {
   /** 复用字段来源；行工厂只负责派生业务过滤条件。 */
   source?:
@@ -235,7 +240,7 @@ export interface EditProps<T extends object = DataRecord> {
     index: number
   ) => void
   precision?: number
-  parse?: import('naive-ui').InputNumberProps['parse']
+  parse?: (text: string) => number | null
   min?: number
   max?: number
   step?: number
@@ -244,13 +249,14 @@ export interface EditProps<T extends object = DataRecord> {
   rows?: number
   placeholder?: string
   options?: SelectOption[]
-  fallbackOption?: import('naive-ui').SelectProps['fallbackOption']
+  fallbackOption?: false | ((value: string | number) => SelectOption)
   multiple?: boolean
   filterable?: boolean
   tag?: boolean
-  maxTagCount?: import('naive-ui').SelectProps['maxTagCount']
-  rules?: FormItemRule[]
-  format?: string | import('naive-ui').InputNumberProps['format']
+  maxTagCount?: number | 'responsive'
+  rules?: TableFormRule[]
+  size?: 'small' | 'medium' | 'large'
+  format?: string | ((value: number | null) => string)
   valueFormat?: string
   /** 日期编辑的模型值类型，默认使用时间戳。 */
   valueMode?: 'timestamp' | 'formatted'

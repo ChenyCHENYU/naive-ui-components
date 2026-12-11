@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Verify real published CJS workspace contracts. */
-import Data = require('@robot-admin/naive-ui-components/data')
-import Workflows = require('@robot-admin/naive-ui-components/workflows')
-import Picker = require('@robot-admin/naive-ui-components/C_DataPicker')
-import Config = require('@robot-admin/naive-ui-components/config')
+import Data = require('@robot-admin/element-plus-components/data')
+import Workflows = require('@robot-admin/element-plus-components/workflows')
+import Picker = require('@robot-admin/element-plus-components/C_DataPicker')
+import Config = require('@robot-admin/element-plus-components/config')
 
 interface Item {
   id: string

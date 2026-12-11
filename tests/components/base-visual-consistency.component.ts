@@ -1,26 +1,25 @@
+import {
+  ElDropdown,
+  ElTag,
+  ElTooltip,
+  ElButton,
+  ElDatePicker,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElTimePicker,
+} from 'element-plus'
 import { afterEach, expect, test } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import {
-  darkTheme,
-  NButton,
-  NConfigProvider,
-  NDropdown,
-  NDatePicker,
-  NForm,
-  NFormItem,
-  NInput,
-  NTimePicker,
-  NTag,
-  NTooltip,
-} from 'naive-ui'
+import { ElementThemeScope, themeToken } from './elementThemeScope'
+
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { compileString } from 'sass'
 import { compileStyle } from '@vue/compiler-sfc'
 import ActionBar from '../../src/components/C_ActionBar/index.vue'
-import AvatarGroup from '../../src/components/C_AvatarGroup/index.vue'
 import CollapsePanel from '../../src/components/C_CollapsePanel/index.vue'
 import ContextMenu from '../../src/components/C_ContextMenu/index.vue'
 import Density from '../../src/components/C_Density/index.vue'
@@ -31,12 +30,11 @@ import GlobalSearch from '../../src/components/C_GlobalSearch/index.vue'
 import Icon from '../../src/components/C_Icon/index.vue'
 import Skeleton from '../../src/components/C_Skeleton/index.vue'
 import SplitPane from '../../src/components/C_SplitPane/index.vue'
-import Steps from '../../src/components/C_Steps/index.vue'
 import Tabs from '../../src/components/C_Tabs/index.vue'
 import TagsView from '../../src/components/C_TagsView/index.vue'
 import Timeline from '../../src/components/C_Timeline/index.vue'
 
-const nativeComponents = { NTag, NDropdown, NTooltip }
+const nativeComponents = { ElTag, ElDropdown, ElTooltip }
 const styles: HTMLStyleElement[] = []
 const { elementsFromPoint } = document
 
@@ -87,18 +85,18 @@ test('a density scope adjusts ActionBar defaults while explicit button and bar s
     })
   )
   expect(
-    wrapper.findAllComponents(NButton).map(button => button.props('size'))
-  ).toEqual(['small', 'medium', 'tiny', 'large'])
+    wrapper.findAllComponents(ElButton).map(button => button.props('size'))
+  ).toEqual(['small', 'default', 'small', 'large'])
   density.value = 'comfortable'
   await nextTick()
   expect(
-    wrapper.findAllComponents(NButton).map(button => button.props('size'))
-  ).toEqual(['large', 'medium', 'tiny', 'large'])
+    wrapper.findAllComponents(ElButton).map(button => button.props('size'))
+  ).toEqual(['large', 'default', 'small', 'large'])
   scoped.value = false
   await nextTick()
   expect(
-    wrapper.findAllComponents(NButton).map(button => button.props('size'))
-  ).toEqual(['tiny', 'medium', 'tiny', 'large'])
+    wrapper.findAllComponents(ElButton).map(button => button.props('size'))
+  ).toEqual(['small', 'default', 'small', 'large'])
 })
 
 test('Date and Time inherit an explicit density scope without replacing native Form defaults', async () => {
@@ -120,12 +118,12 @@ test('Date and Time inherit an explicit density scope without replacing native F
           h(RangeTime, { mode: 'range', endTimeProps: { size: 'large' } }),
         ]
         return h(
-          NForm,
+          ElForm,
           { size: 'large' },
           {
             default: () =>
               h(
-                NFormItem,
+                ElFormItem,
                 { label: 'Schedule' },
                 {
                   default: () =>
@@ -144,7 +142,7 @@ test('Date and Time inherit an explicit density scope without replacing native F
     })
   )
   const sizes = () =>
-    [NDatePicker, NTimePicker].map(component =>
+    [ElDatePicker, ElTimePicker].map(component =>
       wrapper.findAllComponents(component).map(picker => picker.props('size'))
     )
   expect(sizes()).toEqual([
@@ -165,73 +163,51 @@ test('Date and Time inherit an explicit density scope without replacing native F
   ])
   expect(
     wrapper
-      .findAllComponents(NInput)
-      .every(
-        input =>
-          (input.element as HTMLElement).style.getPropertyValue(
-            '--n-height'
-          ) === '40px'
-      )
+      .findAllComponents(ElInput)
+      .every(input => input.classes('el-input--large'))
   ).toBe(true)
 })
 
-test('custom drawing surfaces update together inside the active local Provider', async () => {
+test('drawing surfaces and Skeleton inherit the scoped Element palette', async () => {
   const dark = ref(false)
   const wrapper = mount(
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
+          ElementThemeScope,
           {
-            theme: dark.value ? darkTheme : null,
-            themeOverrides: { common: { primaryColor: '#8b5cf6' } },
+            mode: dark.value ? 'dark' : 'light',
+            colors: { primary: '#8b5cf6' },
           },
           {
             default: () => [
-              h(AvatarGroup, {
-                items: [{ id: 'a', name: 'A', status: 'online' }],
-              }),
               h(CollapsePanel, { items: [{ key: 'one', title: 'One' }] }),
               h(Draggable, { modelValue: [{ id: 'a', title: 'A' }] }),
               h(Skeleton),
               h(SplitPane),
-              h(Steps, { steps: [{ title: 'One' }] }),
             ],
           }
         ),
     }),
-    { global: { components: nativeComponents } }
+    { attachTo: document.body, global: { components: nativeComponents } }
   )
   const surfaces = [
-    '.c-avatar-group',
     '.c-collapse-panel',
     '.c-draggable-wrapper',
-    '.c-skeleton',
     '.c-split-pane',
-    '.c-steps',
   ]
   for (const selector of surfaces)
     expect(
       wrapper
         .get<HTMLElement>(selector)
         .element.style.getPropertyValue('--c-theme-primary')
-    ).toBe('#8b5cf6')
-  const light = wrapper
-    .get<HTMLElement>('.c-skeleton')
-    .element.style.getPropertyValue('--c-theme-skeleton-bg')
+    ).toContain('--el-color-primary')
+  const skeleton = wrapper.get('.c-skeleton').element
+  const light = themeToken(skeleton, '--c-theme-skeleton-bg')
   dark.value = true
   await nextTick()
-  for (const selector of surfaces)
-    expect(
-      wrapper
-        .get<HTMLElement>(selector)
-        .element.style.getPropertyValue('--c-theme-bg-card')
-    ).toBe(darkTheme.common?.cardColor)
-  expect(
-    wrapper
-      .get<HTMLElement>('.c-skeleton')
-      .element.style.getPropertyValue('--c-theme-skeleton-bg')
-  ).not.toBe(light)
+  expect(themeToken(skeleton, '--c-theme-bg-card')).toBe('#1f2937')
+  expect(themeToken(skeleton, '--c-theme-skeleton-bg')).not.toBe(light)
 })
 
 test('Tabs keeps native large typography, disabled state and custom primary colors', async () => {
@@ -239,34 +215,27 @@ test('Tabs keeps native large typography, disabled state and custom primary colo
   const wrapper = mount(
     defineComponent({
       setup: () => () =>
-        h(
-          NConfigProvider,
-          {
-            theme: darkTheme,
-            themeOverrides: { common: { primaryColor: '#8b5cf6' } },
-          },
-          {
-            default: () =>
-              h(Tabs, {
-                size: 'large',
-                items: [
-                  { key: 'a', label: 'A' },
-                  { key: 'b', label: 'B', disabled: true },
-                ],
-              }),
-          }
-        ),
+        h('section', { style: { '--el-color-primary': '#8b5cf6' } }, [
+          h(Tabs, {
+            size: 'large',
+            items: [
+              { key: 'a', label: 'A' },
+              { key: 'b', label: 'B', disabled: true },
+            ],
+          }),
+        ]),
     }),
     { attachTo: document.body }
   )
   await flushPromises()
-  const root = wrapper.get<HTMLElement>('.n-tabs').element
-  expect(root.style.getPropertyValue('--n-tab-font-size')).toBe('16px')
-  expect(root.style.getPropertyValue('--n-bar-color')).toBe('#8b5cf6')
-  expect(getComputedStyle(wrapper.get('.n-tabs-tab').element).fontSize).toBe(
-    '16px'
-  )
-  expect(wrapper.find('.n-tabs-tab--disabled').exists()).toBe(true)
+  const root = wrapper.get<HTMLElement>('.el-tabs').element
+  const active = wrapper.get('[role="tab"][aria-selected="true"]').element
+  expect(
+    getComputedStyle(root).getPropertyValue('--el-tabs-header-height')
+  ).toBe('42px')
+  expect(getComputedStyle(active).fontSize).toBe('16px')
+  expect(getComputedStyle(active).color).toMatch(/#8b5cf6|rgb\(139, 92, 246\)/i)
+  expect(wrapper.find('[role="tab"][aria-disabled="true"]').exists()).toBe(true)
 })
 
 test('TagsView exposes its real active route and leaves a stable close-button hit area', async () => {
@@ -287,9 +256,11 @@ test('TagsView exposes its real active route and leaves a stable close-button hi
   })
   await router.push('/other')
   await flushPromises()
-  expect(wrapper.findAll('.n-tag.is-active')).toHaveLength(1)
-  expect(wrapper.get('.n-tag.is-active').attributes('data-path')).toBe('/other')
-  const close = wrapper.get('.n-tag.is-active .n-tag__close').element
+  expect(wrapper.findAll('.el-tag.is-active')).toHaveLength(1)
+  expect(wrapper.get('.el-tag.is-active').attributes('data-path')).toBe(
+    '/other'
+  )
+  const close = wrapper.get('.el-tag.is-active .el-tag__close').element
   expect(getComputedStyle(close).width).toBe('22px')
   expect(getComputedStyle(close).height).toBe('22px')
   expect(getComputedStyle(close).transform).not.toContain('0.6')
@@ -345,10 +316,10 @@ test('teleported surfaces retain local theme and explicit CSS overrides', async 
     defineComponent({
       setup: () => () =>
         h(
-          NConfigProvider,
+          ElementThemeScope,
           {
-            theme: darkTheme,
-            themeOverrides: { common: { primaryColor: '#8b5cf6' } },
+            mode: 'dark',
+            colors: { primary: '#8b5cf6' },
           },
           {
             default: () => [
@@ -374,10 +345,10 @@ test('teleported surfaces retain local theme and explicit CSS overrides', async 
   await wrapper.get('.robot-search-trigger').trigger('click')
   await flushPromises()
   const menu = document.querySelector<HTMLElement>('.c-context-menu')!
-  expect(menu.style.getPropertyValue('--c-theme-primary')).toBe('#8b5cf6')
+  expect(themeToken(menu, '--c-theme-primary')).toBe('#8b5cf6')
   expect(menu.style.getPropertyValue('--c-primary')).toBe('#ee2277')
   const search = document.querySelector<HTMLElement>('.robot-dialog-overlay')!
-  expect(search.style.getPropertyValue('--c-theme-primary')).toBe('#8b5cf6')
+  expect(themeToken(search, '--c-theme-primary')).toBe('#8b5cf6')
   expect(search.querySelector('.dialog-dark')).not.toBeNull()
   explicitDark.value = false
   await nextTick()

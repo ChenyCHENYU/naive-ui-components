@@ -32,19 +32,19 @@
           font-weight: 500;
         }
 
-        :deep(.n-card-header) {
+        :deep(.el-card__header) {
           padding: 10px 16px 8px;
         }
 
-        :deep(.n-card__content) {
+        :deep(.el-card__body) {
           padding: 12px 16px 16px;
         }
       }
 
-      :deep(.n-select) {
+      :deep(.el-select) {
         min-width: 140px;
 
-        .n-select-menu {
+        .el-select-dropdown {
           max-height: 200px;
           z-index: 9999;
         }
@@ -52,7 +52,7 @@
 
       @include antv-form-item;
 
-      :deep(.n-input) {
+      :deep(.el-input) {
         min-width: 100px;
       }
     }

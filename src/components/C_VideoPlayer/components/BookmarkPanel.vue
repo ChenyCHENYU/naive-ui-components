@@ -9,8 +9,8 @@
 <template>
   <div class="vp-bookmark-panel">
     <!-- 添加书签按钮 -->
-    <NButton
-      quaternary
+    <ElButton
+      text
       size="small"
       class="vp-bookmark-add-btn"
       @click="handleAdd"
@@ -22,30 +22,32 @@
         />
       </template>
       书签
-    </NButton>
+    </ElButton>
 
     <!-- 书签列表弹窗 -->
-    <NPopover
+    <ElPopover
       v-if="bookmarks.length"
       trigger="click"
       placement="top-start"
       :show-arrow="false"
-      :style="{ ...themeStyle, maxHeight: '300px', overflowY: 'auto' }"
+      @before-enter="popoverVisible = true"
+      @after-leave="popoverVisible = false"
+      :popper-style="{ ...popoverTheme, maxHeight: '300px', overflowY: 'auto' }"
     >
-      <template #trigger>
-        <NBadge
+      <template #reference>
+        <ElBadge
           :value="bookmarks.length"
           :max="99"
           type="info"
         >
-          <NButton
-            quaternary
+          <ElButton
+            text
             size="small"
             class="vp-bookmark-list-btn"
           >
             列表
-          </NButton>
-        </NBadge>
+          </ElButton>
+        </ElBadge>
       </template>
 
       <div class="vp-bookmark-list">
@@ -67,10 +69,10 @@
             {{ bm.note || '无备注' }}
           </span>
 
-          <NButton
-            quaternary
-            size="tiny"
-            type="error"
+          <ElButton
+            text
+            size="small"
+            type="danger"
             :aria-label="`移除 ${formatTime(bm.time)} 的书签`"
             @click="$emit('remove', bm.id)"
           >
@@ -79,17 +81,26 @@
                 name="mdi:close"
                 :size="14"
             /></template>
-          </NButton>
+          </ElButton>
         </div>
       </div>
-    </NPopover>
+    </ElPopover>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { ElBadge, ElButton, ElPopover } from 'element-plus'
+
+  import { ref } from 'vue'
+  import { useElementOverlayTheme } from '../../../adapters/element-plus/theme'
   import { useComponentTheme } from '../../../composables/useComponentTheme'
   import C_Icon from '../../C_Icon/index.vue'
   const themeStyle = useComponentTheme()
+  const popoverVisible = ref(false)
+  const popoverTheme = useElementOverlayTheme(
+    () => themeStyle.value,
+    () => popoverVisible.value
+  )
   import type { Bookmark } from '../types'
 
   interface Props {

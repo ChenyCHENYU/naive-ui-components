@@ -1,16 +1,17 @@
+import LoadingGlyph from '../../src/components/C_Loading/index.vue'
+import {
+  ElPopover,
+  ElTooltip,
+  ElButton,
+  ElScrollbar,
+  ElSkeleton,
+  ElTag,
+  ElAvatar,
+} from 'element-plus'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { effectScope, shallowReactive } from 'vue'
-import {
-  NPopover,
-  NTooltip,
-  NButton,
-  NScrollbar,
-  NSkeleton,
-  NSpin,
-  NTag,
-  NAvatar,
-} from 'naive-ui'
+
 import C_NotificationCenter from '../../src/components/C_NotificationCenter/index.vue'
 import { useNotificationCore } from '../../src/components/C_NotificationCenter/composables/useNotificationCore'
 import type {
@@ -20,14 +21,14 @@ import type {
 } from '../../src/components/C_NotificationCenter/types'
 
 const components = {
-  NPopover,
-  NTooltip,
-  NButton,
-  NScrollbar,
-  NSkeleton,
-  NSpin,
-  NTag,
-  NAvatar,
+  ElPopover,
+  ElTooltip,
+  ElButton,
+  ElScrollbar,
+  ElSkeleton,
+  LoadingGlyph,
+  ElTag,
+  ElAvatar,
 }
 const scopes: ReturnType<typeof effectScope>[] = []
 afterEach(() => {

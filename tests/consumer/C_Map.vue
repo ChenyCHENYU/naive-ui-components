@@ -6,7 +6,7 @@
     type MapInstance,
     type MapMarker,
     type MapMarkerEvent,
-  } from '@robot-admin/naive-ui-components/C_Map'
+  } from '@robot-admin/element-plus-components/C_Map'
 
   const mapRef = ref<MapExpose | null>(null)
   const markers: MapMarker[] = [

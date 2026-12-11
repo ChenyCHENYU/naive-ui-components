@@ -15,9 +15,9 @@
       class="signature-toolbar"
     >
       <div class="toolbar-section">
-        <NButtonGroup>
-          <NButton
-            :type="currentMode === 'pen' ? 'primary' : 'default'"
+        <ElButtonGroup>
+          <ElButton
+            :type="elementButton(currentMode === 'pen' ? 'primary' : 'default')"
             size="small"
             :disabled="interactionDisabled"
             @click="currentMode = 'pen'"
@@ -30,9 +30,11 @@
               />
             </template>
             画笔
-          </NButton>
-          <NButton
-            :type="currentMode === 'eraser' ? 'primary' : 'default'"
+          </ElButton>
+          <ElButton
+            :type="
+              elementButton(currentMode === 'eraser' ? 'primary' : 'default')
+            "
             size="small"
             :disabled="interactionDisabled"
             @click="currentMode = 'eraser'"
@@ -45,8 +47,8 @@
               />
             </template>
             橡皮擦
-          </NButton>
-        </NButtonGroup>
+          </ElButton>
+        </ElButtonGroup>
       </div>
 
       <div class="toolbar-section divider" />
@@ -56,12 +58,12 @@
         class="toolbar-section"
       >
         <span class="section-label">颜色</span>
-        <NColorPicker
-          v-model:value="currentPenConfig.color"
+        <ElColorPicker
+          v-model="currentPenConfig.color"
           :show-alpha="false"
           :disabled="interactionDisabled"
           size="small"
-          :swatches="PRESET_COLORS"
+          :predefine="PRESET_COLORS"
         />
       </div>
 
@@ -70,8 +72,9 @@
         class="toolbar-section"
       >
         <span class="section-label">粗细</span>
-        <NInputNumber
-          v-model:value="currentPenConfig.width"
+        <ElInputNumber
+          :value-on-clear="null"
+          v-model="currentPenConfig.width"
           :min="1"
           :max="20"
           :disabled="interactionDisabled"
@@ -83,7 +86,7 @@
       <div class="toolbar-section divider" />
 
       <div class="toolbar-section">
-        <NButton
+        <ElButton
           size="small"
           :disabled="interactionDisabled || !canUndo"
           @click="handleUndo"
@@ -96,8 +99,8 @@
             />
           </template>
           撤销
-        </NButton>
-        <NButton
+        </ElButton>
+        <ElButton
           size="small"
           :disabled="interactionDisabled || !canRedo"
           @click="handleRedo"
@@ -110,15 +113,15 @@
             />
           </template>
           重做
-        </NButton>
+        </ElButton>
       </div>
 
       <div class="toolbar-section divider" />
 
       <div class="toolbar-section">
-        <NButton
+        <ElButton
           size="small"
-          type="error"
+          type="danger"
           :disabled="interactionDisabled || isEmpty"
           @click="handleClear"
         >
@@ -130,7 +133,7 @@
             />
           </template>
           清空
-        </NButton>
+        </ElButton>
       </div>
     </div>
 
@@ -160,6 +163,14 @@
 </template>
 
 <script setup lang="ts">
+  import {
+    ElButton,
+    ElButtonGroup,
+    ElColorPicker,
+    ElInputNumber,
+  } from 'element-plus'
+  import { elementButton } from '../../adapters/element-plus/controls'
+
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import {
     ref,
@@ -171,7 +182,7 @@
     onMounted,
     onUnmounted,
   } from 'vue'
-  import { NButton, NButtonGroup, NColorPicker, NInputNumber } from 'naive-ui'
+
   import C_Icon from '../C_Icon/index.vue'
   import { useSignatureCanvas } from './composables/useSignatureCanvas'
   import { useSignatureHistory } from './composables/useSignatureHistory'

@@ -1,84 +1,85 @@
 <template>
   <div class="c-filter-builder__rule">
     <div class="c-filter-builder__controls">
-      <NSelect
+      <LocalSelect
         class="c-filter-builder__field"
-        :value="rule.field"
+        :model-value="rule.field"
         :options="settings.fieldOptions"
         :size="settings.size"
         :disabled="settings.disabled"
         :placeholder="t('field')"
         :aria-label="t('field')"
-        @update:value="setField"
+        @update:model-value="setField"
       />
-      <NSelect
+      <LocalSelect
         class="c-filter-builder__operator"
-        :value="rule.operator"
+        :model-value="rule.operator"
         :options="operatorOptions"
         :size="settings.size"
         :disabled="settings.disabled || !field"
         :placeholder="t('operator')"
         :aria-label="t('operator')"
-        @update:value="setOperator"
+        @update:model-value="setOperator"
       />
       <div
         v-if="field && operatorValid && hasFilterValue(rule.operator)"
         class="c-filter-builder__value"
       >
-        <NInput
+        <ElInput
           v-if="field.type === 'text'"
-          :value="textValue"
-          :size="settings.size"
+          :model-value="textValue"
+          :size="elementSize(settings.size)"
           :disabled="settings.disabled"
-          :input-props="{ 'aria-label': t('value') }"
+          v-bind="{ 'aria-label': t('value') }"
           :placeholder="t('value')"
-          @update:value="value => setValue(value || null)"
+          @update:model-value="value => setValue(value || null)"
         />
-        <NInputNumber
+        <ElInputNumber
           v-else-if="field.type === 'number'"
-          :value="numberValue"
-          :size="settings.size"
+          :value-on-clear="null"
+          :model-value="numberValue"
+          :size="elementSize(settings.size)"
           :disabled="settings.disabled"
-          :input-props="{ 'aria-label': t('value') }"
+          v-bind="{ 'aria-label': t('value') }"
           :placeholder="t('value')"
-          :show-button="false"
-          @update:value="setValue"
+          :controls="false"
+          @update:model-value="value => setValue(value ?? null)"
         />
-        <NDatePicker
+        <ElDatePicker
           v-else-if="field.type === 'date'"
-          :formatted-value="dateValue"
-          value-format="yyyy-MM-dd"
-          :size="settings.size"
+          :model-value="dateValue"
+          value-format="YYYY-MM-DD"
+          :size="elementSize(settings.size)"
           :disabled="settings.disabled"
           :placeholder="t('value')"
           :aria-label="t('value')"
           clearable
-          @update:formatted-value="
+          @update:model-value="
             value => setValue(typeof value === 'string' ? value : null)
           "
         />
-        <NSelect
+        <LocalSelect
           v-else
-          :value="choiceValue"
+          :model-value="choiceValue"
           :options="valueOptions"
           :size="settings.size"
           :disabled="settings.disabled"
           :placeholder="t('value')"
           :aria-label="t('value')"
           clearable
-          @update:value="setChoice"
+          @update:model-value="setChoice"
         />
       </div>
-      <NButton
-        attr-type="button"
-        quaternary
-        :size="settings.size"
+      <ElButton
+        native-type="button"
+        text
+        :size="elementSize(settings.size)"
         :disabled="settings.disabled"
         :aria-label="t('removeRule')"
         @click="emit('remove')"
       >
         {{ t('remove') }}
-      </NButton>
+      </ElButton>
     </div>
     <small
       v-if="issue"
@@ -89,15 +90,12 @@
 </template>
 
 <script setup lang="ts" generic="K extends string">
+  import { ElButton, ElDatePicker, ElInput, ElInputNumber } from 'element-plus'
+  import LocalSelect from '../C_Select/index.vue'
+  import { elementSize } from '../../adapters/element-plus/controls'
+
   import { computed } from 'vue'
-  import {
-    NButton,
-    NDatePicker,
-    NInput,
-    NInputNumber,
-    NSelect,
-    type SelectOption,
-  } from 'naive-ui'
+  import type { SelectOptionItem } from '../C_Select/types'
   import type { FilterEditorSettings } from './editor'
   import { getFilterOperators, hasFilterValue, isFilterDate } from './model'
   import type { FilterOperator, FilterRule, FilterValue } from './types'
@@ -138,7 +136,7 @@
       ? String(props.rule.value)
       : (textValue.value ?? numberValue.value)
   )
-  const valueOptions = computed<SelectOption[]>(() =>
+  const valueOptions = computed<SelectOptionItem<string | number>[]>(() =>
     field.value?.type === 'select'
       ? field.value.options.map(({ value, label, disabled }) => ({
           value,
@@ -151,15 +149,21 @@
         ]
   )
 
-  const setField = (key: K) => {
+  const setField = (key: K | null) => {
+    if (key == null) return
     const nextField = props.settings.fields.get(key)
     const operator = nextField && getFilterOperators(nextField)[0]
     if (!props.settings.disabled && operator && key !== props.rule.field) {
       emit('update', { ...props.rule, field: key, operator, value: null })
     }
   }
-  const setOperator = (operator: FilterOperator) => {
-    if (props.settings.disabled || !operators.value.includes(operator)) return
+  const setOperator = (operator: FilterOperator | null) => {
+    if (
+      operator == null ||
+      props.settings.disabled ||
+      !operators.value.includes(operator)
+    )
+      return
     emit('update', {
       ...props.rule,
       operator,

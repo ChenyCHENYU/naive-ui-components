@@ -1,54 +1,69 @@
-/*
- * @Author: ChenYu ycyplus@gmail.com
- * @Date: 2026-10-07
- * @Description: 验证库与 Naive UI 的表单规则边界，复用规则逻辑并收敛类型差异
- * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
- */
-
 import {
   BasicRules,
-  toNaiveRule,
+  toElementRule,
+  type ElementRule,
   type NaiveRule,
   type RuleSpec,
 } from '@robot-admin/form-validate'
-import type { FormItemRule } from 'naive-ui'
+import type { FormItemRule } from 'element-plus'
 
-/** 原生规则、验证库规则和框架无关规则均可直接作为字段配置。 */
-export type FormValidationRule = FormItemRule | NaiveRule | RuleSpec
+/** 原生规则、历史预设和框架无关规则均可直接作为字段配置。 */
+export type FormValidationRule =
+  FormItemRule | ElementRule | NaiveRule | RuleSpec
 
-/** 预设的官方规则兼容性由验证包负责，组件层直接转出。 */
 export {
+  ELEMENT_COMBOS,
+  ELEMENT_RULES,
   PRESET_RULES,
   NAIVE_COMBOS,
   SPEC_RULES,
 } from '@robot-admin/form-validate'
 export type { RuleSpec } from '@robot-admin/form-validate'
 
-/** 自带 validate 的框架无关规则在此转换，其余规则直接交给 Naive 引擎。 */
 function isRuleSpec(rule: FormValidationRule): rule is RuleSpec {
   return 'validate' in rule && typeof rule.validate === 'function'
 }
 
-/** 转换规则时复制对象和触发器，不修改业务配置或重复实现验证算法。 */
+/** 适配历史两参数验证器和 input 触发器，保留 Element 原生验证回调。 */
 export function resolveFormRules(
   rules: readonly FormValidationRule[] = []
 ): FormItemRule[] {
   return rules.map(rule => {
-    if (isRuleSpec(rule)) return toNaiveRule(rule)
-    return {
-      ...rule,
-      ...(Array.isArray(rule.trigger) ? { trigger: [...rule.trigger] } : {}),
+    if (isRuleSpec(rule)) return toElementRule(rule) as FormItemRule
+    const { trigger, validator, asyncValidator, ...attributes } = rule
+    const normalize = (event: string) => (event === 'input' ? 'change' : event)
+    const normalizedTrigger = Array.isArray(trigger)
+      ? [...new Set(trigger.map(normalize))]
+      : trigger && normalize(trigger)
+    const normalized: FormItemRule = {
+      ...attributes,
+      trigger: normalizedTrigger,
     }
+    if (asyncValidator) {
+      normalized.asyncValidator = (...args) =>
+        Reflect.apply(asyncValidator, undefined, args)
+    }
+    if (validator) {
+      if (validator.length >= 3)
+        normalized.validator = validator as FormItemRule['validator']
+      else
+        normalized.validator = (...args) => {
+          const result = Reflect.apply(validator, undefined, args)
+          // async-validator handles boolean, Error and Promise results itself.
+          return result === undefined ? true : result
+        }
+    }
+    return normalized
   })
 }
 
-/** 必填判断复用验证库，提示文案仍由组件的语言配置提供。 */
+/** 必填判断复用验证库，提示文案由组件的语言配置提供。 */
 export function createRequiredFormRule(
   label: string,
   message: string
 ): FormItemRule {
-  return toNaiveRule({
-    ...BasicRules.required(label, ['input', 'change', 'blur']),
+  return toElementRule({
+    ...BasicRules.required(label, ['change', 'blur']),
     message,
-  })
+  }) as FormItemRule
 }

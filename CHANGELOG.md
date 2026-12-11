@@ -1,4 +1,15 @@
-# @robot-admin/naive-ui-components
+# @robot-admin/element-plus-components
+
+## 0.43.8 · Element Plus 首发
+
+- 提供 78 个 Vue 3 业务组件，支持根入口、独立组件子路径、ESM、CommonJS 和按需样式。
+- 表单、表格、树、选择器和工作台沿用通用业务配置。主题、原生控件属性和实例类型采用 Element Plus 版接口。
+- 保留表格编辑、排序、拖拽及展开能力，并覆盖实体选择、虚拟树、消息和审批预览等组合场景。
+- 使用 Element Plus 2.14.9 通过全量组件测试、独立消费构建、体积检查和 Chromium 验收。
+
+---
+
+以下为 Naive UI 版的历史变更。
 
 ## 0.43.8
 

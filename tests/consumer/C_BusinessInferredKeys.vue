@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { ref } from 'vue'
-  import { C_BatchResult } from '@robot-admin/naive-ui-components/C_BatchResult'
-  import { C_SectionNav } from '@robot-admin/naive-ui-components/C_SectionNav'
+  import { C_BatchResult } from '@robot-admin/element-plus-components/C_BatchResult'
+  import { C_SectionNav } from '@robot-admin/element-plus-components/C_SectionNav'
 
   const sections = [
     { key: 'overview', label: 'Overview' },

@@ -1,7 +1,6 @@
 /*
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-08-09
- * @FilePath: \naive-ui-components\src\components\C_Cascade\types.ts
  * @Description: 级联选择组件公共类型
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
@@ -14,7 +13,7 @@ export interface CascadeProps {
   modelValue?: CascadeValue
   disabled?: boolean
   readonly?: boolean
-  size?: 'small' | 'medium' | 'large'
+  size?: 'small' | 'medium' | 'default' | 'large'
   density?: ComponentDensity
 }
 

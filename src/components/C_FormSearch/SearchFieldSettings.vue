@@ -1,56 +1,60 @@
 <template>
-  <NPopover
+  <ElPopover
     trigger="click"
     placement="bottom-end"
     :show-arrow="false"
   >
-    <template #trigger>
-      <NButton
+    <template #reference>
+      <ElButton
         :size="size"
         :aria-label="t('search.fieldSettings')"
       >
-        <template #icon
-          ><span
-            class="i-mdi:tune-variant"
-            aria-hidden="true"
-        /></template>
+        <span
+          class="i-mdi:tune-variant"
+          aria-hidden="true"
+        />
         {{ t('search.fields') }}
-      </NButton>
+      </ElButton>
     </template>
     <div
       class="search-field-settings"
       role="group"
       :aria-label="t('search.fieldSettings')"
     >
-      <NCheckboxGroup
-        :value="value"
-        @update:value="next => emit('update', next.map(String))"
+      <ElCheckboxGroup
+        :model-value="value"
+        @update:model-value="next => emit('update', next.map(String))"
       >
-        <NCheckbox
+        <ElCheckbox
           v-for="field in fields"
           :key="field.key"
           :value="field.key"
           :disabled="field.locked"
           :label="field.label"
         />
-      </NCheckboxGroup>
-      <NButton
-        text
+      </ElCheckboxGroup>
+      <ElButton
+        link
         size="small"
         @click="emit('reset')"
-        >{{ t('search.restoreFields') }}</NButton
+        >{{ t('search.restoreFields') }}</ElButton
       >
     </div>
-  </NPopover>
+  </ElPopover>
 </template>
 <script setup lang="ts">
-  import { NButton, NCheckbox, NCheckboxGroup, NPopover } from 'naive-ui'
-  import { useComponentLocale } from '../../component-config'
+  import {
+    ElButton,
+    ElCheckbox,
+    ElCheckboxGroup,
+    ElPopover,
+  } from 'element-plus'
+  import { useComponentLocale } from '../../composables/useComponentLocale'
   import type { ComponentLocale } from '../../core/contracts'
   const props = defineProps<{
     fields: readonly { key: string; label: string; locked: boolean }[]
     value: string[]
-    size: 'small' | 'medium' | 'large'
+    size: 'small' | 'default' | 'large'
     locale?: ComponentLocale
   }>()
   const emit = defineEmits<{ update: [keys: string[]]; reset: [] }>()
@@ -59,7 +63,7 @@
 <style scoped lang="scss">
   .search-field-settings {
     max-inline-size: min(20rem, calc(100vw - 3rem));
-    :deep(.n-checkbox-group) {
+    :deep(.el-checkbox-group) {
       display: grid;
       gap: 8px;
       max-block-size: min(24rem, 55vh);

@@ -1,131 +1,128 @@
 <template>
   <div class="cropper-toolbar">
-    <NButtonGroup size="small">
-      <NButton
+    <ElButtonGroup>
+      <ElButton
         v-for="item in ratioPresets"
         :key="item.value"
-        :type="currentRatio === item.value ? 'primary' : 'default'"
+        :type="
+          elementButton(currentRatio === item.value ? 'primary' : 'default')
+        "
         :disabled="disabled"
         @click="$emit('ratio', item.value)"
       >
         {{ item.label }}
-      </NButton>
-    </NButtonGroup>
+      </ElButton>
+    </ElButtonGroup>
 
-    <NDivider vertical />
+    <ElDivider direction="vertical" />
 
-    <NTooltip>
-      <template #trigger>
-        <NButton
+    <ElTooltip>
+      <template #default>
+        <ElButton
           size="small"
-          quaternary
+          text
           :disabled="disabled"
           aria-label="逆时针旋转 90°"
           @click="$emit('rotate', -90)"
         >
           <template #icon><C_Icon name="mdi:rotate-left" /></template>
-        </NButton>
-      </template>
-      逆时针旋转 90°
-    </NTooltip>
-    <NTooltip>
-      <template #trigger>
-        <NButton
+        </ElButton> </template
+      ><template #content> 逆时针旋转 90° </template></ElTooltip
+    >
+    <ElTooltip>
+      <template #default>
+        <ElButton
           size="small"
-          quaternary
+          text
           :disabled="disabled"
           aria-label="顺时针旋转 90°"
           @click="$emit('rotate', 90)"
         >
           <template #icon><C_Icon name="mdi:rotate-right" /></template>
-        </NButton>
-      </template>
-      顺时针旋转 90°
-    </NTooltip>
+        </ElButton> </template
+      ><template #content> 顺时针旋转 90° </template></ElTooltip
+    >
 
-    <NDivider vertical />
+    <ElDivider direction="vertical" />
 
-    <NTooltip>
-      <template #trigger>
-        <NButton
+    <ElTooltip>
+      <template #default>
+        <ElButton
           size="small"
-          quaternary
+          text
           :disabled="disabled"
           aria-label="水平翻转"
           @click="$emit('flipX')"
         >
           <template #icon><C_Icon name="mdi:flip-horizontal" /></template>
-        </NButton>
-      </template>
-      水平翻转
-    </NTooltip>
-    <NTooltip>
-      <template #trigger>
-        <NButton
+        </ElButton> </template
+      ><template #content> 水平翻转 </template></ElTooltip
+    >
+    <ElTooltip>
+      <template #default>
+        <ElButton
           size="small"
-          quaternary
+          text
           :disabled="disabled"
           aria-label="垂直翻转"
           @click="$emit('flipY')"
         >
           <template #icon><C_Icon name="mdi:flip-vertical" /></template>
-        </NButton>
-      </template>
-      垂直翻转
-    </NTooltip>
+        </ElButton> </template
+      ><template #content> 垂直翻转 </template></ElTooltip
+    >
 
-    <NDivider vertical />
+    <ElDivider direction="vertical" />
 
-    <NTooltip>
-      <template #trigger>
-        <NButton
+    <ElTooltip>
+      <template #default>
+        <ElButton
           size="small"
-          quaternary
+          text
           :disabled="disabled"
           aria-label="放大"
           @click="$emit('zoom', 0.1)"
         >
           <template #icon><C_Icon name="mdi:magnify-plus-outline" /></template>
-        </NButton>
-      </template>
-      放大
-    </NTooltip>
-    <NTooltip>
-      <template #trigger>
-        <NButton
+        </ElButton> </template
+      ><template #content> 放大 </template></ElTooltip
+    >
+    <ElTooltip>
+      <template #default>
+        <ElButton
           size="small"
-          quaternary
+          text
           :disabled="disabled"
           aria-label="缩小"
           @click="$emit('zoom', -0.1)"
         >
           <template #icon><C_Icon name="mdi:magnify-minus-outline" /></template>
-        </NButton>
-      </template>
-      缩小
-    </NTooltip>
+        </ElButton> </template
+      ><template #content> 缩小 </template></ElTooltip
+    >
 
-    <NDivider vertical />
+    <ElDivider direction="vertical" />
 
-    <NTooltip>
-      <template #trigger>
-        <NButton
+    <ElTooltip>
+      <template #default>
+        <ElButton
           size="small"
-          quaternary
+          text
           :disabled="disabled"
           aria-label="重置裁剪"
           @click="$emit('reset')"
         >
           <template #icon><C_Icon name="mdi:refresh" /></template>
-        </NButton>
-      </template>
-      重置
-    </NTooltip>
+        </ElButton> </template
+      ><template #content> 重置 </template></ElTooltip
+    >
   </div>
 </template>
 
 <script setup lang="ts">
-  import { NButton, NButtonGroup, NDivider, NTooltip } from 'naive-ui'
+  import { ElButton, ElButtonGroup, ElDivider, ElTooltip } from 'element-plus'
+  import { elementButton } from '../../../adapters/element-plus/controls'
+
   import C_Icon from '../../C_Icon/index.vue'
   import type { AspectRatioPreset } from '../types'
 

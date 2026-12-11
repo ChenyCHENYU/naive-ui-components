@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { computed, effectScope, nextTick, ref, watch } from 'vue'
-import type { FormInst } from 'naive-ui'
+import type { FormInstance } from 'element-plus'
 import { useFormState } from '../src/components/C_Form/composables/useFormState'
 import { resolveFormConfig } from '../src/components/C_Form/composables/useFormConfig'
 import type { FormOption, OptionItem } from '../src/components/C_Form/types'
@@ -42,7 +42,7 @@ function fixture(loader: NonNullable<FormOption['asyncOptions']>) {
       computed(() =>
         resolveFormConfig({ onError: error => errors.push(error) })
       ),
-      ref<FormInst | null>(null),
+      ref<FormInstance | null>(null),
       () => undefined
     )
   )!

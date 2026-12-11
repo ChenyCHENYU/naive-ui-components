@@ -11,6 +11,7 @@ import {
   inject,
   mergeProps,
   shallowReactive,
+  withDirectives,
   type VNode,
   type ComputedRef,
   type Component,
@@ -18,21 +19,29 @@ import {
   type Slots,
   type InjectionKey,
 } from 'vue'
-import type { FormItemInst } from 'naive-ui'
+import type { FormItemInstance } from 'element-plus'
 
 import type { FormOption, FormModel, OptionItem } from '../types'
 import type { ResolvedFormConfig } from './useFormConfig'
 import { getDataPath, parseDataPath, setDataPath } from '../../../utils/data'
-import { resolveNumberInputProps } from '../numberInput'
-import { bindTemporalField } from '../../../core/temporalField'
+import {
+  getInputAttributes,
+  numberInputDescription,
+  resolveNumberInputProps,
+} from '../numberInput'
+import { resolveSingleTemporalInput } from '../../../core/temporalField'
+import {
+  bindElementTemporalField,
+  type ElementTemporalInput,
+} from '../../../adapters/element-plus/temporalField'
+import {
+  hierarchyFieldProps,
+  isFieldTeleported,
+  nativeSize,
+} from '../../../adapters/element-plus/fieldProps'
 import { useComponentLocale } from '../../../composables/useComponentLocale'
 import { createFieldSourceResolver } from '../../../composables/resolveFieldSource'
-import {
-  createOptionValueBinder,
-  createOptionValueBinding,
-  needsOptionValueBinding,
-} from '../../../core/options'
-import { shouldSummarizeSelectTags } from '../../../core/selectPresentation'
+import { flattenOptionItems } from '../../../core/options'
 
 type FieldOptions = NonNullable<FormOption['children']>
 
@@ -119,7 +128,7 @@ export interface UseFormRendererOptions {
   renderers?: ComputedRef<Record<string, FormRenderer> | undefined>
   /** Overrides application injection. An isolated registry never reads legacy globals. */
   registry?: FormRendererRegistry
-  setFormItemRef?: (field: string, instance: FormItemInst | null) => void
+  setFormItemRef?: (field: string, instance: FormItemInstance | null) => void
   onError?: (error: unknown, field: string) => void
 }
 
@@ -135,121 +144,270 @@ function resolveFieldFlag(
   return typeof flag === 'function' ? flag(formModel) : flag
 }
 
-/** 显式字符串模式复用字段原有的受控更新与校验。 */
-function temporalProps(props: RendererProps, item: FormOption) {
-  if (item.valueMode !== 'formatted') return props
-  const { value, 'onUpdate:value': updateValue, ...nativeProps } = props
-  return mergeProps(
-    nativeProps,
-    bindTemporalField({ mode: 'formatted', value }, updateValue)
-  )
-}
-
-/** 来源控件使用 modelValue，保留字段原有的观察者和校验回写。 */
+/** 自定义渲染器保留既有值协议，原生控件统一在这个边界使用 modelValue。 */
 function modelFieldProps(props: RendererProps) {
   const { value, 'onUpdate:value': update, ...nativeProps } = props
-  return { ...nativeProps, modelValue: value, 'onUpdate:modelValue': update }
+  return {
+    ...nativeProps,
+    modelValue: value,
+    'onUpdate:modelValue': (next: unknown) => {
+      if (Array.isArray(update)) update.forEach(handler => handler(next))
+      else update?.(next)
+    },
+  }
+}
+
+function elementFieldProps(props: RendererProps) {
+  return { ...modelFieldProps(props), size: nativeSize(props.size) }
+}
+
+function inputProps(props: RendererProps) {
+  const { inputProps, ...controlProps } = props
+  const native = getInputAttributes(inputProps) ?? {}
+  return {
+    ...native,
+    ariaLabel: native['aria-label'],
+    ...elementFieldProps(controlProps),
+  }
+}
+
+function temporalInput(
+  value: unknown,
+  mode: ElementTemporalInput['mode'],
+  range: boolean
+): ElementTemporalInput {
+  if (!Array.isArray(value)) return resolveSingleTemporalInput(value, mode)
+  if (value.length === 0 || (range && value.length !== 2))
+    return { mode, value: null }
+  return mode === 'formatted'
+    ? {
+        mode,
+        value: value.every(part => typeof part === 'string') ? value : null,
+      }
+    : {
+        mode,
+        value: value.every(part => Number.isFinite(part)) ? value : null,
+      }
+}
+
+// Vue 的复选框模型宽松比较原始值，按类型区分 false / "false" 和 0 / "0"。
+const choiceKey = (value: unknown) => `${typeof value}:${String(value)}`
+
+function choiceGroupProps(props: RendererProps, choices: FieldOptions = []) {
+  const native = elementFieldProps(props)
+  const { modelValue } = native
+  const values = new Map<string, unknown>(
+    choices.map(choice => [choiceKey(choice.value), choice.value])
+  )
+  const selected = Array.isArray(modelValue) ? modelValue : [modelValue]
+  for (const value of selected) values.set(choiceKey(value), value)
+  return {
+    ...native,
+    modelValue: Array.isArray(modelValue)
+      ? modelValue.map(choiceKey)
+      : modelValue == null
+        ? modelValue
+        : choiceKey(modelValue),
+    'onUpdate:modelValue': (next: string | string[]) => {
+      native['onUpdate:modelValue'](
+        Array.isArray(next)
+          ? next.map(key => values.get(key))
+          : values.get(next)
+      )
+    },
+  }
+}
+
+const legacyRanges = new Set([
+  'date-range',
+  'datetime-range',
+  'month-range',
+  'year-range',
+  'quarter-range',
+])
+const dateFormats: Record<string, string> = {
+  datetime: 'yyyy-MM-dd HH:mm:ss',
+  datetimerange: 'yyyy-MM-dd HH:mm:ss',
+  month: 'yyyy-MM',
+  months: 'yyyy-MM',
+  monthrange: 'yyyy-MM',
+  year: 'yyyy',
+  years: 'yyyy',
+  yearrange: 'yyyy',
+  quarter: "yyyy-'Q'Q",
+  quarters: "yyyy-'Q'Q",
+  quarterrange: "yyyy-'Q'Q",
+}
+
+function temporalProps(props: RendererProps, item: FormOption) {
+  const native = elementFieldProps(props)
+  const legacyType = typeof props.type === 'string' ? props.type : 'date'
+  const type =
+    item.type === 'daterange'
+      ? 'daterange'
+      : legacyRanges.has(legacyType)
+        ? legacyType.replace('-', '')
+        : legacyType
+  const range =
+    item.type === 'timePicker' ? props.isRange === true : type.endsWith('range')
+  const format =
+    item.type === 'timePicker'
+      ? 'HH:mm:ss'
+      : (dateFormats[type] ?? 'yyyy-MM-dd')
+  return {
+    ...native,
+    ...bindElementTemporalField(
+      temporalInput(props.value, item.valueMode ?? 'timestamp', range),
+      props,
+      format,
+      native['onUpdate:modelValue']
+    ),
+    type: item.type === 'timePicker' ? undefined : type,
+  }
 }
 
 /* =================== 渲染器工厂 =================== */
 
 /** 根据组件映射表構建内置渲染器集合 */
 function buildRenderers(C: ComponentMap): Record<string, FormRenderer> {
-  return {
-    input: props => h(C.NInput, { ...props }),
-    textarea: props => h(C.NInput, { ...props, type: 'textarea' }),
-    inputNumber: (props, item, config) =>
-      h(C.NInputNumber, resolveNumberInputProps(props, item, config.density)),
-    switch: props => h(C.NSwitch, { ...props }),
-    slider: props => h(C.NSlider, { ...props }),
-    rate: props => h(C.NRate, { ...props }),
-    datePicker: (props, item) => h(C.NDatePicker, temporalProps(props, item)),
-    daterange: (props, item) =>
-      h(C.NDatePicker, { ...temporalProps(props, item), type: 'daterange' }),
-    timePicker: (props, item) => h(C.NTimePicker, temporalProps(props, item)),
-    cascader: (props, item) =>
-      h(C.NCascader, { ...props, options: item.children }),
-    treeSelect: (props, item) =>
-      h(C.NTreeSelect, { ...props, options: item.children }),
-    colorPicker: props => h(C.NColorPicker, { ...props }),
+  const staticSelections = new WeakMap<
+    FieldOptions,
+    ComputedRef<Map<unknown, unknown>>
+  >()
+  function selectProps(props: RendererProps, item: FormOption) {
+    const model = {
+      ...modelFieldProps(props),
+      teleported: isFieldTeleported(props),
+    }
+    const options = item.children ?? EMPTY_OPTIONS
+    if (item.source) return { ...model, options }
+    let index = staticSelections.get(options)
+    if (!index) {
+      index = computed(() => {
+        const selected = new Map<unknown, unknown>()
+        for (const option of flattenOptionItems(options as OptionItem[]))
+          if (!selected.has(option.value)) selected.set(option.value, option)
+        return selected
+      })
+      staticSelections.set(options, index)
+    }
+    const selectedOption = index
+    const update = props['onUpdate:value']
+    return {
+      ...model,
+      options,
+      'onUpdate:modelValue': (value: unknown) => {
+        const selected = Array.isArray(value)
+          ? value.map(entry => selectedOption.value.get(entry))
+          : (selectedOption.value.get(value) ?? null)
+        if (Array.isArray(update))
+          update.forEach(handler => handler(value, selected))
+        else update?.(value, selected)
+      },
+    }
+  }
 
-    select: (props, item) =>
-      item.source ? h(C.C_Select, modelFieldProps(props)) : h(C.NSelect, props),
+  return {
+    input: props => h(C.ElInput, inputProps(props)),
+    textarea: props => h(C.ElInput, inputProps(props)),
+    inputNumber: ({ inputProps, showButton, ...props }, item, config) =>
+      withDirectives(
+        h(C.ElInputNumber, {
+          ...elementFieldProps(props),
+          ...resolveNumberInputProps(
+            { ...props, inputProps, showButton },
+            item,
+            config.density
+          ),
+        }),
+        [[numberInputDescription, getInputAttributes(inputProps)]]
+      ),
+    switch: ({ checkedValue, uncheckedValue, ...props }) =>
+      h(C.ElSwitch, {
+        ...elementFieldProps(props),
+        activeValue: props.activeValue ?? checkedValue,
+        inactiveValue: props.inactiveValue ?? uncheckedValue,
+      }),
+    slider: props => h(C.ElSlider, elementFieldProps(props)),
+    rate: props =>
+      h(
+        C.ElRate,
+        mergeProps(
+          elementFieldProps(props),
+          typeof props.size === 'number'
+            ? { style: { '--el-rate-icon-size': `${props.size}px` } }
+            : {}
+        )
+      ),
+    datePicker: (props, item) => h(C.ElDatePicker, temporalProps(props, item)),
+    daterange: (props, item) => h(C.ElDatePicker, temporalProps(props, item)),
+    timePicker: (props, item) => h(C.ElTimePicker, temporalProps(props, item)),
+    cascader: (props, item) =>
+      h(C.ElCascader, {
+        ...elementFieldProps(props),
+        ...hierarchyFieldProps(false, item.children ?? [], props),
+      }),
+    treeSelect: (props, item) =>
+      h(C.ElTreeSelect, {
+        ...elementFieldProps(props),
+        ...hierarchyFieldProps(true, item.children ?? [], props),
+      }),
+    colorPicker: props => h(C.ElColorPicker, elementFieldProps(props)),
+
+    select: (props, item) => h(C.C_Select, selectProps(props, item)),
     autocomplete: props => h(C.C_AutoComplete, modelFieldProps(props)),
 
-    checkbox: (baseProps, item) =>
-      h(
-        C.NCheckboxGroup,
-        { ...baseProps },
-        {
-          default: () =>
-            h(
-              C.NSpace,
-              {},
-              {
-                default: () =>
-                  item.children?.map(child =>
-                    h(C.NCheckbox, {
-                      value: child.value,
-                      label: child.label,
-                      disabled: child.disabled,
-                      key: String(child.value),
-                    })
-                  ) || [],
-              }
-            ),
-        }
-      ),
+    checkbox: (props, item) =>
+      h(C.ElCheckboxGroup, choiceGroupProps(props, item.children), {
+        default: () =>
+          item.children?.map(child =>
+            h(C.ElCheckbox, {
+              value: choiceKey(child.value),
+              label: child.label,
+              disabled: child.disabled,
+              key: choiceKey(child.value),
+            })
+          ) ?? [],
+      }),
 
-    radio: (baseProps, item) =>
-      h(
-        C.NRadioGroup,
-        { ...baseProps },
-        {
-          default: () =>
+    radio: (props, item) =>
+      h(C.ElRadioGroup, choiceGroupProps(props, item.children), {
+        default: () =>
+          item.children?.map(child =>
             h(
-              C.NSpace,
-              {},
+              C.ElRadio,
               {
-                default: () =>
-                  item.children?.map(child =>
-                    h(
-                      C.NRadio,
-                      {
-                        value: child.value,
-                        disabled: child.disabled,
-                        key: String(child.value),
-                      },
-                      { default: () => child.label }
-                    )
-                  ) || [],
-              }
-            ),
-        }
-      ),
+                value: choiceKey(child.value),
+                disabled: child.disabled,
+                key: choiceKey(child.value),
+              },
+              () => child.label
+            )
+          ) ?? [],
+      }),
 
     upload: (baseProps, item, config, context) => {
-      const uploadProps = { ...baseProps }
-      const { value } = uploadProps
-      const updateValue = uploadProps['onUpdate:value']
-      delete uploadProps.value
-      delete uploadProps['onUpdate:value']
+      const {
+        modelValue,
+        'onUpdate:modelValue': update,
+        ...uploadProps
+      } = modelFieldProps(baseProps)
       return h(
-        C.NUpload,
+        C.ElUpload,
         {
           ...uploadProps,
-          fileList: Array.isArray(value) ? value : [],
-          'onUpdate:fileList': (fileList: unknown[]) => updateValue?.(fileList),
+          fileList: Array.isArray(modelValue) ? modelValue : [],
+          'onUpdate:fileList': update,
         },
         {
           default: () =>
             context.slots?.uploadClick?.() ||
             h(
-              C.NButton,
+              C.ElButton,
               {
                 type: 'primary',
-                size: item.attrs?.size ?? config.size,
-                disabled: uploadProps.disabled === true,
+                size: nativeSize(item.attrs?.size ?? config.size),
+                disabled: baseProps.disabled === true,
               },
               { default: () => '选择文件' }
             ),
@@ -368,14 +526,6 @@ export function useFormRenderer(opts: UseFormRendererOptions) {
     ? inject(FORM_RENDERER_REGISTRY_KEY, undefined)
     : undefined
   const registry = opts.registry ?? injectedRegistry ?? legacyRendererRegistry
-  const selectOptionsCache = new WeakMap<
-    FieldOptions,
-    ComputedRef<{
-      hasBooleans: boolean
-      bind: ComputedRef<ReturnType<typeof createOptionValueBinder>>
-    }>
-  >()
-
   const getRenderer = (type: string): FormRenderer | undefined =>
     instanceRenderers?.value?.[type] ??
     registry.get(type) ??
@@ -482,60 +632,7 @@ export function useFormRenderer(opts: UseFormRendererOptions) {
 
   /* ===== 表单项控件渲染 ===== */
 
-  function applyOptionValues(baseProps: RendererProps, item: FormOption): void {
-    const select = item.type === 'select'
-    const options = item.children ?? EMPTY_OPTIONS
-    if (select) {
-      baseProps.options = options
-      if (
-        shouldSummarizeSelectTags(baseProps.multiple, baseProps.maxTagCount)
-      ) {
-        baseProps.maxTagCount = 1
-        baseProps.class = [baseProps.class, 'c-select--bounded']
-      }
-    }
-    const binding = select
-      ? bindSelectOptions(options, baseProps.value)
-      : needsOptionValueBinding(options, baseProps.value)
-        ? createOptionValueBinding(options, baseProps.value)
-        : undefined
-    if (!binding) return
-    const update = baseProps['onUpdate:value']
-    baseProps.value = binding.value
-    baseProps['onUpdate:value'] = (value, selected?: unknown) => {
-      const decoded = binding.decode(
-        value as Parameters<typeof binding.decode>[0],
-        select ? selected : undefined
-      )
-      if (Array.isArray(update))
-        update.forEach(handler => handler(decoded, selected))
-      else update?.(decoded, selected)
-    }
-    item.children = binding.options as OptionItem[]
-    if (select) {
-      baseProps.options = item.children
-      baseProps.fallbackOption = binding.resolveFallbackOption(
-        baseProps.fallbackOption
-      )
-    }
-  }
-
-  function bindSelectOptions(options: FieldOptions, value: unknown) {
-    let entry = selectOptionsCache.get(options)
-    if (!entry) {
-      entry = computed(() => ({
-        hasBooleans: needsOptionValueBinding(options, undefined),
-        bind: computed(() => createOptionValueBinder(options)),
-      }))
-      selectOptionsCache.set(options, entry)
-    }
-    const { hasBooleans, bind } = entry.value
-    return hasBooleans || needsOptionValueBinding(undefined, value)
-      ? bind.value(value)
-      : undefined
-  }
-
-  /** 局部加载提示放在控件下方，不覆盖 NFormItem 的校验反馈插槽。 */
+  /** 局部加载提示与字段校验反馈同时呈现。 */
   function renderOptionsError(item: FormOption): VNode | null {
     if (opts.getOptionsError?.(item.prop) == null) return null
     const retry = item.optionsState?.retry
@@ -543,7 +640,6 @@ export function useFormRenderer(opts: UseFormRendererOptions) {
       asyncLoadingMap.value[item.prop] || item.optionsState?.loading
     return h('div', { role: 'alert', class: 'c-form-option-error' }, [
       t('options.failed'),
-      // Naive 按钮卸载会清除父 FormItem 校验；辅助重试用原生按钮，不参与字段校验生命周期。
       retry || item.asyncOptions
         ? h(
             'button',
@@ -615,14 +711,11 @@ export function useFormRenderer(opts: UseFormRendererOptions) {
         ) as RendererProps
       )
       applySourceProps(effectiveItem, baseProps)
-
-      // 通用选项值只在内置控件边界转换，模型与提交值保持原始类型。
       if (
-        ['select', 'checkbox', 'radio'].includes(item.type) &&
-        !item.source &&
-        renderer === builtInRenderers[item.type]
+        renderer === builtInRenderers[item.type] &&
+        baseProps.validateEvent === undefined
       )
-        applyOptionValues(baseProps, effectiveItem)
+        baseProps.validateEvent = !config.value.validateOnChange
 
       const control = renderer(baseProps, effectiveItem, config.value, {
         slots: instanceSlots,
@@ -653,15 +746,14 @@ export function useFormRenderer(opts: UseFormRendererOptions) {
       [
         item.label,
         h(
-          C.NTooltip,
-          { trigger: 'hover' },
+          C.ElTooltip,
+          { trigger: 'hover', content: item.help },
           {
-            trigger: () =>
+            default: () =>
               h('span', {
                 style: 'cursor:help;opacity:0.5;font-size:14px',
                 textContent: 'ⓘ',
               }),
-            default: () => item.help,
           }
         ),
       ]
@@ -676,21 +768,23 @@ export function useFormRenderer(opts: UseFormRendererOptions) {
         item.required || item.rules?.some(rule => rule.required)
       )
       const label = renderLabel(item)
+      const control = computed(() => renderFormItem(item))
 
       return h(
-        C.NFormItem,
+        C.ElFormItem,
         {
           label: typeof label === 'string' ? label : undefined,
-          path: item.prop,
+          prop: item.prop,
           class: 'c-form-field',
           key: item.prop,
+          labelWidth: !label ? 0 : undefined,
           required: isRequired,
-          ref: (instance: FormItemInst | null) =>
+          ref: (instance: FormItemInstance | null) =>
             setFormItemRef?.(item.prop, instance),
         },
         {
           ...(typeof label !== 'string' && label ? { label: () => label } : {}),
-          default: () => renderFormItem(item),
+          default: () => control.value,
         }
       )
     })

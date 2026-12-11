@@ -41,12 +41,12 @@
       class="c-transfer__item-check"
       :role="columns ? 'cell' : undefined"
     >
-      <NCheckbox
-        :checked="selected"
+      <ElCheckbox
+        :model-value="selected"
         :disabled="locked || item.disabled"
         :aria-label="item.label"
-        :size="size"
-        @update:checked="toggle"
+        :size="size === 'medium' ? 'default' : size"
+        @change="toggle"
         @click.stop
       />
     </span>
@@ -73,7 +73,7 @@
 
 <script setup lang="ts" generic="T extends TransferItem">
   import { computed } from 'vue'
-  import { NCheckbox } from 'naive-ui'
+  import { ElCheckbox } from 'element-plus'
   import C_Icon from '../../C_Icon/index.vue'
   import type { TransferColumn, TransferItem, TransferProps } from '../types'
   import { transferCellText, type TransferEntry } from '../transferPresentation'

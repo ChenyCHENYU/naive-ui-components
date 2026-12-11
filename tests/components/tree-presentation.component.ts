@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h, nextTick, reactive, ref } from 'vue'
-import { NButton, NInput, NPopconfirm, NTree } from 'naive-ui'
+import { ElButton, ElInput, ElPopconfirm } from 'element-plus'
+import { getTreeSurface } from './tree-surface.fixture'
 import C_Tree from '../../src/components/C_Tree/index.vue'
 import C_Icon from '../../src/components/C_Icon/index.vue'
 import type {
@@ -96,7 +97,7 @@ describe('Tree node presentation and action contracts', () => {
       wrapper.get('[data-part="label"][data-key="1"]').attributes('data-leaf')
     ).toBe('true')
     expect(
-      wrapper.getComponent(NTree).props('themeOverrides')?.nodeHeight
+      getTreeSurface<Department>(wrapper).props('themeOverrides')?.nodeHeight
     ).toBe('34px')
     await wrapper.setProps({ expandedKeys: [] })
     expect(
@@ -213,8 +214,8 @@ describe('Tree node presentation and action contracts', () => {
     })
     expect(icons()[3].props('name')).toBe('mdi:star')
     expect(icons()[4].props('name')).toBe('mdi:help')
-    expect(wrapper.getComponent(NTree).props('draggable')).toBe(false)
-    expect(wrapper.getComponent(NTree).props('showLine')).toBe(true)
+    expect(getTreeSurface<Department>(wrapper).props('draggable')).toBe(false)
+    expect(getTreeSurface<Department>(wrapper).props('showLine')).toBe(true)
   })
 
   test('icon resolver reacts to controlled expansion/selection, accepts a narrow descriptor and null hides', async () => {
@@ -273,7 +274,7 @@ describe('Tree node presentation and action contracts', () => {
           suffix: context => stateNode(context, 'suffix'),
         },
       })
-      await wrapper.get('.n-tree-node-switcher').trigger('click')
+      await wrapper.get('.c-tree-switcher').trigger('click')
       for (const part of ['prefix', 'label', 'suffix'])
         expect(
           wrapper.get(`[data-part="${part}"]`).attributes('data-loading')
@@ -314,8 +315,8 @@ describe('Tree node presentation and action contracts', () => {
       slots: { label: context => stateNode(context, 'label') },
     })
     await vi.waitFor(() => expect(wrapper.text()).toContain('Remote member'))
-    const node = wrapper.getComponent(NTree).props('data')![0]
-    const loading = wrapper.getComponent(NTree).props('onLoad')!(node)
+    const node = getTreeSurface<Department>(wrapper).props('data')![0]
+    const loading = getTreeSurface<Department>(wrapper).props('onLoad')!(node)
     await nextTick()
     expect(
       wrapper.get('[data-part="label"][data-key="0"]').attributes()
@@ -350,7 +351,8 @@ describe('Tree node presentation and action contracts', () => {
     const wrapper = mount(C_Tree<Department>, {
       props: { data: roots, ...fields, showToolbar: false, actions: [action] },
     })
-    const positive = wrapper.getComponent(NPopconfirm).props('onPositiveClick')!
+    const positive =
+      wrapper.getComponent(ElPopconfirm).vm.$.vnode.props?.onConfirm
     await wrapper.get('.tree-actions button').trigger('click')
     disabled.value = true
     await nextTick()
@@ -359,7 +361,7 @@ describe('Tree node presentation and action contracts', () => {
     disabled.value = false
     busy.value = true
     await nextTick()
-    expect(wrapper.getComponent(NButton).props('loading')).toBe(true)
+    expect(wrapper.getComponent(ElButton).props('loading')).toBe(true)
     expect(wrapper.get('.tree-actions button').attributes()).toHaveProperty(
       'disabled'
     )
@@ -373,9 +375,8 @@ describe('Tree node presentation and action contracts', () => {
     positive(new MouseEvent('click'))
     positive(new MouseEvent('click'))
     expect(wrapper.emitted('node-action')).toBeUndefined()
-    const currentPositive = wrapper
-      .getComponent(NPopconfirm)
-      .props('onPositiveClick')!
+    const currentPositive =
+      wrapper.getComponent(ElPopconfirm).vm.$.vnode.props?.onConfirm
     currentPositive(new MouseEvent('click'))
     currentPositive(new MouseEvent('click'))
     expect(wrapper.emitted('node-action')).toEqual([['edit', current]])
@@ -403,7 +404,7 @@ describe('Tree node presentation and action contracts', () => {
     }
     const wrapper = mount(C_Tree<Department>, { props: { ...props } })
     const click = () =>
-      wrapper.getComponent(NButton).vm.$emit('click', new MouseEvent('click'))
+      wrapper.getComponent(ElButton).vm.$emit('click', new MouseEvent('click'))
     click()
     expect(wrapper.emitted('add')).toBeUndefined()
     await wrapper.setProps({ data: roots, disabled: true })
@@ -434,7 +435,8 @@ describe('Tree node presentation and action contracts', () => {
         actions: [action],
       },
     })
-    const positive = wrapper.getComponent(NPopconfirm).props('onPositiveClick')!
+    const positive =
+      wrapper.getComponent(ElPopconfirm).vm.$.vnode.props?.onConfirm
     node.inactive = true
     await nextTick()
     positive(new MouseEvent('click'))
@@ -446,9 +448,9 @@ describe('Tree node presentation and action contracts', () => {
     await wrapper.setProps({ searchSource: { ...source, scope: 'company-b' } })
     positive(new MouseEvent('click'))
     expect(wrapper.emitted('node-action')).toHaveLength(1)
-    wrapper.getComponent(NPopconfirm).props('onPositiveClick')!(
-      new MouseEvent('click')
-    )
+    wrapper
+      .getComponent(ElPopconfirm)
+      .vm.$.vnode.props?.onConfirm(new MouseEvent('click'))
     expect(wrapper.emitted('node-action')).toEqual([
       ['edit', node],
       ['edit', node],
@@ -467,7 +469,7 @@ describe('Tree node presentation and action contracts', () => {
         },
         slots: { label: context => stateNode(context, 'label') },
       })
-      await wrapper.getComponent(NInput).get('input').setValue('Find member')
+      await wrapper.getComponent(ElInput).get('input').setValue('Find member')
       await flushPromises()
       expect(
         wrapper
@@ -488,7 +490,7 @@ describe('Tree node presentation and action contracts', () => {
           true
         )
       } else {
-        await wrapper.getComponent(NInput).get('input').setValue('')
+        await wrapper.getComponent(ElInput).get('input').setValue('')
         await flushPromises()
         expect(
           wrapper
@@ -518,11 +520,11 @@ describe('Tree node presentation and action contracts', () => {
         treeProps: { showIrrelevantNodes: false, animated: false },
       },
     })
-    await wrapper.getComponent(NInput).get('input').setValue('Match member')
+    await wrapper.getComponent(ElInput).get('input').setValue('Match member')
     await flushPromises()
-    wrapper.findAllComponents(NPopconfirm)[0].props('onPositiveClick')!(
-      new MouseEvent('click')
-    )
+    wrapper
+      .findAllComponents(ElPopconfirm)[0]
+      .vm.$.vnode.props?.onConfirm(new MouseEvent('click'))
     expect(wrapper.emitted('node-action')).toEqual([['edit', root]])
 
     const source = {
@@ -539,14 +541,13 @@ describe('Tree node presentation and action contracts', () => {
       },
     })
     await vi.waitFor(() => expect(remote.text()).toContain('Remote match'))
-    const positive = remote
-      .findAllComponents(NPopconfirm)[0]
-      .props('onPositiveClick')!
-    const oldProjection = remote.getComponent(NTree).props('data')![0]
+    const positive =
+      remote.findAllComponents(ElPopconfirm)[0].vm.$.vnode.props?.onConfirm
+    const oldProjection = getTreeSurface<Department>(remote).props('data')![0]
     await remote.setProps({ searchPattern: 'two' })
     await vi.waitFor(() => {
       expect(remote.text()).toContain('Remote match')
-      expect(remote.getComponent(NTree).props('data')![0]).not.toBe(
+      expect(getTreeSurface<Department>(remote).props('data')![0]).not.toBe(
         oldProjection
       )
     })
@@ -572,8 +573,9 @@ describe('Tree node presentation and action contracts', () => {
       slots: { label: context => stateNode(context, 'label') },
     })
     await vi.waitFor(() => expect(wrapper.text()).toContain('Remote match'))
-    const oldProjection = wrapper.getComponent(NTree).props('data')![0]
-    const first = wrapper.getComponent(NTree).props('onLoad')!(oldProjection)
+    const oldProjection = getTreeSurface<Department>(wrapper).props('data')![0]
+    const first =
+      getTreeSurface<Department>(wrapper).props('onLoad')!(oldProjection)
     await nextTick()
     expect(wrapper.get('[data-key="0"]').attributes('data-loading')).toBe(
       'true'
@@ -581,15 +583,15 @@ describe('Tree node presentation and action contracts', () => {
     await wrapper.setProps({ searchPattern: 'two' })
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain('Remote match')
-      expect(wrapper.getComponent(NTree).props('data')![0]).not.toBe(
+      expect(getTreeSurface<Department>(wrapper).props('data')![0]).not.toBe(
         oldProjection
       )
     })
     expect(wrapper.get('[data-key="0"]').attributes('data-loading')).toBe(
       'true'
     )
-    const second = wrapper.getComponent(NTree).props('onLoad')!(
-      wrapper.getComponent(NTree).props('data')![0]
+    const second = getTreeSurface<Department>(wrapper).props('onLoad')!(
+      getTreeSurface<Department>(wrapper).props('data')![0]
     )
     expect(onLoad).toHaveBeenCalledTimes(1)
     work.resolve(false)

@@ -1,13 +1,10 @@
 import { h, createVNode, nextTick, type VNodeChild } from 'vue'
-import type { TableColumn, ColumnWithKey, DataRecord, EditProps } from './types'
+import type { TableColumn, ColumnWithKey, DataRecord } from './types'
 import { EDIT_COMPONENTS } from './editComponents'
 import { C_Select, C_AutoComplete } from '../../internal/sourceControls'
-import { bindTemporalField } from '../../core/temporalField'
-import {
-  createOptionValueBinding,
-  needsOptionValueBinding,
-} from '../../core/options'
-import { shouldSummarizeSelectTags } from '../../core/selectPresentation'
+import { resolveSingleTemporalInput } from '../../core/temporalField'
+import { nativeSize } from '../../adapters/element-plus/fieldProps'
+import { bindElementTemporalField } from '../../adapters/element-plus/temporalField'
 
 export interface EditComponentContext {
   size?: 'small' | 'medium' | 'large'
@@ -21,55 +18,50 @@ function resolveEditProps(
   context: EditComponentContext
 ) {
   const col = column as ColumnWithKey
-  const editProps = { ...column.editProps }
-  const { valueMode } = editProps
-  delete editProps.source
-  delete editProps.onSelect
-  delete editProps.valueMode
+  const attrs = { ...column.editProps }
+  const { valueMode, showButton, parse, format } = attrs
+  delete attrs.source
+  delete attrs.onSelect
+  delete attrs.rules
+  delete attrs.valueMode
+  delete attrs.showButton
+  delete attrs.parse
+  delete attrs.format
   const props = {
-    value,
-    'onUpdate:value': onUpdate,
     placeholder: `请输入${col.title ?? ''}`,
     style: { width: '100%' },
-    ...(context.size ? { size: context.size } : {}),
-    ...editProps,
-    ...(context.busy ? { disabled: true } : {}),
+    ...attrs,
+    size: nativeSize(attrs.size ?? context.size),
+    disabled: isDisabled(column, context),
+    modelValue: value,
+    'onUpdate:modelValue': onUpdate,
   }
-  if (column.editType === 'date' && valueMode === 'formatted') {
-    const { value, 'onUpdate:value': update, ...nativeProps } = props
+  if (column.editType === 'date') {
     return {
-      ...nativeProps,
-      ...bindTemporalField({ mode: 'formatted', value }, update),
+      ...props,
+      type: 'date',
+      ...bindElementTemporalField(
+        resolveSingleTemporalInput(value, valueMode ?? 'timestamp'),
+        { ...attrs, format },
+        'yyyy-MM-dd',
+        onUpdate
+      ),
     }
   }
-  return column.editType === 'select' ? resolveSelectEditProps(props) : props
-}
-
-function resolveSelectEditProps<
-  T extends EditProps & {
-    value: unknown
-    'onUpdate:value': (value: unknown) => void
-  },
->(props: T) {
-  const selectProps = shouldSummarizeSelectTags(
-    props.multiple,
-    props.maxTagCount
-  )
-    ? { ...props, maxTagCount: 1, class: 'c-select--bounded' }
-    : props
-  if (!needsOptionValueBinding(props.options, props.value)) return selectProps
-  const binding = createOptionValueBinding(props.options, props.value)
-  const update = props['onUpdate:value']
-  return {
-    ...selectProps,
-    value: binding.value,
-    options: binding.options,
-    fallbackOption: props.fallbackOption ?? binding.fallbackOption,
-    'onUpdate:value': (
-      next: Parameters<typeof binding.decode>[0],
-      selected?: unknown
-    ) => update(binding.decode(next, selected)),
+  if (column.editType === 'number') {
+    return {
+      ...props,
+      controls: showButton,
+      formatter:
+        typeof format === 'function'
+          ? (value: string) => format(Number(value))
+          : undefined,
+      parser: parse ? (value: string) => String(parse(value) ?? '') : undefined,
+    }
   }
+  return column.editType === 'textarea'
+    ? { ...props, type: 'textarea', rows: attrs.rows ?? 3 }
+    : props
 }
 
 function isDisabled(column: TableColumn, context: EditComponentContext) {
@@ -82,7 +74,7 @@ function usesSourceEditor(column: TableColumn) {
   return Boolean(
     column.editProps?.source ||
     column.editType === 'autocomplete' ||
-    (column.editType === 'select' && column.editProps?.onSelect)
+    column.editType === 'select'
   )
 }
 
@@ -105,7 +97,7 @@ function renderSourceEditor(
       ...attrs,
       source: typeof source === 'function' ? source(row, index) : source,
       modelValue: value,
-      size: context.size,
+      size: attrs.size ?? context.size,
       disabled: isDisabled(column, context),
       'onUpdate:modelValue': onUpdate,
       onSelect: async (record: object | object[] | null) => {

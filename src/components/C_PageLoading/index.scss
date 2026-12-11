@@ -12,7 +12,11 @@
   place-items: center;
   padding: 24px;
   box-sizing: border-box;
-  background: color-mix(in srgb, var(--c-page-loading-body) 65%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--c-bg-body, var(--c-theme-bg-body)) 65%,
+    transparent
+  );
   backdrop-filter: blur(3px);
   // 保留菜单操作能力，用户可以取消当前跳转并选择其他页面。
   pointer-events: none;
@@ -27,8 +31,8 @@
     padding: 26px 24px 22px;
     box-sizing: border-box;
     border-radius: 22px;
-    border: 1px solid var(--c-page-loading-border);
-    background: var(--c-page-loading-surface);
+    border: 1px solid var(--c-border, var(--c-theme-border));
+    background: var(--c-bg-card, var(--c-theme-bg-card));
     background-image: radial-gradient(
       ellipse at 50% 0,
       color-mix(in srgb, currentColor 6%, transparent),
@@ -67,7 +71,7 @@
   }
 
   &__label {
-    color: var(--c-page-loading-text);
+    color: var(--c-text-1, var(--c-theme-text-1));
     font-size: 14px;
     font-weight: 600;
     letter-spacing: 0.04em;
@@ -76,7 +80,7 @@
   }
 
   &__description {
-    color: var(--c-page-loading-muted);
+    color: var(--c-text-3, var(--c-theme-text-3));
     font-size: 12px;
     line-height: 1.5;
     overflow-wrap: anywhere;

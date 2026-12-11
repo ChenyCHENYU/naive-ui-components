@@ -32,7 +32,7 @@
     defineTableConfig,
     type TableProps,
     type TableInstance,
-  } from '@robot-admin/naive-ui-components/C_Table'
+  } from '@robot-admin/element-plus-components/C_Table'
 
   interface Employee {
     id: number

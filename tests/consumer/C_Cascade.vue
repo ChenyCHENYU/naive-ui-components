@@ -4,7 +4,7 @@
     C_Cascade,
     type CascadeProps,
     type CascadeValue,
-  } from '@robot-admin/naive-ui-components/C_Cascade'
+  } from '@robot-admin/element-plus-components/C_Cascade'
 
   const selection = ref<CascadeValue>({})
   const config = {

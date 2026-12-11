@@ -41,10 +41,10 @@
 
 /* 表单项样式 */
 @mixin antv-form-item {
-  .n-form-item {
+  .el-form-item {
     margin-bottom: 8px;
 
-    .n-form-item-label {
+    .el-form-item__label {
       font-size: 12px;
       color: var(--c-text-2, var(--c-theme-text-2, #475569));
       margin-bottom: 4px;
@@ -55,16 +55,16 @@
 
 /* 卡片样式 */
 @mixin antv-card-item {
-  .n-card {
+  .el-card {
     border: 1px solid var(--c-border, var(--c-theme-border));
 
-    .n-card-header {
+    .el-card__header {
       padding: 8px 12px;
       background: var(--c-bg-muted, var(--c-theme-bg-muted, #f1f5f9));
       border-bottom: 1px solid var(--c-border, var(--c-theme-border));
     }
 
-    .n-card__content {
+    .el-card__body {
       padding: 12px;
     }
   }

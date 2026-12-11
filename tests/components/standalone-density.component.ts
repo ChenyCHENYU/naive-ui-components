@@ -1,7 +1,13 @@
-import { expect, test } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { expect, test, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { NAutoComplete, NForm, NFormItem, NInput, NSelect } from 'naive-ui'
+import {
+  ElAutocomplete,
+  ElForm,
+  ElFormItem,
+  ElSelect,
+  ElSelectV2,
+} from 'element-plus'
 import Density from '../../src/components/C_Density/index.vue'
 import Select from '../../src/components/C_Select/index.vue'
 import AutoComplete from '../../src/components/C_AutoComplete/index.vue'
@@ -81,46 +87,46 @@ test('standalone fields follow a changing density scope without losing input or 
         ),
     })
   )
-  const select = wrapper.getComponent(Select).getComponent(NSelect)
-  const auto = wrapper.getComponent(AutoComplete).getComponent(NAutoComplete)
+  const select = wrapper.getComponent(Select).getComponent(ElSelectV2)
+  const auto = wrapper.getComponent(AutoComplete).getComponent(ElAutocomplete)
   const cascade = wrapper.getComponent(Cascade)
   const trigger = wrapper
     .getComponent(City)
     .get<HTMLElement>('.city-selector-trigger')
   expect(select.props('size')).toBe('small')
-  expect(auto.props('size')).toBe('small')
+  expect(Reflect.get(auto.props(), 'size')).toBe('small')
   expect(
     cascade
-      .findAllComponents(NSelect)
+      .findAllComponents(ElSelect)
       .every(item => item.props('size') === 'small')
   ).toBe(true)
   expect(trigger.element.style.getPropertyValue('--c-city-height')).toContain(
     'height-small'
   )
 
-  select.vm.$emit('update:value', 'b')
+  select.vm.$emit('update:modelValue', 'b')
   await wrapper.getComponent(AutoComplete).get('input').setValue('Ada draft')
-  cascade.findAllComponents(NSelect)[2].vm.$emit('update:value', 4)
+  cascade.findAllComponents(ElSelect)[2].vm.$emit('update:modelValue', 4)
   await nextTick()
   const input = wrapper.getComponent(AutoComplete).get('input').element
   density.value = 'comfortable'
   await nextTick()
   expect(select.props('size')).toBe('large')
-  expect(auto.props('size')).toBe('large')
+  expect(Reflect.get(auto.props(), 'size')).toBe('large')
   expect(
-    cascade.findAllComponents(NSelect).map(item => item.props('size'))
+    cascade.findAllComponents(ElSelect).map(item => item.props('size'))
   ).toEqual(['large', 'large', 'large'])
   expect(trigger.element.style.getPropertyValue('--c-city-height')).toContain(
     'height-large'
   )
-  expect(select.props('value')).toBe('b')
+  expect(select.props('modelValue')).toBe('b')
   expect(
     wrapper.getComponent(AutoComplete).get<HTMLInputElement>('input').element
       .value
   ).toBe('Ada draft')
   expect(wrapper.getComponent(AutoComplete).get('input').element).toBe(input)
   expect(
-    cascade.findAllComponents(NSelect).map(item => item.props('value'))
+    cascade.findAllComponents(ElSelect).map(item => item.props('modelValue'))
   ).toEqual([1, 2, 4])
   expect(trigger.text()).toBe('杭州市')
 })
@@ -146,15 +152,17 @@ test.each(['compact', 'comfortable'] as const)(
       })
     )
     expect(
-      wrapper.getComponent(Select).getComponent(NSelect).props('size')
-    ).toBe('medium')
-    expect(wrapper.getComponent(NAutoComplete).props('size')).toBe('medium')
+      wrapper.getComponent(Select).getComponent(ElSelectV2).props('size')
+    ).toBe('default')
+    expect(
+      Reflect.get(wrapper.getComponent(ElAutocomplete).props(), 'size')
+    ).toBe('default')
     expect(
       wrapper
         .getComponent(Cascade)
-        .findAllComponents(NSelect)
+        .findAllComponents(ElSelect)
         .map(item => item.props('size'))
-    ).toEqual(['medium', 'medium', 'medium'])
+    ).toEqual(['default', 'default', 'default'])
     expect(
       wrapper
         .get<HTMLElement>('.city-selector-trigger')
@@ -168,12 +176,12 @@ test('without a density scope native controls continue inheriting the surroundin
     defineComponent({
       setup: () => () =>
         h(
-          NForm,
+          ElForm,
           { size: 'large' },
           {
             default: () =>
               h(
-                NFormItem,
+                ElFormItem,
                 { label: 'Fields' },
                 {
                   default: () => [
@@ -194,25 +202,25 @@ test('without a density scope native controls continue inheriting the surroundin
   )
   expect(
     wrapper
-      .findAllComponents(NSelect)
+      .findAllComponents(ElSelect)
       .every(item => item.props('size') === undefined)
   ).toBe(true)
-  expect(wrapper.getComponent(NAutoComplete).props('size')).toBeUndefined()
   expect(
-    wrapper.getComponent(AutoComplete).getComponent(NInput).attributes('style')
-  ).toContain('--n-height: 40px')
-  for (const input of wrapper.findAll('.n-base-selection'))
-    expect(
-      (input.element as HTMLElement).style.getPropertyValue('--n-height')
-    ).toBe('40px')
+    Reflect.get(wrapper.getComponent(ElAutocomplete).props(), 'size')
+  ).toBeUndefined()
+  expect(
+    wrapper.getComponent(AutoComplete).find('.el-input--large').exists()
+  ).toBe(true)
+  expect(wrapper.findAll('.el-select--large')).toHaveLength(4)
 
   await wrapper.get('.city-selector-trigger').trigger('click')
-  await flushPromises()
-  const nativeCitySearch = wrapper.getComponent(City).getComponent(NSelect)
-  expect(nativeCitySearch.props('size')).toBeUndefined()
-  expect(
-    nativeCitySearch
-      .get<HTMLElement>('.n-base-selection')
-      .element.style.getPropertyValue('--n-height')
-  ).toBe('40px')
+  await vi.waitFor(() =>
+    expect(
+      wrapper.get('.city-selector-trigger').attributes('aria-expanded')
+    ).toBe('true')
+  )
+  const nativeCitySearch = wrapper.getComponent(City).getComponent(ElSelectV2)
+  expect(Reflect.get(nativeCitySearch.props(), 'size')).toBeUndefined()
+  expect(nativeCitySearch.classes('el-select--large')).toBe(true)
+  wrapper.unmount()
 })

@@ -39,13 +39,13 @@
       </li>
     </ul>
   </section>
-  <NTooltip
+  <ElTooltip
     v-else-if="props.showTrigger"
     placement="bottom"
     trigger="hover"
   >
-    <template #trigger>
-      <NButton
+    <template #default>
+      <ElButton
         class="c-guide-trigger"
         :style="themeStyle"
         text
@@ -57,13 +57,18 @@
           :name="props.triggerIcon"
           :size="18"
         />
-      </NButton>
+      </ElButton>
     </template>
-    <span>{{ props.triggerTooltip ?? t('guide.trigger') }}</span>
-  </NTooltip>
+    <template #content
+      ><span>{{ props.triggerTooltip ?? t('guide.trigger') }}</span></template
+    >
+  </ElTooltip>
 </template>
 
 <script setup lang="ts">
+  import { ElButton, ElTooltip } from 'element-plus'
+
+  import { useElementOverlayTheme } from '../../adapters/element-plus/theme'
   import { useComponentTheme } from '../../composables/useComponentTheme'
   import {
     computed,
@@ -74,7 +79,7 @@
     watch,
   } from 'vue'
   import { claimDriverSession } from './driverSession'
-  import { NTooltip, NButton } from 'naive-ui'
+
   import type { Driver, PopoverDOM } from 'driver.js'
   import C_Icon from '../C_Icon/index.vue'
   import { renderGuideDescription, resolveGuideTarget } from './data'
@@ -83,6 +88,11 @@
 
   defineOptions({ name: 'C_Guide' })
   const themeStyle = useComponentTheme()
+  const popoverVisible = ref(false)
+  const popoverTheme = useElementOverlayTheme(
+    () => themeStyle.value,
+    () => popoverVisible.value
+  )
   const { t } = useGuideLocale()
 
   const props = withDefaults(defineProps<GuideProps>(), {
@@ -205,8 +215,9 @@
     for (const name of appliedThemeKeys)
       popover.wrapper.style.removeProperty(name)
     const variables = resolvePopoverTheme()
-    for (const [name, value] of Object.entries(themeStyle.value))
-      if (value !== undefined && value !== null) variables[name] = String(value)
+    for (const [name, value] of Object.entries(popoverTheme.value))
+      if (name.startsWith('--') && value != null)
+        variables[name] = String(value)
     appliedThemeKeys = Object.keys(variables)
     for (const [name, value] of Object.entries(variables))
       popover.wrapper.style.setProperty(name, value)
@@ -295,6 +306,7 @@
         releaseDriver?.()
         if (activeDriver === driverObj) {
           activeDriver = null
+          popoverVisible.value = false
           disposeActiveGuide = undefined
           completeActiveAction = undefined
         }
@@ -364,6 +376,7 @@
           onDeselected: element => step.onDeselected?.(element, step),
         })),
         onPopoverRender: popover => {
+          popoverVisible.value = true
           applyPopoverTheme(popover)
           updateNavigation(popover)
           if (props.showSkipButton && props.allowClose) {
@@ -451,7 +464,7 @@
     { flush: 'sync' }
   )
   watch(
-    [themeStyle, () => props.theme],
+    [popoverTheme, () => props.theme],
     () => {
       const popover = activeDriver?.getState().popover
       if (popover) applyPopoverTheme(popover)

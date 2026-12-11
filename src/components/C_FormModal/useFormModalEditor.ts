@@ -1,5 +1,5 @@
 import { computed, getCurrentScope, onScopeDispose, ref, shallowRef } from 'vue'
-import { useMessageFeedback } from '../../adapters/naive/messageFeedback'
+import { useMessageFeedback } from '../../adapters/element-plus/messageFeedback'
 import { useActionTask } from '../../composables/useActionTask'
 import { useComponentLocale } from '../../composables/useComponentLocale'
 import { notifyObserver } from '../../core/observer'

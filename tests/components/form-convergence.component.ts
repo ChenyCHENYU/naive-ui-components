@@ -1,22 +1,8 @@
+import { ElSelectV2, ElSwitch } from 'element-plus'
 import { expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import {
-  NButton,
-  NCard,
-  NBadge,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NSpace,
-  NStep,
-  NSteps,
-  NSwitch,
-  NSelect,
-  NTabs,
-  NTabPane,
-} from 'naive-ui'
 import C_Form from '../../src/components/C_Form/index.vue'
 import Tabs from '../../src/components/C_Form/layouts/Tabs/index.vue'
 import Steps from '../../src/components/C_Form/layouts/Steps/index.vue'
@@ -27,26 +13,10 @@ import type {
   FormRecord,
 } from '../../src/components/C_Form/types'
 
-// Source SFCs use Naive auto-imports in production; register them for source tests.
-const components = {
-  NButton,
-  NCard,
-  NBadge,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NSpace,
-  NStep,
-  NSteps,
-  NTabs,
-  NTabPane,
-}
-
 test('tab UI validates before changing the controlled active tab', async () => {
   const validate = vi.fn(() => false)
   const guard = vi.fn(() => true)
   const wrapper = mount(Tabs, {
-    global: { components },
     props: {
       formItems: [h('input'), h('input')],
       options: [
@@ -67,19 +37,19 @@ test('tab UI validates before changing the controlled active tab', async () => {
     },
   })
   await flushPromises()
-  wrapper.findComponent(NTabs).vm.$emit('update:value', 'b')
+  await wrapper.get('[role=tab][aria-controls=pane-b]').trigger('click')
   await flushPromises()
   expect(wrapper.vm.currentTab).toBe('a')
   expect(validate).toHaveBeenCalledWith('a')
   expect(guard).not.toHaveBeenCalled()
   validate.mockReturnValue(true)
   guard.mockReturnValue(false)
-  wrapper.findComponent(NTabs).vm.$emit('update:value', 'b')
+  await wrapper.get('[role=tab][aria-controls=pane-b]').trigger('click')
   await flushPromises()
   expect(wrapper.vm.currentTab).toBe('a')
   expect(guard).toHaveBeenCalledWith('a', 'b')
   guard.mockReturnValue(true)
-  wrapper.findComponent(NTabs).vm.$emit('update:value', 'b')
+  await wrapper.get('[role=tab][aria-controls=pane-b]').trigger('click')
   await flushPromises()
   expect(wrapper.vm.currentTab).toBe('b')
 })
@@ -94,7 +64,6 @@ test('pending tab guards cannot overlap or commit after unmount', async () => {
   )
   const changed = vi.fn()
   const wrapper = mount(Tabs, {
-    global: { components },
     props: {
       formItems: [],
       layoutConfig: {
@@ -122,7 +91,6 @@ test('pending tab guards cannot overlap or commit after unmount', async () => {
 
 test('steps validate the visible group key after removing an empty leading step', async () => {
   const wrapper = mount(C_Form<FormRecord>, {
-    global: { components },
     props: {
       options: [
         {
@@ -177,9 +145,11 @@ test('readonly controls cannot mutate models; instance updates remain available'
     },
   })
   await flushPromises()
-  expect(wrapper.findComponent(NSwitch).props('disabled')).toBe(true)
-  expect(wrapper.findComponent(NSelect).props('disabled')).toBe(true)
-  await wrapper.findComponent(NSwitch).get('[role="switch"]').trigger('click')
+  expect(wrapper.findComponent(ElSwitch).props('disabled')).toBe(true)
+  await vi.waitFor(() =>
+    expect(wrapper.getComponent(ElSelectV2).props('disabled')).toBe(true)
+  )
+  await wrapper.findComponent(ElSwitch).get('[role="switch"]').trigger('click')
   expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   const instance = wrapper.vm as unknown as FormInstance<{
     enabled: boolean
@@ -195,14 +165,21 @@ test('readonly controls cannot mutate models; instance updates remain available'
 
 test('public grid axis gaps and inline wrap settings reach their layout', () => {
   const grid = mount(Grid, {
-    global: { components },
     props: {
       formItems: [],
       layoutConfig: { grid: { gutter: 20, xGap: 8, yGutter: 12 } },
     },
   })
-  expect(grid.findComponent(NGrid).props('xGap')).toBe(8)
-  expect(grid.findComponent(NGrid).props('yGap')).toBe(12)
+  expect(
+    Number.parseFloat(
+      grid.get<HTMLElement>('.grid-container').element.style.columnGap
+    )
+  ).toBe(8)
+  expect(
+    Number.parseFloat(
+      grid.get<HTMLElement>('.grid-container').element.style.rowGap
+    )
+  ).toBe(12)
   const inline = mount(Inline, {
     props: {
       formItems: [h('input')],
@@ -264,7 +241,6 @@ test('native form submission uses the same validation and submit lock as the but
 test('loading layouts cannot bypass validation, including unvisited required tabs', async () => {
   const save = vi.fn()
   const wrapper = mount(C_Form<FormRecord>, {
-    global: { components },
     props: {
       options: [
         { type: 'input', prop: 'first', value: 'Ada', layout: { tab: 'a' } },
@@ -297,7 +273,6 @@ test('loading layouts cannot bypass validation, including unvisited required tab
 test('failed dependent options cannot render choices from the previous context or static fallback', async () => {
   let fail = true
   const wrapper = mount(C_Form<FormRecord>, {
-    global: { components },
     props: {
       config: { onError: vi.fn() },
       options: [
@@ -323,18 +298,18 @@ test('failed dependent options cannot render choices from the previous context o
   })
   const instance = wrapper.vm as unknown as FormInstance<FormRecord>
   await flushPromises()
-  const select = wrapper.findComponent(NSelect)
+  const select = wrapper.findComponent(ElSelectV2)
   expect(select.props('options')).toEqual([{ label: 'A', value: 'A-01' }])
   await instance.setFieldValue('warehouse', 'B')
   await flushPromises()
   expect(select.props('options')).toEqual([])
-  expect(select.props('value')).toBe('A-01')
+  expect(select.props('modelValue')).toBe('A-01')
   expect(select.props('loading')).toBe(false)
   expect(wrapper.find('.c-form-option-error').exists()).toBe(true)
   fail = false
   await wrapper.get('.c-form-option-retry').trigger('click')
   await flushPromises()
   expect(select.props('options')).toEqual([{ label: 'B', value: 'B-01' }])
-  expect(select.props('value')).toBe('A-01')
+  expect(select.props('modelValue')).toBe('A-01')
   expect(wrapper.find('.c-form-option-error').exists()).toBe(false)
 })

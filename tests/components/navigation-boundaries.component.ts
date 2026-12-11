@@ -2,18 +2,19 @@ import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h, nextTick, reactive } from 'vue'
 import {
-  NAvatar,
-  NButton,
-  NCheckbox,
-  NDivider,
-  NDropdown,
-  NForm,
-  NFormItem,
-  NInput,
-  NTag,
-  NText,
-  NTooltip,
-} from 'naive-ui'
+  ElAvatar,
+  ElButton,
+  ElCheckbox,
+  ElDivider,
+  ElDropdown,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElTag,
+  ElText,
+  ElTooltip,
+  type FormInstance,
+} from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import Collapse from '../../src/components/C_CollapsePanel/index.vue'
 import ContextMenu from '../../src/components/C_ContextMenu/index.vue'
@@ -39,17 +40,17 @@ vi.mock('vue3-puzzle-vcode', async () => {
   }
 })
 const components = {
-  NAvatar,
-  NButton,
-  NCheckbox,
-  NDivider,
-  NDropdown,
-  NForm,
-  NFormItem,
-  NInput,
-  NTag,
-  NText,
-  NTooltip,
+  ElAvatar,
+  ElButton,
+  ElCheckbox,
+  ElDivider,
+  ElDropdown,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElTag,
+  ElText,
+  ElTooltip,
 }
 class AuditWidget extends HTMLElement {
   configure = vi.fn(async () => undefined)
@@ -174,15 +175,17 @@ test('login begins in an enabled mode and cannot submit a synchronously disabled
   expect(
     wrapper.findAll('.c-login__form')[1].attributes('style') ?? ''
   ).not.toContain('display: none')
-  const form = wrapper.findAllComponents(NForm)[1]
+  const form = wrapper.findAllComponents(ElForm)[1]
   let finish!: () => void
-  vi.spyOn(form.vm, 'validate').mockImplementation(
+  const exposed = form.vm.$.exposed as Pick<FormInstance, 'validate'>
+  const validate = vi.spyOn(exposed, 'validate').mockImplementation(
     () =>
-      new Promise<{ warnings: undefined }>(resolve => {
-        finish = () => resolve({ warnings: undefined })
+      new Promise<boolean>(resolve => {
+        finish = () => resolve(true)
       })
   )
   await wrapper.get('.c-login__submit-btn').trigger('click')
+  expect(validate).toHaveBeenCalledOnce()
   await wrapper.setProps({
     features: {
       passwordLogin: false,
@@ -286,7 +289,7 @@ test('tag navigation has a native keyboard target separate from its close button
   await link.trigger('click')
   await flushPromises()
   expect(router.currentRoute.value.path).toBe('/other')
-  expect(tag.find('.n-tag__close').exists()).toBe(true)
+  expect(tag.find('.el-tag__close').exists()).toBe(true)
 })
 
 test('notification details have a native keyboard target separate from row actions', async () => {

@@ -1,22 +1,17 @@
 <script setup lang="ts">
-  import {
-    NButton,
-    NConfigProvider,
-    NSelect,
-    NSwitch,
-    darkTheme,
-    zhCN,
-  } from 'naive-ui'
+  import { ElButton, ElSelect, ElSwitch } from 'element-plus'
+  import 'element-plus/es/components/select/style/css'
+  import DemoTheme from './DemoTheme.vue'
   import { Icon } from '@iconify/vue'
-  import { C_Tree } from '@robot-admin/naive-ui-components/C_Tree'
-  import { C_OrgChart } from '@robot-admin/naive-ui-components/C_OrgChart'
+  import { C_Tree } from '@robot-admin/element-plus-components/C_Tree'
+  import { C_OrgChart } from '@robot-admin/element-plus-components/C_OrgChart'
   import {
     kindLabels,
     statusLabels,
     useOrganizationDemo,
   } from './organization-data'
-  import '@robot-admin/naive-ui-components/C_Tree/style.css'
-  import '@robot-admin/naive-ui-components/C_OrgChart/style.css'
+  import '@robot-admin/element-plus-components/C_Tree/style.css'
+  import '@robot-admin/element-plus-components/C_OrgChart/style.css'
   import './organization.css'
 
   defineOptions({ name: 'OrganizationExperience' })
@@ -68,10 +63,7 @@
 </script>
 
 <template>
-  <NConfigProvider
-    :theme="dark ? darkTheme : null"
-    :locale="zhCN"
-  >
+  <DemoTheme :dark="dark">
     <main
       class="org-demo"
       :class="{ 'org-demo--dark': dark }"
@@ -92,8 +84,8 @@
           </div>
           <label class="org-theme-control"
             ><span>{{ dark ? '深色主题' : '浅色主题' }}</span
-            ><NSwitch
-              v-model:value="dark"
+            ><ElSwitch
+              v-model="dark"
               aria-label="切换深色主题"
           /></label>
         </header>
@@ -141,20 +133,20 @@
             </div>
             <div class="org-directory-options">
               <label
-                >紧凑<NSwitch
-                  v-model:value="compact"
+                >紧凑<ElSwitch
+                  v-model="compact"
                   size="small"
                   aria-label="目录紧凑模式"
               /></label>
               <label
-                >人员头像<NSwitch
-                  v-model:value="avatars"
+                >人员头像<ElSwitch
+                  v-model="avatars"
                   size="small"
                   aria-label="显示人员头像"
               /></label>
               <label
-                >管理权限<NSwitch
-                  v-model:value="managementPermission"
+                >管理权限<ElSwitch
+                  v-model="managementPermission"
                   size="small"
                   aria-label="管理操作权限"
               /></label>
@@ -252,48 +244,50 @@
                 class="org-schema-tabs"
                 aria-label="数据模型"
               >
-                <NButton
+                <ElButton
                   :type="schema === 'business' ? 'primary' : 'default'"
                   size="small"
-                  :secondary="schema === 'business'"
+                  :plain="schema === 'business'"
                   :aria-pressed="schema === 'business'"
                   @click="schema = 'business'"
-                  >业务字段 + 卡片</NButton
+                  >业务字段 + 卡片</ElButton
                 >
-                <NButton
+                <ElButton
                   :type="schema === 'default' ? 'primary' : 'default'"
                   size="small"
-                  :secondary="schema === 'default'"
+                  :plain="schema === 'default'"
                   :aria-pressed="schema === 'default'"
                   @click="schema = 'default'"
-                  >默认字段</NButton
+                  >默认字段</ElButton
                 >
               </div>
             </div>
             <div class="org-chart-toolbar">
               <label
-                >方向<NSelect
-                  v-model:value="direction"
+                >方向<ElSelect
+                  :teleported="false"
+                  v-model="direction"
                   :options="directions"
                   size="small"
                   aria-label="架构图布局方向"
               /></label>
               <label
-                >连线<NSelect
-                  v-model:value="lineStyle"
+                >连线<ElSelect
+                  :teleported="false"
+                  v-model="lineStyle"
                   :options="lines"
                   size="small"
                   aria-label="架构图连线样式"
               /></label>
               <div class="org-chart-buttons"
-                ><NButton
+                ><ElButton
                   size="small"
                   @click="toggleChart"
-                  >{{ expandedKeys.length ? '全部收起' : '全部展开' }}</NButton
-                ><NButton
+                  >{{ expandedKeys.length ? '全部收起' : '全部展开' }}</ElButton
+                ><ElButton
                   size="small"
                   @click="fitChart"
-                  >适应视野</NButton
+                  >适应视野</ElButton
                 ></div
               >
             </div>
@@ -387,18 +381,19 @@
               ><Icon
                 icon="mdi:target"
                 width="18"
-              /><NSelect
-                v-model:value="locateKey"
+              /><ElSelect
+                :teleported="false"
+                v-model="locateKey"
                 :options="locateOptions"
                 size="small"
                 filterable
                 aria-label="选择待定位的组织节点"
-              /><NButton
+              /><ElButton
                 size="small"
                 type="primary"
-                secondary
+                plain
                 @click="locate()"
-                >定位节点</NButton
+                >定位节点</ElButton
               ><span>收起后仍可定位到深层成员</span></div
             >
           </section>
@@ -465,5 +460,5 @@
         >
       </div>
     </main>
-  </NConfigProvider>
+  </DemoTheme>
 </template>

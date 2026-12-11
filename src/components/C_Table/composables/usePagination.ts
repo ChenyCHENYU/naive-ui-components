@@ -5,7 +5,7 @@
  */
 
 import { computed, ref, unref, watch, type ComputedRef, type Ref } from 'vue'
-import { NPagination, type PaginationProps } from 'naive-ui'
+import type { PaginationProps } from '../tableSurfaceTypes'
 import type { DataRecord, PaginationConfig } from '../types'
 
 interface PaginationRenderInfo {
@@ -43,10 +43,6 @@ const DEFAULT_PAGINATION_CONFIG = {
   simple: false,
   size: 'medium' as const,
 }
-
-// 旧版 Naive 会为省略区间生成全部选项，沿用其经典分页。
-const supportsNumberedPager =
-  'showQuickJumpDropdown' in (NPagination.props ?? {})
 
 function normalizePositiveInteger(value: number | undefined, fallback: number) {
   if (!Number.isFinite(value) || (value ?? 0) <= 0) return fallback
@@ -153,7 +149,7 @@ export function usePagination<T extends object = DataRecord>(
   const paginationConfig = computed<PaginationProps | null>(() => {
     const pagination = config.value
     if (!pagination?.enabled) return null
-    const numbered = supportsNumberedPager && pagination.variant === 'numbered'
+    const numbered = pagination.variant === 'numbered'
     const total = itemCount.value
     if (
       numbered &&
