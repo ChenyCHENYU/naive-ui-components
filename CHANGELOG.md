@@ -1,5 +1,13 @@
 # @robot-admin/naive-ui-components
 
+## 0.43.9
+
+### Patch Changes
+
+- `C_Table` 在远程总数尚未返回时保留请求页码，取消查询会及时结束等待。跨页勾选和展开明细跟随主记录更新。
+- CSV、XLSX 及服务端导出列清单遵守列和分组的 `allowExport: false`，并支持数字字段键。
+- 修复公共 `/data` 类型声明与内部分包重名的问题，校验 ESM 和 CommonJS 入口的实际导出。
+
 ## 0.43.8
 
 ### Patch Changes

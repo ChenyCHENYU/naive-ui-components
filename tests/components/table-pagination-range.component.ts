@@ -33,6 +33,30 @@ test('classic pagination renders inclusive ranges and a real empty state', async
   }
 })
 
+test('a restored remote page reaches the native pager when its total arrives', async () => {
+  const pagination = { page: 3, pageSize: 10, remote: true }
+  const wrapper = mount(C_Table<{ id: number }>, {
+    props: {
+      data: [],
+      columns: [{ key: 'id', title: '编号' }],
+      config: { pagination: { ...pagination, total: 0 } },
+    },
+    global: { stubs: { C_Icon: true } },
+  })
+  try {
+    expect(wrapper.get('.pagination-wrapper').text()).toContain('暂无数据')
+    await wrapper.setProps({
+      data: [{ id: 21 }],
+      config: { pagination: { ...pagination, total: 40 } },
+    })
+    await flushPromises()
+    expect(wrapper.get('.pagination-wrapper').text()).toContain('第 21-30 条')
+    expect(wrapper.emitted('pagination-change')).toBeUndefined()
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test('numbered pagination shows a bounded page window and jumps to its nearest hidden page', async () => {
   const wrapper = mount(C_Table<{ id: number }>, {
     props: {

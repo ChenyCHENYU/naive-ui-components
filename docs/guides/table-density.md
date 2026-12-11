@@ -184,6 +184,8 @@ app.provide(TABLE_GLOBAL_CONFIG_KEY, {
 
 ## 异步导出的快照与卸载
 
+将列或分组设置为 `allowExport: false`，即可从 CSV、XLSX 和 `onExportMatching` 的列清单中排除该字段或整组字段。`columnKeys` 可以点选隐藏列，仍遵循导出限制和表格列顺序。数字字段键按字符串填写，例如 `columnKeys: ['0']`。
+
 `config.export.scopes` 按声明顺序启用导出范围菜单。
 
 | 范围       | 数据来源                                                                                  |

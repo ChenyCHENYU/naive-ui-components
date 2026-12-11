@@ -8,7 +8,7 @@ import {
   type MaybeRefOrGetter,
 } from 'vue'
 import type { TableConfig } from './useTableConfig'
-import type { TableColumn, TableRowKey } from '../types'
+import type { PaginationConfig, TableColumn, TableRowKey } from '../types'
 import { cloneData } from '../../../utils/data'
 import { notifyObserver } from '../../../core/observer'
 
@@ -37,6 +37,22 @@ export interface UseTableQueryOptions<T extends object, Q extends object> {
   onSuccess?: (result: TableQueryResult<T>) => void
 }
 
+interface TableQueryProps<T extends object> {
+  data: T[]
+  loading: boolean
+  columns: TableColumn<T>[] | undefined
+  rowKey: TableRowKey<T>
+  config: Omit<TableConfig<T>, 'pagination'> & {
+    pagination: PaginationConfig & {
+      enabled: true
+      remote: true
+      page: number
+      pageSize: number
+      total: number
+    }
+  }
+}
+
 const positiveInteger = (
   value: number | undefined,
   fallback: number
@@ -59,58 +75,71 @@ export function useTableQuery<
   const pageSize = ref(positiveInteger(options.pageSize, 20))
   const query = shallowRef<Q>(cloneData(initialQuery))
   let requestVersion = 0
-  let controller: AbortController | null = null
+  let stopTransport: (() => void) | undefined
   let disposed = false
-  const ownsRequest = (version: number, request: AbortController): boolean =>
-    !disposed &&
-    version === requestVersion &&
-    controller === request &&
-    !request.signal.aborted
 
   // eslint-disable-next-line complexity -- Request version, abort and validation guards form one atomic transition.
   const execute = async (): Promise<boolean> => {
     if (disposed) return false
     const version = ++requestVersion
-    const previous = controller
+    const isCurrent = () => version === requestVersion
+    const previous = stopTransport
     const request = new AbortController()
-    controller = request
+    // 同时结束调用方的等待并通知 transport；即使 transport 忽略 signal，旧结果也不会发布。
+    const stopped = new Promise<void>(resolve => {
+      stopTransport = () => {
+        resolve()
+        request.abort()
+      }
+    })
     try {
-      previous?.abort()
+      previous?.()
       // abort 与公开状态的同步观察器均可重入；只允许当前请求继续发布状态。
-      if (!ownsRequest(version, request)) return false
+      if (!isCurrent()) return false
       loading.value = true
-      if (!ownsRequest(version, request)) return false
+      if (!isCurrent()) return false
       error.value = undefined
-      if (!ownsRequest(version, request)) return false
-      const result = await options.request({
-        page: page.value,
-        pageSize: pageSize.value,
-        query: cloneData(query.value),
-        signal: request.signal,
-      })
-      if (!ownsRequest(version, request)) return false
-      if (!Array.isArray(result.data) || !Number.isFinite(result.total)) {
+      if (!isCurrent()) return false
+      const result = await Promise.race([
+        stopped,
+        options.request({
+          page: page.value,
+          pageSize: pageSize.value,
+          query: cloneData(query.value),
+          signal: request.signal,
+        }),
+      ])
+      if (!isCurrent()) return false
+      if (
+        !result ||
+        !Array.isArray(result.data) ||
+        !Number.isFinite(result.total)
+      ) {
         throw new TypeError(
           '[C_Table] request 必须返回 { data: T[], total: number }'
         )
       }
       data.value = cloneData([...result.data])
-      if (!ownsRequest(version, request)) return false
+      if (!isCurrent()) return false
       total.value = Math.max(0, Math.floor(result.total))
-      if (!ownsRequest(version, request)) return false
+      if (!isCurrent()) return false
+      // 已确认没有记录时，直接复位刷新位置，无需再请求一次空页。
+      if (total.value === 0 && data.value.length === 0 && page.value !== 1) {
+        page.value = 1
+        if (!isCurrent()) return false
+      }
       notifyObserver(() =>
         options.onSuccess?.({ data: data.value, total: total.value })
       )
-      return ownsRequest(version, request)
+      return isCurrent()
     } catch (cause) {
-      if (!ownsRequest(version, request)) return false
+      if (!isCurrent()) return false
       error.value = cause
-      if (ownsRequest(version, request))
-        notifyObserver(() => options.onError?.(cause))
+      if (isCurrent()) notifyObserver(() => options.onError?.(cause))
       return false
     } finally {
-      if (version === requestVersion && controller === request) {
-        controller = null
+      if (isCurrent()) {
+        stopTransport = undefined
         loading.value = false
       }
     }
@@ -121,13 +150,20 @@ export function useTableQuery<
     reload = true
   ): Promise<boolean> => {
     if (disposed) return false
-    query.value = cloneData(
+    const version = requestVersion
+    const updated = cloneData(
       typeof next === 'function'
         ? next(query.value)
         : ({ ...query.value, ...next } as Q)
     )
+    if (version !== requestVersion) return false
+    query.value = updated
+    if (version !== requestVersion) return false
     page.value = 1
-    return reload ? execute() : true
+    if (version !== requestVersion) return false
+    if (reload) return execute()
+    cancel()
+    return true
   }
 
   const handlePaginationChange = async (
@@ -135,19 +171,17 @@ export function useTableQuery<
     nextPageSize: number
   ): Promise<boolean> => {
     if (disposed) return false
+    const version = requestVersion
     page.value = positiveInteger(nextPage, page.value)
+    if (version !== requestVersion) return false
     pageSize.value = positiveInteger(nextPageSize, pageSize.value)
+    if (version !== requestVersion) return false
     return execute()
   }
 
-  const resetQuery = async (reload = true): Promise<boolean> => {
-    if (disposed) return false
-    query.value = cloneData(initialQuery)
-    page.value = 1
-    return reload ? execute() : true
-  }
+  const resetQuery = (reload = true) => setQuery(() => initialQuery, reload)
 
-  const tableProps = computed(() => {
+  const tableProps = computed<TableQueryProps<T>>(() => {
     const base = toValue(options.config) ?? {}
     const basePagination =
       typeof base.pagination === 'object' ? base.pagination : {}
@@ -166,20 +200,22 @@ export function useTableQuery<
           pageSize: pageSize.value,
           total: total.value,
         },
-      } satisfies TableConfig<T>,
+      },
     }
   })
 
-  const bindings = computed(() => ({
+  const bindings = computed<
+    TableQueryProps<T> & { onPaginationChange: typeof handlePaginationChange }
+  >(() => ({
     ...tableProps.value,
     onPaginationChange: handlePaginationChange,
   }))
 
   const cancel = () => {
     const version = ++requestVersion
-    const previous = controller
-    controller = null
-    previous?.abort()
+    const previous = stopTransport
+    stopTransport = undefined
+    previous?.()
     if (version === requestVersion) loading.value = false
   }
 

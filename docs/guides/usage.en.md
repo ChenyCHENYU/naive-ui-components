@@ -315,6 +315,8 @@ Pass `:before-close="({ signal }) => confirmDiscard(signal)"` to protect unsaved
 
 To switch records while the modal stays open, pass `:session-key="recordId"` and call the component instance's `requestDiscard(() => activate(nextId))`. Have `activate` update the record key and draft synchronously so the modal can establish the new baseline. The headless editor retains control over direct visibility updates and closing after a successful save.
 
+Use `initialPage` to restore a list. The pager corrects out-of-range pages once the server returns the total. To batch filter changes, call `setQuery(filters, false)` or `resetQuery(false)`, then `reload()` when ready. Changing the query this way cancels the pending request, which resolves to `false`.
+
 For remote tables, `useTableQuery` owns cancellation, latest-request-wins behavior, pagination, and loading. Destructure its `bindings` and use `<C_Table v-bind="bindings" />`:
 
 ```ts
@@ -488,9 +490,11 @@ Use `config.pagination` for new pages. For remote tables, bind the `useTableQuer
 
 Local data is filtered and sorted before pagination. Remote mode displays the server's page without slicing it again. `crossPageSelection: true` retains selected row objects from visited remote pages; `selectAll()` only adds the currently loaded page and cannot represent unseen server records. Use `getSelectedRows()` or the row objects from `@selection-change` for batch work. Server-wide operations need an explicit query or a server-side task supplied by the application.
 
-`selection.maxSelection` applies to both regular and cross-page selection. If `crossPageSelection.maxSelection` is also set, cross-page selection uses the lower limit. Choosing a new row in a single-selection column replaces the previous row across pages.
+Use `crossPageSelection: true` to enable cross-page selection, or `crossPageSelection: { enabled: true, maxSelection: 5 }` to enable it with a limit. Supplying only a limit preserves single-page selection. `selection.maxSelection` applies to both modes. When both limits are set, the lower one applies. Choosing a new row in a single-selection column replaces the previous row across pages.
 
 Use `config.export.scope: 'page'` for a fixed current-page export. Set `config.export.scopes` to let users choose from `page`, `selected`, and `matching`. `selected` requires enabled selection and loaded records. In remote mode, `matching` requires `requestData` for rows or `onExportMatching` for a file or background job. An explicit `page` or `selected` command uses local records. A parameterless `exportData()` retains its existing `requestData` and `scope` precedence.
+
+Set `allowExport: false` on a column or group to exclude it from CSV, XLSX, and the column list passed to `onExportMatching`. `columnKeys` can select hidden fields while respecting export exclusions and table order. Use strings for numeric keys, for example `columnKeys: ['0']`.
 
 ```ts
 const config = defineTableConfig({
