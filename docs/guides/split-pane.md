@@ -7,8 +7,8 @@
 ```vue
 <script setup lang="ts">
   import { ref } from 'vue'
-  import { C_SplitPane } from '@robot-admin/naive-ui-components/C_SplitPane'
-  import '@robot-admin/naive-ui-components/C_SplitPane/style.css'
+  import { C_SplitPane } from '@robot-admin/element-plus-components/C_SplitPane'
+  import '@robot-admin/element-plus-components/C_SplitPane/style.css'
 
   const size = ref(30)
 </script>

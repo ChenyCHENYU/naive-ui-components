@@ -495,9 +495,21 @@
   }
   function panelKeydown(event: KeyboardEvent) {
     if (event.key !== 'Escape' || event.defaultPrevented) return
-    event.preventDefault()
     event.stopPropagation()
+    // 组合输入中的 Escape 交给输入法，避免外层弹窗先关掉选择草稿。
+    if (event.isComposing) return
+    event.preventDefault()
     dismiss()
+  }
+  function panelOwnsPointer(panel: HTMLElement, path: EventTarget[]) {
+    if (path.includes(panel)) return true
+    // 查询插槽中的下拉框可把选项传送到 body。仅豁免当前面板控件实际关联的浮层。
+    return path.some(
+      node =>
+        node instanceof Element &&
+        node.id &&
+        panel.querySelector(`[aria-controls~="${CSS.escape(node.id)}"]`)
+    )
   }
   // A controlled Element popover leaves outside dismissal to the owner.
   const clickOutside = (event: PointerEvent) => {
@@ -505,7 +517,7 @@
     const path = event.composedPath()
     if (triggerRoot.value && path.includes(triggerRoot.value)) return
     const panel = panelRef.value?.$el
-    if (panel && path.includes(panel)) return
+    if (panel && panelOwnsPointer(panel, path)) return
     dismiss(false)
   }
   watch(

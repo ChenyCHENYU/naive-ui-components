@@ -33,6 +33,10 @@
   --ctx-divider-margin: 4px 8px;
 
   position: fixed;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(var(--ctx-min-width), calc(100vw - 16px));
+  max-width: min(var(--ctx-max-width), calc(100vw - 16px));
   padding: var(--ctx-padding);
   background: var(--ctx-bg);
   backdrop-filter: blur(var(--ctx-bg-blur));
@@ -59,6 +63,11 @@
 
     &:hover {
       background: var(--ctx-item-hover-bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--c-primary, var(--c-theme-primary));
+      outline-offset: -2px;
     }
 
     &:active {
@@ -120,7 +129,17 @@
     margin-left: 8px;
     font-size: 12px;
     color: var(--ctx-text-secondary);
-    transition: transform 0.15s;
+    &.is-left {
+      transform: scaleX(-1);
+    }
+  }
+
+  &__item:has(> [data-side='left']) > &__arrow {
+    transform: scaleX(-1);
+  }
+
+  &__item:has(> [data-side='right']) > &__arrow {
+    transform: none;
   }
 
   // ========== 分割线 ==========
@@ -133,17 +152,6 @@
   // ========== 子菜单 ==========
   &__submenu {
     position: absolute;
-    top: -6px;
-
-    &.is-right {
-      left: 100%;
-      margin-left: 4px;
-    }
-
-    &.is-left {
-      right: 100%;
-      margin-right: 4px;
-    }
   }
 }
 

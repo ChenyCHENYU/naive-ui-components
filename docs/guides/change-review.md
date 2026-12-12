@@ -7,8 +7,8 @@
   import {
     C_ChangeReview,
     type ChangeReviewField,
-  } from '@robot-admin/naive-ui-components/C_ChangeReview'
-  import '@robot-admin/naive-ui-components/C_ChangeReview/style.css'
+  } from '@robot-admin/element-plus-components/C_ChangeReview'
+  import '@robot-admin/element-plus-components/C_ChangeReview/style.css'
 
   interface ContractValues {
     targetWeight: number

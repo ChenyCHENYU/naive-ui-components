@@ -71,7 +71,7 @@
   &__pagination {
     margin-inline-start: auto;
     max-width: 100%;
-    :deep(.n-pagination) {
+    :deep(.el-pagination) {
       flex-wrap: wrap;
       justify-content: flex-end;
     }
@@ -81,10 +81,10 @@
     min-width: 0;
     max-width: 100%;
     font-size: 12px;
-    :deep(.n-tag) {
+    :deep(.el-tag) {
       max-width: 100%;
     }
-    :deep(.n-tag__content) {
+    :deep(.el-tag__content) {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

@@ -6,8 +6,8 @@
 
 ```vue
 <script setup lang="ts">
-  import { C_OrgChart } from '@robot-admin/naive-ui-components/C_OrgChart'
-  import '@robot-admin/naive-ui-components/C_OrgChart/style.css'
+  import { C_OrgChart } from '@robot-admin/element-plus-components/C_OrgChart'
+  import '@robot-admin/element-plus-components/C_OrgChart/style.css'
 
   const company = {
     id: 0,
@@ -42,7 +42,7 @@
     C_OrgChart,
     type OrgChartExpose,
     type OrgChartKey,
-  } from '@robot-admin/naive-ui-components/C_OrgChart'
+  } from '@robot-admin/element-plus-components/C_OrgChart'
 
   interface Department {
     code: number

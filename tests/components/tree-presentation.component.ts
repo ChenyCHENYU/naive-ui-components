@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h, nextTick, reactive, ref } from 'vue'
 import { ElButton, ElInput, ElPopconfirm } from 'element-plus'
+import { getIcon, loadIcons } from '@iconify/vue'
 import { getTreeSurface } from './tree-surface.fixture'
 import C_Tree from '../../src/components/C_Tree/index.vue'
 import C_Icon from '../../src/components/C_Icon/index.vue'
@@ -9,6 +10,15 @@ import type {
   TreeNodeRenderContext,
   TreeProps,
 } from '../../src/components/C_Tree/types'
+
+vi.mock(import('@iconify/vue'), async importOriginal => {
+  const provider = await importOriginal()
+  return {
+    ...provider,
+    getIcon: vi.fn(provider.getIcon),
+    loadIcons: vi.fn(provider.loadIcons),
+  }
+})
 
 interface Department {
   code: number
@@ -168,6 +178,78 @@ describe('Tree node presentation and action contracts', () => {
     expect(wrapper.text()).toContain('Renderer prefix')
     expect(wrapper.text()).not.toContain('Node prefix')
     expect(wrapper.text()).toContain('Renderer suffix')
+  })
+
+  test.each(['custom', 'org', 'file', 'menu'] as const)(
+    'built-in toolbar, node and action icons render offline in %s mode',
+    mode => {
+      const lookup = vi.mocked(getIcon).mockReturnValue(null)
+      const request = vi.mocked(loadIcons).mockReturnValue(() => {})
+      const data = [
+        'department',
+        'user',
+        'manager',
+        'directory',
+        'menu',
+        'button',
+        'folder',
+        'file',
+        'image',
+        'video',
+        'audio',
+        'unknown',
+      ].map(type => ({
+        id: type,
+        name: type,
+        type,
+        children:
+          type === 'folder' ? [{ id: 'leaf', name: 'Leaf' }] : undefined,
+      }))
+      const wrapper = mount(C_Tree, { props: { data, mode } })
+      const icons = wrapper.findAllComponents(C_Icon)
+      expect(
+        wrapper.get('.c-tree-chevron svg path').attributes('d')
+      ).toBeTruthy()
+      expect(icons.length).toBeGreaterThan(data.length)
+      expect(
+        icons.every(
+          icon =>
+            icon.props('type') === 'svg' && icon.get('svg path').attributes('d')
+        )
+      ).toBe(true)
+      expect(lookup).not.toHaveBeenCalled()
+      expect(request).not.toHaveBeenCalled()
+      lookup.mockReset()
+      request.mockReset()
+    }
+  )
+
+  test('explicit icons keep their provider even when the name matches a tree preset', async () => {
+    const lookup = vi.mocked(getIcon)
+    const wrapper = mount(C_Tree, {
+      props: {
+        data: [{ id: 1, name: 'Team', icon: 'mdi:domain' }],
+        showToolbar: false,
+        actions: [{ key: 'edit', text: 'Edit', icon: 'mdi:pencil' }],
+        mode: 'org',
+      },
+    })
+    expect(
+      wrapper.findAllComponents(C_Icon).map(icon => icon.props('type'))
+    ).toEqual(['iconify', 'iconify'])
+    expect(lookup).toHaveBeenCalledWith('mdi:domain')
+    expect(lookup).toHaveBeenCalledWith('mdi:pencil')
+    await wrapper.setProps({
+      iconConfig: {
+        resolve: () => ({ name: 'mdi:plus', color: 'red', size: 21 }),
+      },
+    })
+    expect(wrapper.getComponent(C_Icon).props()).toMatchObject({
+      type: 'iconify',
+      name: 'mdi:plus',
+      color: 'red',
+      size: 21,
+    })
   })
 
   test('org icons use configurable type/icon fields and retain field > map > default precedence', async () => {

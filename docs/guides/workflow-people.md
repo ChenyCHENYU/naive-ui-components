@@ -17,7 +17,7 @@
 ## 注册人员来源
 
 ```ts
-import type { WorkflowPeopleOptions } from '@robot-admin/naive-ui-components/C_WorkFlow'
+import type { WorkflowPeopleOptions } from '@robot-admin/element-plus-components/C_WorkFlow'
 
 const people: WorkflowPeopleOptions = {
   scope: companyId,

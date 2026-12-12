@@ -1,6 +1,6 @@
 import { DOMWrapper, mount } from '@vue/test-utils'
 import { defineComponent, h, KeepAlive, nextTick, ref } from 'vue'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import ContextMenu from '../../src/components/C_ContextMenu/index.vue'
 import type { ContextMenuItem } from '../../src/components/C_ContextMenu/types'
 
@@ -185,10 +185,91 @@ test('root navigation ignores expanded descendants and reopening starts at the r
   wrapper.vm.open(20, 20)
   await nextTick()
   expect(focusedLabel()).toBe('Parent')
+  expect(item('Parent').attributes('aria-expanded')).toBe('false')
   await item('Parent').trigger('keydown', { key: 'ArrowDown' })
   expect(focusedLabel()).toBe('Peer')
   await item('Peer').trigger('keydown', { key: 'Home' })
   expect(focusedLabel()).toBe('Parent')
   await item('Parent').trigger('keydown', { key: 'End' })
   expect(focusedLabel()).toBe('Peer')
+})
+
+test('tapping a branch opens it immediately and selecting a leaf fires once', async () => {
+  const wrapper = await open(nestedItems)
+  await item('Parent').trigger('click')
+  expect(item('Parent').attributes('aria-expanded')).toBe('true')
+  await item('Last').trigger('click')
+  expect(wrapper.emitted('select')).toEqual([[nestedItems[0].children![3]]])
+  expect(wrapper.vm.visible).toBe(false)
+})
+
+test('Tab dismisses the menu from its opener and leaves native traversal enabled', async () => {
+  const opener = document.createElement('button')
+  document.body.append(opener)
+  opener.focus()
+  const wrapper = await open(nestedItems)
+  await item('Parent').trigger('keydown', { key: 'ArrowRight' })
+  const event = new KeyboardEvent('keydown', {
+    key: 'Tab',
+    bubbles: true,
+    cancelable: true,
+  })
+  document.activeElement!.dispatchEvent(event)
+  expect(event.defaultPrevented).toBe(false)
+  expect(document.activeElement).toBe(opener)
+  expect(wrapper.vm.visible).toBe(false)
+})
+
+test('a menu containing only disabled items still takes focus and can be dismissed', async () => {
+  const wrapper = await open([
+    { key: 'locked', label: 'Locked', disabled: true },
+  ])
+  expect(document.activeElement).toBe(body().get('[role="menu"]').element)
+  await body().get('[role="menu"]').trigger('keydown', { key: 'Escape' })
+  expect(wrapper.vm.visible).toBe(false)
+})
+
+test.each(['left', 'right'] as const)(
+  'a submenu near the %s screen edge flips inward and clears the bottom edge',
+  async side => {
+    const left = side === 'right' ? window.innerWidth - 190 : 10
+    const top = window.innerHeight - 45
+    const original = HTMLElement.prototype.getBoundingClientRect
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.classList.contains('c-context-menu__submenu'))
+          return new DOMRect(0, 0, 180, 120)
+        if (this.getAttribute('role') === 'menuitem')
+          return new DOMRect(left, top, 180, 32)
+        return original.call(this)
+      }
+    )
+    const wrapper = await open(nestedItems)
+    await wrapper.setProps({ subMenuPlacement: side })
+    await item('Parent').trigger('click')
+    const panel = body().get<HTMLElement>('.c-context-menu__submenu').element
+    const x = left + parseFloat(panel.style.left)
+    const y = top + parseFloat(panel.style.top)
+    expect(panel.dataset.side).toBe(side === 'left' ? 'right' : 'left')
+    expect(x).toBeGreaterThanOrEqual(8)
+    expect(x + 180).toBeLessThanOrEqual(window.innerWidth - 8)
+    expect(y + 120).toBe(window.innerHeight - 8)
+  }
+)
+
+test('opening from a pointer restores its button when the browser left focus on the document', async () => {
+  const trigger = document.createElement('button')
+  const icon = document.createElement('span')
+  trigger.append(icon)
+  document.body.append(trigger)
+  const wrapper = mount(ContextMenu, {
+    props: { items: nestedItems },
+    attachTo: document.body,
+  })
+  vi.spyOn(document, 'elementsFromPoint').mockReturnValue([icon, trigger])
+  expect(document.activeElement).toBe(document.body)
+  wrapper.vm.open(20, 20)
+  await nextTick()
+  await item('Parent').trigger('keydown', { key: 'Escape' })
+  expect(document.activeElement).toBe(trigger)
 })

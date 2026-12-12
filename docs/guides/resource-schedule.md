@@ -8,7 +8,7 @@
   import {
     C_ResourceSchedule,
     type ResourceScheduleRange,
-  } from '@robot-admin/naive-ui-components/C_ResourceSchedule'
+  } from '@robot-admin/element-plus-components/C_ResourceSchedule'
 
   const at = (hours: string) => Date.parse(`2026-11-20T${hours}:00+08:00`)
   const range = ref<ResourceScheduleRange>([at('08:00'), at('16:00')])

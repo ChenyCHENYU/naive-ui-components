@@ -1,5 +1,5 @@
 import { computed, defineComponent, h, type PropType } from 'vue'
-import { ElPagination, ElSelectV2 } from 'element-plus'
+import { ElPagination, ElSelect } from 'element-plus'
 import type { PaginationProps } from '../tableSurfaceTypes'
 import { elementSize } from '../../../adapters/element-plus/controls'
 
@@ -59,7 +59,7 @@ export default defineComponent({
           { default: () => `${page} / ${pageCount}` }
         ),
         p.showSizePicker
-          ? h(ElSelectV2, {
+          ? h(ElSelect, {
               class: 'c-table-pagination__page-size',
               options: pageSizes.value,
               modelValue: size,

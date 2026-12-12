@@ -22,6 +22,31 @@ for (const filename of ['README.md', 'README_EN.md']) {
   )
 }
 
+// Check copyable imports in the current guides. Historical reports and prose can reference either edition.
+const guides = fs.readdirSync(path.join(root, 'docs/guides'), {
+  recursive: true,
+})
+const examples = [
+  'README.md',
+  'README_EN.md',
+  ...guides
+    .filter(file => file.endsWith('.md'))
+    .map(file => path.join('docs/guides', file)),
+]
+for (const filename of examples) {
+  const markdown = fs.readFileSync(path.join(root, filename), 'utf8')
+  for (const [, code] of markdown.matchAll(
+    /^```(?:vue|ts|tsx|js|jsx|typescript|javascript)\s*\n([\s\S]*?)^```/gm
+  )) {
+    requireCondition(
+      !/\b(?:from\s*|import\s*(?:\(\s*)?)['"]@robot-admin\/naive-ui-components(?:\/|['"])/.test(
+        code
+      ),
+      `${filename} imports the Naive package in an Element Plus usage example`
+    )
+  }
+}
+
 requireCondition(
   pkg.packageManager === 'bun@1.4.2',
   'packageManager must stay pinned'

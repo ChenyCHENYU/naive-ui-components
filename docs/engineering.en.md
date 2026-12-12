@@ -131,7 +131,7 @@ naive-ui-components/
 
 ### Publishing
 
-Sync the version in the package manifest, both READMEs and the changelog. Run the dependency audit and verify the committed release before packing it.
+Publish `@robot-admin/element-plus-components` from the `element-plus-components` branch. Update the package version, both READMEs and the changelog on the development branch. After merging, run the dependency audit and full verification on the merge commit before packing it.
 
 ```bash
 npm whoami

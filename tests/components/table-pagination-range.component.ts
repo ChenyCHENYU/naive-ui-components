@@ -1,8 +1,33 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import TablePagination from '../../src/components/C_Table/components/TablePagination'
-import { ElSelectV2 } from 'element-plus'
-import { expect, test } from 'vitest'
+import { ElSelect } from 'element-plus'
+import { expect, test, vi } from 'vitest'
 import C_Table from '../../src/components/C_Table/index.vue'
+
+test('the page-size menu keeps custom labels, numeric values and its disabled state', async () => {
+  const onUpdatePageSize = vi.fn()
+  const pagination = {
+    pageSize: 10,
+    itemCount: 200,
+    showSizePicker: true,
+    pageSizes: [10, { label: '每页两打', value: 24 }],
+    onUpdatePageSize,
+  }
+  const wrapper = mount(TablePagination, {
+    props: { pagination },
+    attachTo: document.body,
+  })
+  const menu = wrapper.get('.c-table-pagination__page-size')
+  expect(menu.get('input').attributes('aria-label')).toBe('每页条数')
+  await menu.get('.el-select__wrapper').trigger('click')
+  await flushPromises()
+  const options = new DOMWrapper(document.body).findAll('[role="option"]')
+  expect(options.map(item => item.text())).toEqual(['10 条/页', '每页两打'])
+  await options[1].trigger('click')
+  expect(onUpdatePageSize.mock.calls).toEqual([[24]])
+  await wrapper.setProps({ pagination: { ...pagination, disabled: true } })
+  expect(menu.get('input').element.disabled).toBe(true)
+})
 
 test('classic pagination renders inclusive ranges and a real empty state', async () => {
   const wrapper = mount(C_Table<{ id: number }>, {
@@ -142,7 +167,7 @@ test('changing page size emits once and switching variant preserves the current 
         .trigger('click')
 
     await clickPage('4')
-    wrapper.getComponent(ElSelectV2).vm.$emit('update:modelValue', 20)
+    wrapper.getComponent(ElSelect).vm.$emit('update:modelValue', 20)
     await flushPromises()
     expect(pager.props('pagination').page).toBe(1)
     expect(pager.props('pagination').pageSize).toBe(20)

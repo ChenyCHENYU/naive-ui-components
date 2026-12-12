@@ -22,6 +22,37 @@ const fields = [
 const button = (wrapper: ReturnType<typeof mount>, text: string) =>
   wrapper.findAll('button').find(item => item.text() === text)!
 
+test('联动必填规则同时控制必填标记和提交校验', async () => {
+  const save = vi.fn()
+  const wrapper = mount(C_Form<FormRecord>, {
+    props: {
+      options: [
+        { type: 'switch', prop: 'needsReason' },
+        {
+          type: 'input',
+          prop: 'reason',
+          label: '原因',
+          rulesWhen: model =>
+            model.needsReason
+              ? [{ required: true, message: '请填写原因' }]
+              : [],
+        },
+      ],
+      modelValue: { needsReason: true, reason: '' },
+      config: { onSubmit: save, validateOnChange: false, labelWidth: 80 },
+    },
+  })
+  await wrapper.vm.submit()
+  expect(save).not.toHaveBeenCalled()
+  const reason = wrapper.findAll('.c-form-field')[1]
+  expect(reason.classes()).toContain('is-required')
+  await vi.waitFor(() => expect(reason.text()).toContain('请填写原因'))
+  await wrapper.vm.setFieldValue('needsReason', false)
+  await wrapper.vm.submit()
+  expect(save).toHaveBeenCalledOnce()
+  expect(reason.classes()).not.toContain('is-required')
+})
+
 test('空值阻止提交，填写后重复点击只保存一次，结束后通知提交', async () => {
   let finish!: () => void
   const pending = new Promise<void>(resolve => {

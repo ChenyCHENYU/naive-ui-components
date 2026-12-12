@@ -638,3 +638,144 @@ test('virtual tree renders a bounded window and keyboard reveals offscreen rows'
     wrapper.unmount()
   }
 })
+
+test('scrolling a virtual tree keeps one keyboard entry in the rendered window', async () => {
+  const wrapper = mount(C_Tree<TreeNodeData>, {
+    props: {
+      data: Array.from({ length: 500 }, (_, id) => ({ id, name: String(id) })),
+      virtualScroll: true,
+      showToolbar: false,
+    },
+    attachTo: document.body,
+  })
+  try {
+    const window = wrapper.get<HTMLElement>('.el-vl__window')
+    const height = Number(wrapper.getComponent(FixedSizeList).props('itemSize'))
+    Object.defineProperties(window.element, {
+      clientHeight: { value: 320 },
+      scrollHeight: { value: height * 500 },
+    })
+    window.element.scrollTop = height * 200
+    await window.trigger('scroll')
+    const tabStops = wrapper.findAll<HTMLElement>(
+      '[role="treeitem"][tabindex="0"]'
+    )
+    expect(tabStops.map(item => item.text())).toEqual(['200'])
+    tabStops[0].element.focus()
+    await tabStops[0].trigger('keydown', { key: 'ArrowDown' })
+    await flushPromises()
+    expect(document.activeElement?.textContent).toBe('201')
+    await wrapper.setProps({ treeProps: { keyboard: false } })
+    expect(wrapper.find('[role="treeitem"][tabindex="0"]').exists()).toBe(false)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+test('a checkable tree keeps checkboxes out of the row navigation tab sequence', async () => {
+  const wrapper = mount(C_Tree<TreeNodeData>, {
+    props: { data: nodes(), checkable: true, defaultExpandedKeys: [0] },
+  })
+  expect(
+    wrapper
+      .findAll('input[type="checkbox"]')
+      .map(input => input.attributes('tabindex'))
+  ).toEqual(['-1', '-1', '-1'])
+  const row = wrapper.get('[data-tree-position="1"]')
+  await row.trigger('keydown', { key: ' ' })
+  await row.trigger('keydown', { key: ' ', repeat: true })
+  expect(api(wrapper).checkedKeys).toEqual([1])
+  expect(wrapper.emitted('update:checkedKeys')).toHaveLength(1)
+  await wrapper.setProps({ treeProps: { keyboard: false } })
+  expect(
+    wrapper.get('input[type="checkbox"]').attributes('tabindex')
+  ).toBeUndefined()
+})
+
+test('a node shortcut or IME can consume Enter before tree selection', async () => {
+  const wrapper = mount(C_Tree<TreeNodeData>, {
+    props: {
+      data: nodes(),
+      treeProps: {
+        nodeProps: () => ({
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key === 'Enter') event.preventDefault()
+          },
+        }),
+      },
+    },
+  })
+  const row = wrapper.get('[data-tree-position="0"]')
+  await row.trigger('keydown', { key: 'Enter' })
+  expect(wrapper.emitted('update:selectedKeys')).toBeUndefined()
+  await wrapper.setProps({ treeProps: {} })
+  await row.trigger('keydown', { key: 'Enter', isComposing: true })
+  expect(wrapper.emitted('update:selectedKeys')).toBeUndefined()
+  await row.trigger('keydown', { key: 'Enter' })
+  await row.trigger('keydown', { key: 'Enter', repeat: true })
+  expect(api(wrapper).selectedKeys).toEqual([0])
+  expect(wrapper.emitted('update:selectedKeys')).toHaveLength(1)
+})
+
+test('nested tree rows keep their own selection and navigation positions', async () => {
+  const outer = mount(C_Tree<TreeNodeData>, {
+    props: {
+      showToolbar: false,
+      data: [
+        { id: 'outer-1', name: 'Outer 1' },
+        { id: 'outer-2', name: 'Outer 2' },
+      ],
+      treeProps: {
+        renderSuffix: ({ option }) =>
+          option.id === 'outer-1'
+            ? h(C_Tree<TreeNodeData>, {
+                showToolbar: false,
+                data: [
+                  { id: 'inner-1', name: 'Inner 1' },
+                  { id: 'inner-2', name: 'Inner 2' },
+                ],
+              })
+            : null,
+      },
+    },
+    attachTo: document.body,
+  })
+  try {
+    const [outerFirst, innerFirst, innerSecond, outerSecond] =
+      outer.findAll<HTMLElement>('[role="treeitem"]')
+    await innerFirst.trigger('keydown', { key: 'Enter' })
+    expect(innerFirst.attributes('aria-selected')).toBe('true')
+    expect(outer.emitted('update:selectedKeys')).toBeUndefined()
+    await innerSecond.trigger('click')
+    expect(innerSecond.attributes('aria-selected')).toBe('true')
+    expect(outer.emitted('update:selectedKeys')).toBeUndefined()
+    outerFirst.element.focus()
+    await outerFirst.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(outerSecond.element)
+  } finally {
+    outer.unmount()
+  }
+})
+
+test('left and right navigate the hierarchy while leaving selection unchanged', async () => {
+  const wrapper = mount(C_Tree<TreeNodeData>, {
+    props: { data: nodes(), showToolbar: false },
+    attachTo: document.body,
+  })
+  try {
+    const root = wrapper.get<HTMLElement>('[data-tree-position="0"]')
+    root.element.focus()
+    await root.trigger('keydown', { key: 'ArrowRight' })
+    expect(root.attributes('aria-expanded')).toBe('true')
+    await root.trigger('keydown', { key: 'ArrowRight' })
+    const child = wrapper.get<HTMLElement>('[data-tree-position="1"]')
+    expect(document.activeElement).toBe(child.element)
+    await child.trigger('keydown', { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(root.element)
+    await root.trigger('keydown', { key: 'ArrowLeft' })
+    expect(root.attributes('aria-expanded')).toBe('false')
+    expect(api(wrapper).selectedKeys).toEqual([])
+  } finally {
+    wrapper.unmount()
+  }
+})

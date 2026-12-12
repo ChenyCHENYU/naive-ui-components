@@ -132,7 +132,7 @@ naive-ui-components/
 
 ### 发布
 
-同步包清单、中英文 README 和变更日志的版本。完成依赖审计和提交后的全量验证，再生成并发布 tarball。
+Element Plus 版从正式分支 `element-plus-components` 发布到 `@robot-admin/element-plus-components`。在个人分支同步包清单、中英文 README 和变更日志的版本，合并到正式分支后，从合并提交运行依赖审计和全量验证，再打包发布。
 
 ```bash
 npm whoami

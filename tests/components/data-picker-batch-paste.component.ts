@@ -110,6 +110,7 @@ test('本地编码与提交值分别映射，匹配后的草稿和表格保持�
     await button(wrapper, '匹配编码').trigger('click')
     await flushPromises()
     await button(wrapper, '加入 2 项').trigger('click')
+    await vi.dynamicImportSettled()
     await vi.waitFor(() => {
       const table = wrapper.getComponent({ name: 'C_Table' })
         .vm as unknown as TableInstance<Row>

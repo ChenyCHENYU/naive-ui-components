@@ -7,8 +7,8 @@
 ```vue
 <script setup lang="ts">
   import { ref } from 'vue'
-  import { C_ApprovalViewer } from '@robot-admin/naive-ui-components/C_ApprovalViewer'
-  import '@robot-admin/naive-ui-components/C_ApprovalViewer/style.css'
+  import { C_ApprovalViewer } from '@robot-admin/element-plus-components/C_ApprovalViewer'
+  import '@robot-admin/element-plus-components/C_ApprovalViewer/style.css'
   import { orderApprovalSource } from './order-approval-source'
 
   const show = ref(false)

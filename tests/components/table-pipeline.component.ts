@@ -3,7 +3,7 @@ import { DOMWrapper, mount, flushPromises } from '@vue/test-utils'
 import TableSurface from '../../src/components/C_Table/components/TableSurface'
 import TablePagination from '../../src/components/C_Table/components/TablePagination'
 import { type PaginationProps } from '../../src/components/C_Table/tableSurfaceTypes'
-import { ElPagination, ElSelectV2 } from 'element-plus'
+import { ElPagination, ElSelect } from 'element-plus'
 import C_Table from '../../src/components/C_Table/index.vue'
 import type {
   DataRecord,
@@ -209,7 +209,7 @@ describe('table sorting, filtering and pagination integration', () => {
     api.resetToFirstPage()
     await flushPromises()
     expect(table.props('data')[0].id).toBe(1)
-    wrapper.getComponent(ElSelectV2).vm.$emit('update:modelValue', 5)
+    wrapper.getComponent(ElSelect).vm.$emit('update:modelValue', 5)
     await flushPromises()
     expect(table.props('data')).toHaveLength(5)
     expect(api.getTotalPages()).toBe(5)
@@ -447,7 +447,7 @@ describe('table sorting, filtering and pagination integration', () => {
       wrapper.findAll('tbody tr').map(row => row.get('td:last-child').text())
     ).toEqual(['keep-a', 'keep-b'])
     expect(drag.options!.data.value.map(row => row.id)).toEqual([1, 3])
-    wrapper.getComponent(ElSelectV2).vm.$emit('update:modelValue', 1)
+    wrapper.getComponent(ElSelect).vm.$emit('update:modelValue', 1)
     await flushPromises()
     expect(api.getTotalPages()).toBe(4)
     exposed.sort('name', 'descend')

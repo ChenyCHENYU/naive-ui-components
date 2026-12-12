@@ -10,8 +10,8 @@
   import {
     C_Select,
     type OptionSource,
-  } from '@robot-admin/naive-ui-components/C_Select'
-  import { C_AutoComplete } from '@robot-admin/naive-ui-components/C_AutoComplete'
+  } from '@robot-admin/element-plus-components/C_Select'
+  import { C_AutoComplete } from '@robot-admin/element-plus-components/C_AutoComplete'
 
   interface Customer {
     id: number

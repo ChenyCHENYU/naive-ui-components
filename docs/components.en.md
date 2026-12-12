@@ -37,18 +37,18 @@ All 78 public components have a package subpath, such as `@robot-admin/element-p
 
 ## Tables, records, and actions
 
-| Component        | Use                                                             | Guide                                                                    |
-| ---------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `C_Table`        | Editing, remote paging, cross-page selection, export, and print | [Table configuration](./guides/table-density.md)                         |
-| `C_ActionBar`    | Standard actions, async execution locks, and toolbar overflow   | [Scenario examples](./guides/scene-components.md#记录详情列表和窄工具栏) |
-| `C_BatchResult`  | Batch outcomes, status filtering, and explicit retries          | [Batch results](./guides/batch-results.md)                               |
-| `C_ChangeReview` | Field differences, review, and selective acceptance             | [Change review](./guides/change-review.md)                               |
-| `C_Descriptions` | Typed details, grouping, and copying                            | [Scenario examples](./guides/scene-components.md#记录详情列表和窄工具栏) |
-| `C_RecordList`   | Controlled lists or cards with status and per-record actions    | [Scenario examples](./guides/scene-components.md#记录详情列表和窄工具栏) |
-| `C_ErrorSummary` | Multi-section validation summary and error navigation           | [Validation workflows](./guides/data-workflows.md#多区域校验和导航)      |
-| `C_ContextMenu`  | Context menus, nested items, and shortcuts                      |                                                                          |
-| `C_Draggable`    | Sorting within lists and optional cross-list dragging           |                                                                          |
-| `C_WaterFall`    | Variable-height cards and windowing for long lists              | [Waterfall](./guides/waterfall.md)                                       |
+| Component        | Use                                                                          | Guide                                                                    |
+| ---------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `C_Table`        | Editing, remote paging, cross-page selection, export, and print              | [Table configuration](./guides/table-density.md)                         |
+| `C_ActionBar`    | Standard actions, async execution locks, and toolbar overflow                | [Scenario examples](./guides/scene-components.md#记录详情列表和窄工具栏) |
+| `C_BatchResult`  | Batch outcomes, status filtering, and explicit retries                       | [Batch results](./guides/batch-results.md)                               |
+| `C_ChangeReview` | Field differences, review, and selective acceptance                          | [Change review](./guides/change-review.md)                               |
+| `C_Descriptions` | Typed details, grouping, and copying                                         | [Scenario examples](./guides/scene-components.md#记录详情列表和窄工具栏) |
+| `C_RecordList`   | Controlled lists or cards with status and per-record actions                 | [Scenario examples](./guides/scene-components.md#记录详情列表和窄工具栏) |
+| `C_ErrorSummary` | Multi-section validation summary and error navigation                        | [Validation workflows](./guides/data-workflows.md#多区域校验和导航)      |
+| `C_ContextMenu`  | Context menus with click and keyboard navigation and viewport-aware submenus |                                                                          |
+| `C_Draggable`    | Sorting within lists and optional cross-list dragging                        |                                                                          |
+| `C_WaterFall`    | Variable-height cards and windowing for long lists                           | [Waterfall](./guides/waterfall.md)                                       |
 
 ## Workflows, tasks, and messages
 

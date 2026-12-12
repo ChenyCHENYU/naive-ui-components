@@ -10,8 +10,8 @@
   import {
     C_DataPicker,
     type DataPickerSourceInput,
-  } from '@robot-admin/naive-ui-components/C_DataPicker'
-  import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
+  } from '@robot-admin/element-plus-components/C_DataPicker'
+  import '@robot-admin/element-plus-components/C_DataPicker/style.css'
 
   interface Customer {
     id: string
@@ -60,7 +60,7 @@
 
 `request` 接收 `{ page, pageSize, search, signal }`，返回 `{ rows, total }`。应用负责接口字段转换、鉴权、业务过滤、去重及缓存。组件不猜测 `data.records` 等响应信封。
 
-默认 `pageSize=20`。密度按显式 `density`、区域 `C_Density` / 表单默认密度、`compact` 依次解析，支持 `default`、`comfortable`。首次打开时，表格与候选请求并行加载。少量已分页候选直接渲染，大页按需虚拟化，候选区保持统一高度上限；启用阈值属于包内策略，大页可变行测量继续由 Naive UI 执行。底部左侧显示结果数和已选项，右侧分页在换页加载时保持可见。窄窗允许分行。已选标签最多同时呈现 30 个，其余显示数量。可通过实例 `open()` / `close()` 控制选择会话。
+默认 `pageSize=20`。密度按显式 `density`、区域 `C_Density` / 表单默认密度、`compact` 依次解析，支持 `default`、`comfortable`。首次打开时，候选表与数据请求并行加载。配置内置分类导航时，同时加载树。少量候选直接渲染，较大的结果页自动启用虚拟滚动。底部左侧显示结果数和已选项，右侧分页在换页加载时保持可见。窄窗允许分行。已选标签最多同时呈现 30 个，其余显示数量。可通过实例 `open()` / `close()` 控制选择会话。
 
 `locale` 可覆盖应用中英文配置，标题和 placeholder 的显式配置优先；运行时切换语言不会清空选择草稿。
 
@@ -73,8 +73,8 @@
 常规表单字段通过 `createDataPickerField` 接入。它把选择结果写回当前字段，并继承表单的禁用和只读状态。
 
 ```ts
-import { createDataPickerField } from '@robot-admin/naive-ui-components/C_DataPicker'
-import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
+import { createDataPickerField } from '@robot-admin/element-plus-components/C_DataPicker'
+import '@robot-admin/element-plus-components/C_DataPicker/style.css'
 
 const renderers = {
   customer: createDataPickerField({ source, columns, title: '选择客户' }),
@@ -161,7 +161,7 @@ const renderers = {
 少量本地候选可用 `createLocalDataPickerSource` 构造数据源。传入已属于当前业务范围的数组，包内负责筛选、分页和初值回显。保留数据源对象的引用，候选范围变更时传入新的数据源。跨组织权限和动态范围查询继续由应用的数据源处理。
 
 ```ts
-import { createLocalDataPickerSource } from '@robot-admin/naive-ui-components/C_DataPicker'
+import { createLocalDataPickerSource } from '@robot-admin/element-plus-components/C_DataPicker'
 
 const source = createLocalDataPickerSource({
   rows: customers,

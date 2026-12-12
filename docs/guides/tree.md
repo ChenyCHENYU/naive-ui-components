@@ -19,7 +19,7 @@
 
 主题颜色继承宿主容器配置的 Element Plus CSS 变量。长标题省略并保留原生 title；操作在悬停和键盘聚焦时显示，在触屏/窄屏始终显示。工具栏按容器宽度换行，不需要为左树右表侧栏写固定搜索宽度。
 
-## 官方能力放进一个 treeProps
+## 通过 treeProps 配置树行为
 
 ```vue
 <C_Tree
@@ -46,7 +46,7 @@
 
 **配置优先级**：显式包装层属性 > `treeProps` > `mode` 预设 > 包装层默认值。这个优先级适用于重叠的字段、拖拽、连线、默认状态与受控状态。`actions: []` 能明确关闭预设操作；`draggable: false`、`showLine: false` 能覆盖菜单预设。图标 `typeMap/colorMap` 按键合并。`treeProps.themeOverrides` 能覆盖密度对应的原生节点高度。
 
-新增状态不受控时，保留 `defaultSelectedKeys/defaultExpandedKeys/defaultCheckedKeys` 的初始化语义；后续要响应外部变更请使用三个 `v-model`。官方的 `watchProps` 也被保留。外部替换数据时，包装层保留 key 状态，不裁剪暂时不在当前数据中的受控 key，适用于分批加载和恢复选择。
+新增状态不受控时，保留 `defaultSelectedKeys/defaultExpandedKeys/defaultCheckedKeys` 的初始化语义；后续要响应外部变更请使用三个 `v-model`。`treeProps.watchProps` 可继续用于现有页面。外部替换数据时，包装层保留 key 状态，不裁剪暂时不在当前数据中的受控 key，适用于分批加载和恢复选择。
 
 `defaultExpandAll`、工具栏和实例 `expandAll()` 只展开已经加载的父节点，避免一次操作递归拉取整棵后端树。非受控“全部展开”期间新出现的已加载父节点会加入展开；手动折叠后不再自动打开。受控时新增节点的展开 keys 由父组件维护。本地搜索建议展开命中节点的祖先，清空搜索时恢复进入筛选前的展开状态。
 
@@ -54,18 +54,18 @@
 
 ## 事件与方法
 
-三个 `update:selectedKeys`、`update:expandedKeys`、`update:checkedKeys` 都保留官方的 `(keys, options, meta)`。`meta` 保留操作节点和 select/unselect、expand/collapse/filter、check/uncheck 动作；实例命令没有具体操作节点时 `meta.node` 为 null。已有 `node-select`、`node-action`、`node-drop`、`add`、`refresh` 保留。
+三个 `update:selectedKeys`、`update:expandedKeys`、`update:checkedKeys` 的回调参数均为 `(keys, options, meta)`。`meta` 保留操作节点和 select/unselect、expand/collapse/filter、check/uncheck 动作；实例命令没有具体操作节点时 `meta.node` 为 null。已有 `node-select`、`node-action`、`node-drop`、`add`、`refresh` 保留。
 
 `treeProps` 内的更新回调会收到同一份节点和事件信息。不要把同一个业务副作用同时绑定到包装事件和原生回调。
 
 实例提供：
 
 - `expandAll()`、`collapseAll()`、`selectNode(key)`、`clearSelection()`。
-- `setCheckedKeys(keys)`、`clearChecked()`；输入 keys 交给官方级联/半选规则，不自行模拟“全选所有后端节点”。
+- `setCheckedKeys(keys)`、`clearChecked()`；输入 keys 按组件的级联和半选规则处理，不自行模拟“全选所有后端节点”。
 - `getSelectedNode()`、`getCheckedData()`、`getIndeterminateData()`。
-- 官方 `scrollTo()` 的所有重载，以及 `expandedKeys/selectedKeys/checkedKeys` 引用。
+- `scrollTo()` 的位置与节点定位重载，以及 `expandedKeys/selectedKeys/checkedKeys` 引用。
 
-`getCheckedData()` 返回官方的完整已勾选数据；`checkStrategy` 影响更新回调 keys，二者不能假设恒等。受控模式下实例方法发出更新建议，最终状态仍由父组件接受的值决定。
+`getCheckedData()` 返回完整已勾选数据；`checkStrategy` 影响更新回调 keys，二者不能假设恒等。受控模式下实例方法发出更新建议，最终状态仍由父组件接受的值决定。
 
 ## 渲染与空态
 
@@ -76,7 +76,7 @@
   </template>
   <template #suffix="{ option }"><NodeActions :node="option" /></template>
   <template #empty><EmptyState title="暂无匹配的部门" /></template>
-  <template #toolbar-actions><NButton @click="reload">刷新部门</NButton></template>
+  <template #toolbar-actions><ElButton @click="reload">刷新部门</ElButton></template>
 </C_Tree>
 ```
 
@@ -134,7 +134,7 @@
 
 部门人数、岗位、状态可通过 label 和已有 `statusConfigs` 组合；头像使用 prefix 插槽。自定义内容应保持在现有单行高度内；多行卡片需选择非虚拟树或明确设置合适的固定 nodeHeight。树状选择/管理使用 `C_Tree`，连线卡片式组织架构图使用独立 `C_OrgChart`，不混合两套布局和状态引擎。
 
-## 异步加载：保持官方协议和数据所有权
+## 异步加载与数据更新
 
 在 `treeProps.onLoad` 中返回 Promise，未加载节点设为 `isLeaf: false`。成功时由使用侧更新响应式树数据，组件显示等待状态。不可变更新树数据时保持 `onLoad` 函数引用稳定。同一节点等待期间刷新无关兄弟节点，重复点击仍沿用已发出的请求。
 
@@ -146,7 +146,7 @@
 />
 ```
 
-当前节点的请求失败会触发 `load-error(error, node)`，并转为官方支持的 `false` 结果。按官方交互折叠后再次展开即可重试。调用 `collapseAll()`、更换加载函数或卸载后，等待中的加载结果不会再触发展开。
+当前节点的请求失败会触发 `load-error(error, node)`，并返回 `false`。折叠节点后再次展开即可重试。调用 `collapseAll()`、更换加载函数或卸载后，等待中的加载结果不会再触发展开。
 
 **后端请求的取消和过期写入由请求所有者处理**。包装层无法取消使用侧闭包中已经发出的请求，也无法拦截闭包直接修改数据的行为。切换公司、切换查询、换根节点或卸载时，应取消旧请求，并在提交数据前检查请求代次。例如：
 
@@ -265,7 +265,7 @@ const searchSource: TreeSearchSource<Department> = {
 - `locate(key)`、`locateMatch(index)`、`nextMatch()`、`previousMatch()` 均返回 `Promise<boolean>`；前后跳转循环定位当前命中，空结果返回 false。搜索框 Enter/Shift+Enter 定位下一项/上一项，输入法组合期间不触发。
 - 定位会请求展开祖先，并在允许选择时选择节点；disabled/selectable 约束继续生效。受控 selected/expanded 仍由父组件决定是否接受更新，组件不越权写入。
 - `retrySearch()` 立即重试当前查询；`searchLoading/searchError/searchMatchCount/searchMatchIndex` 提供状态，索引未定位时为 -1。
-- 搜索期间显示加载状态、失败与重试；分支补全显示行内加载指示。未知远程键不代表已经有授权；勾选未完全加载树的服务端计算仍需按官方 `allowCheckingNotLoaded/checkStrategy` 语义约定，不自动宣称勾选整棵后端树。
+- 搜索期间显示加载状态、失败与重试；分支补全显示行内加载指示。未知远程键不代表已经有授权；勾选未完全加载树的服务端计算仍需与 `allowCheckingNotLoaded/checkStrategy` 的配置保持一致，不自动宣称勾选整棵后端树。
 
 旧的 `treeProps.onLoad` 仍由调用方拥有其请求和写入。新来源的 AbortSignal 只能取消遵循该信号的来源函数，无法阻止旧 onLoad 闭包直接写业务数据；旧模式继续使用前文的代次保护。
 

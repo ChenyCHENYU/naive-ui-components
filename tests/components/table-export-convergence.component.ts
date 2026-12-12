@@ -364,7 +364,12 @@ test.each(['cell', 'modal'] as const)(
             key: 'dueAt',
             title: 'Due date',
             editType: 'date',
-            editProps: { valueMode: 'formatted', valueFormat: 'yyyy-MM-dd' },
+            editProps: {
+              valueMode: 'formatted',
+              valueFormat: 'yyyy-MM-dd',
+              format: 'dd/MM/yyyy',
+              disabledDate: date => date < new Date(2026, 0, 1),
+            },
           },
         ],
         config: {
@@ -382,6 +387,11 @@ test.each(['cell', 'modal'] as const)(
     )
     const picker = wrapper.getComponent(ElDatePicker)
     expect(picker.props('modelValue')).toEqual(new Date(2026, 0, 1))
+    expect(picker.props('format')).toBe('DD/MM/YYYY')
+    expect(picker.props('disabledDate')?.(new Date(2025, 11, 31))).toBe(true)
+    picker.vm.$emit('update:modelValue', null)
+    await flushPromises()
+    expect(picker.props('modelValue')).toBeNull()
     picker.vm.$emit('update:modelValue', new Date(2026, 0, 2))
     await flushPromises()
     await api.saveEdit()

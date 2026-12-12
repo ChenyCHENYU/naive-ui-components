@@ -21,16 +21,16 @@
       :style="menuStyle"
       role="menu"
       tabindex="-1"
-      @keydown.escape="close"
+      @keydown.escape.stop.prevent="close"
+      @keydown.tab="dismissOnTab"
       @keydown.arrow-down.prevent="moveFocus(1, $event)"
       @keydown.arrow-up.prevent="moveFocus(-1, $event)"
       @keydown.home.prevent="focusBoundary('first', $event)"
       @keydown.end.prevent="focusBoundary('last', $event)"
     >
       <ContextMenuItems
+        :key="menuVersion"
         :items="props.items"
-        :min-width="props.minWidth"
-        :max-width="props.maxWidth"
         :sub-menu-placement="props.subMenuPlacement"
         :z-index="props.zIndex + 1"
         @select="handleSelect"
@@ -52,6 +52,7 @@
     watch,
   } from 'vue'
   import ContextMenuItems from './ContextMenuItems.vue'
+  import { fitMenuAxis } from './submenuPlacement'
   import {
     DEFAULT_CONTEXT_MENU_PROPS,
     type ContextMenuItem,
@@ -86,25 +87,27 @@
   const position = ref({ x: 0, y: 0 })
   const menuRef = ref<HTMLElement>()
   let previousFocus: HTMLElement | SVGElement | null = null
-  let menuVersion = 0
+  const menuVersion = ref(0)
   let active = true
   const scrollPositions = new Map<EventTarget, [number, number]>()
 
   /** 只跟踪影响调用位置的祖先；打开前已发生的滚动通知不应关闭新菜单。 */
   const rememberScrollPositions = (x: number, y: number) => {
     scrollPositions.clear()
-    let element: Element | null =
+    const anchor =
       document
         .elementsFromPoint(x, y)
         .find(
           item => !item.closest('.c-context-menu, .c-context-menu-overlay')
         ) ?? null
+    let element: Element | null = anchor
     while (element) {
       scrollPositions.set(element, [element.scrollLeft, element.scrollTop])
       element = element.parentElement
     }
     scrollPositions.set(window, [window.scrollX, window.scrollY])
     scrollPositions.set(document, [window.scrollX, window.scrollY])
+    return anchor
   }
 
   const closeOnScroll = (event: Event) => {
@@ -137,7 +140,8 @@
   function focusBoundary(boundary: 'first' | 'last', event?: KeyboardEvent) {
     const items = focusableItems(event)
     const item = boundary === 'first' ? items[0] : items[items.length - 1]
-    item?.focus({ preventScroll: true })
+    const target = item ?? menuRef.value
+    target?.focus({ preventScroll: true })
   }
 
   function moveFocus(delta: number, event: KeyboardEvent) {
@@ -158,61 +162,67 @@
     ...overlayTheme.value,
     left: `${position.value.x}px`,
     top: `${position.value.y}px`,
-    minWidth: `${props.minWidth}px`,
-    maxWidth: `${props.maxWidth}px`,
+    '--ctx-min-width': `${props.minWidth}px`,
+    '--ctx-max-width': `${props.maxWidth}px`,
     zIndex: props.zIndex,
   }))
 
   // ===== 边界校正 =====
   const adjustPosition = (version: number) => {
     nextTick(() => {
-      if (version !== menuVersion) return
+      if (version !== menuVersion.value) return
       const el = menuRef.value
       if (!el) return
       const rect = el.getBoundingClientRect()
-      const { innerWidth, innerHeight } = window
-
-      if (rect.right > innerWidth) {
-        position.value.x = innerWidth - rect.width - 8
-      }
-      if (rect.bottom > innerHeight) {
-        position.value.y = innerHeight - rect.height - 8
-      }
-      if (position.value.x < 0) position.value.x = 8
-      if (position.value.y < 0) position.value.y = 8
+      position.value.x = fitMenuAxis(
+        position.value.x,
+        rect.width,
+        window.innerWidth
+      )
+      position.value.y = fitMenuAxis(
+        position.value.y,
+        rect.height,
+        window.innerHeight
+      )
     })
   }
 
   // ===== 打开/关闭 =====
   const open = (x: number, y: number) => {
     if (!active || props.disabled) return
-    const version = ++menuVersion
-    const { activeElement } = document
-    if (!visible.value)
-      previousFocus =
-        activeElement instanceof HTMLElement ||
-        activeElement instanceof SVGElement
-          ? activeElement
-          : null
+    const version = ++menuVersion.value
     position.value = {
       x: Number.isFinite(x) ? Math.max(0, x) : 0,
       y: Number.isFinite(y) ? Math.max(0, y) : 0,
     }
-    rememberScrollPositions(position.value.x, position.value.y)
+    const anchor = rememberScrollPositions(position.value.x, position.value.y)
+    if (!visible.value) {
+      // WebKit 右键点按钮时可能先把焦点移到 body；从点击位置找回真实触发器。
+      const focused =
+        document.activeElement === document.body
+          ? anchor?.closest(
+              'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex], [contenteditable="true"]'
+            )
+          : document.activeElement
+      previousFocus =
+        focused instanceof HTMLElement || focused instanceof SVGElement
+          ? focused
+          : null
+    }
     window.addEventListener('resize', close)
     window.addEventListener('scroll', closeOnScroll, true)
     visible.value = true
-    if (version !== menuVersion) return
+    if (version !== menuVersion.value) return
     emit('open', { ...position.value })
     adjustPosition(version)
 
     nextTick(() => {
-      if (version === menuVersion) focusBoundary('first')
+      if (version === menuVersion.value) focusBoundary('first')
     })
   }
 
   const resetMenu = () => {
-    const version = ++menuVersion
+    const version = ++menuVersion.value
     previousFocus = null
     window.removeEventListener('resize', close)
     window.removeEventListener('scroll', closeOnScroll, true)
@@ -227,20 +237,31 @@
     const focusTarget = previousFocus
     const version = resetMenu()
     emit('close')
-    if (!restoreFocus) return
-    nextTick(() => {
-      if (active && version === menuVersion && focusTarget?.isConnected)
-        focusTarget.focus({ preventScroll: true })
-    })
+    if (restoreFocus)
+      nextTick(() => {
+        if (active && version === menuVersion.value && focusTarget?.isConnected)
+          focusTarget.focus({ preventScroll: true })
+      })
+    return version
   }
-  const close = () => closeMenu(true)
+  const close = () => {
+    closeMenu(true)
+  }
+
+  function dismissOnTab() {
+    const target = previousFocus
+    const version = closeMenu(false)
+    // 让浏览器从原触发器继续正向或反向 Tab 导航。
+    if (version === menuVersion.value && target?.isConnected)
+      target.focus({ preventScroll: true })
+  }
 
   // ===== 菜单项选择 =====
   const handleSelect = (item: ContextMenuItem) => {
     if (props.disabled || !visible.value) return
-    const version = menuVersion
+    const version = menuVersion.value
     emit('select', item)
-    if (props.autoClose && version === menuVersion) close()
+    if (props.autoClose && version === menuVersion.value) close()
   }
 
   watch(
@@ -258,7 +279,7 @@
     // 遮罩传送到 body，缓存页面离开时必须主动关闭。
     active = false
     if (visible.value) closeMenu(false)
-    else menuVersion++
+    else menuVersion.value++
   })
   onBeforeUnmount(() => {
     active = false

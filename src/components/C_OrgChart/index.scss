@@ -247,7 +247,12 @@
   align-items: center;
   justify-content: center;
 
-  &:hover {
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &:enabled:hover {
     background: color-mix(in srgb, var(--c-orgchart-primary) 9%, transparent);
   }
 }

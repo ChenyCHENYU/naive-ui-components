@@ -10,8 +10,8 @@
   import {
     C_WaterFall,
     type WaterFallItem,
-  } from '@robot-admin/naive-ui-components/C_WaterFall'
-  import '@robot-admin/naive-ui-components/C_WaterFall/style.css'
+  } from '@robot-admin/element-plus-components/C_WaterFall'
+  import '@robot-admin/element-plus-components/C_WaterFall/style.css'
 
   const photos = ref<WaterFallItem[]>([
     {

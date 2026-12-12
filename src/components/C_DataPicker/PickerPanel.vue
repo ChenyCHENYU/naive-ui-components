@@ -216,8 +216,8 @@
             @close="remove(item.value)"
             >{{ item.label }}</ElTag
           >
-          <span v-if="!$slots.selected && selectedCount > 30">{{
-            t('picker.moreSelected', { count: selectedCount - 30 })
+          <span v-if="!$slots.selected && selectedCount > selected.length">{{
+            t('picker.moreSelected', { count: selectedCount - selected.length })
           }}</span>
         </div>
         <nav

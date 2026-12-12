@@ -60,6 +60,7 @@
         <span class="section-label">颜色</span>
         <ElColorPicker
           v-model="currentPenConfig.color"
+          aria-label="笔迹颜色"
           :show-alpha="false"
           :disabled="interactionDisabled"
           size="small"
@@ -75,6 +76,7 @@
         <ElInputNumber
           :value-on-clear="null"
           v-model="currentPenConfig.width"
+          aria-label="笔迹粗细"
           :min="1"
           :max="20"
           :disabled="interactionDisabled"

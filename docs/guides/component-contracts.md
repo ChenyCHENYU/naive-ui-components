@@ -68,7 +68,7 @@ bun run dev:search-workflows
 
 打开 `http://127.0.0.1:4188/contracts.html`。示例只存在于组件库 dev 目录，通过正式公开入口导入；支持离线来源、失败重试、范围切换、明暗主题、紧凑密度、分组 false/0、查询字段设置、分组表头与按行编辑。dev、测试和示例不会进入 npm 包。
 
-Tree 的来源与方法见[树组件指南](./tree.md)，搜索字段与偏好见[搜索工作流](./search-workflows.md)。大树交互沿用 [Naive UI 官方 Tree](https://github.com/tusen-ai/naive-ui/blob/main/src/tree/demos/zhCN/index.demo-entry.md)；虚拟滚动时节点样式与测量高度必须一致，相关社区问题见 [#7529](https://github.com/tusen-ai/naive-ui/issues/7529)。
+Tree 的来源与方法见[树组件指南](./tree.md)，搜索字段与偏好见[搜索工作流](./search-workflows.md)。大树交互的兼容协议参考 [Naive UI 官方 Tree](https://github.com/tusen-ai/naive-ui/blob/main/src/tree/demos/zhCN/index.demo-entry.md)；虚拟滚动时节点样式与测量高度必须一致，相关社区问题见 [#7529](https://github.com/tusen-ai/naive-ui/issues/7529)。
 
 ## 0.33.0 验证范围
 

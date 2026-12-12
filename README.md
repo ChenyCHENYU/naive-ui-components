@@ -9,7 +9,7 @@ Robot 生态的 Vue 3 业务组件库。Element Plus 版使用 **Element Plus 2.
   <p>
     <a href="./package.json"><img src="https://img.shields.io/badge/Vue-3.5+-249D70?style=flat-square&amp;logo=vue.js&amp;logoColor=white&amp;labelColor=183C2E" alt="Vue 3.5+"></a>
     <a href="./docs/engineering.md#typescript-构建与消费"><img src="https://img.shields.io/badge/TypeScript-5.9.3-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white&amp;labelColor=183C2E" alt="Build: TypeScript 5.9.3"></a>
-    <a href="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml"><img src="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+    <a href="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml?query=branch%3Aelement-plus-components"><img src="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml/badge.svg?branch=element-plus-components" alt="CI"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=flat-square&amp;labelColor=183C2E" alt="MIT License"></a>
   </p>
   <p>
@@ -28,7 +28,7 @@ Robot 生态的 Vue 3 业务组件库。Element Plus 版使用 **Element Plus 2.
 
 迁移沿用公开 `C_*` 组件入口与通用业务配置。主题、原生控件扩展属性与组件实例类型以 Element Plus 版本为准。
 
-当前仓库版本 **0.43.10**。表格会在同主键记录替换后通知新的选中行。动态行删除确认绑定原记录，行内输入保留编辑焦点。宽表行校验只定位一次数据行。
+当前仓库版本 **0.43.11**。数据与人员选择器首次打开候选表时按需加载，组织树自带离线图标。嵌套树支持独立键盘导航，公式编辑器支持直接试算含运算符的字符串。
 
 ## 快速开始
 
@@ -37,7 +37,7 @@ Robot 生态的 Vue 3 业务组件库。Element Plus 版使用 **Element Plus 2.
 在消费项目中安装独立组件包及其 peer 依赖。
 
 ```bash
-bun add @robot-admin/element-plus-components@0.43.10 vue@^3.5.3 element-plus@^2.14.9
+bun add @robot-admin/element-plus-components@0.43.11 vue@^3.5.3 element-plus@^2.14.9
 ```
 
 使用包根入口、`C_Breadcrumb` 或 `C_TagsView` 时安装 `vue-router@^4.6.4` 或 `^5.3.1`。启用 `C_Table` 行列拖拽时安装 `sortablejs@^1.15.7`。浏览器打包、声明及 SSR 的验证版本见[消费环境矩阵](./docs/engineering.md#消费环境矩阵)。

@@ -41,8 +41,8 @@
 ```vue
 <script setup lang="ts">
   import { ref } from 'vue'
-  import { C_Date } from '@robot-admin/naive-ui-components/C_Date'
-  import { C_FormSearch } from '@robot-admin/naive-ui-components/C_FormSearch'
+  import { C_Date } from '@robot-admin/element-plus-components/C_Date'
+  import { C_FormSearch } from '@robot-admin/element-plus-components/C_FormSearch'
 
   const period = ref<[string, string] | null>(null)
   const query = ref({ keyword: '' })
@@ -85,7 +85,7 @@ import {
   createFormRendererRegistry,
   FORM_RENDERER_REGISTRY_KEY,
   type FormRenderer,
-} from '@robot-admin/naive-ui-components/C_Form'
+} from '@robot-admin/element-plus-components/C_Form'
 
 export function setupFormRenderer(app: App, inputRenderer: FormRenderer) {
   const registry = createFormRendererRegistry()

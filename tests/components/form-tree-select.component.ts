@@ -30,6 +30,27 @@ const settle = async () => {
   await flushPromises()
 }
 
+test('Form and Search accept native tree data and respect an explicitly empty tree', async () => {
+  const attrs = { data: tree(), options: [{ key: 0, label: '旧选项' }] }
+  const field = { type: 'treeSelect', prop: 'department', attrs } as const
+  const model = { department: 0, departments: [] }
+  const form = mount(C_Form<Model>, {
+    props: { options: [field], modelValue: model },
+  })
+  const search = mount(C_FormSearch<Model>, {
+    props: { formItemList: [field], modelValue: model },
+  })
+  await settle()
+  for (const wrapper of [form, search])
+    expect(wrapper.getComponent(ElTreeSelect).text()).toContain('研发')
+
+  const emptyField = { ...field, attrs: { ...attrs, data: [] } }
+  await form.setProps({ options: [emptyField] })
+  await search.setProps({ formItemList: [emptyField] })
+  for (const wrapper of [form, search])
+    expect(wrapper.getComponent(ElTreeSelect).props('data')).toEqual([])
+})
+
 test('Form renders native tree keys including zero and follows controlled parent updates', async () => {
   const options: FormOption<Model>[] = [
     {

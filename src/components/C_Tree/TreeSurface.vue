@@ -25,6 +25,7 @@
       width="100%"
       :item-size="rowHeight"
       :total="visible.length"
+      @item-rendered="keepKeyboardEntry"
     >
       <template #default="{ index, style }">
         <RenderRow
@@ -59,6 +60,7 @@
   } from 'vue'
   import { ElCheckbox, FixedSizeList } from 'element-plus'
   import C_Icon from '../C_Icon/index.vue'
+  import { treePresetIcon } from './presetIcons'
   import { useComponentLocale } from '../../component-config'
   import type { DropInfo, TreeKey, TreeScrollTo, TreeUpdateMeta } from './types'
   import type { TreeSurfaceExpose, TreeSurfaceProps } from './surfaceTypes'
@@ -311,13 +313,19 @@
   }
 
   const focused = ref<TreeKey>()
-  function onRowClick(row: TreeRow<T>, event: MouseEvent) {
-    if (
-      row.disabled ||
-      (event.target instanceof Element &&
-        event.target.closest('button,input,a,label'))
-    )
-      return
+  const keyboardEntry = computed(() =>
+    focused.value === undefined
+      ? 0
+      : (visiblePositions.value.get(focused.value) ?? 0)
+  )
+  function keepKeyboardEntry(start: number, end: number, firstVisible: number) {
+    // 虚拟滚动回收焦点行后，给新窗口保留 Tab 入口，滚动本身不抢焦点。
+    if (keyboardEntry.value < start || keyboardEntry.value > end)
+      focused.value = visible.value[firstVisible]?.key
+  }
+
+  function activateRow(row: TreeRow<T>) {
+    if (row.disabled) return
     focused.value = row.key
     const behavior =
       props.overrideDefaultNodeClickBehavior?.({ option: row.node }) ??
@@ -337,13 +345,42 @@
       check(row)
   }
 
+  function onRowClick(row: TreeRow<T>, event: MouseEvent) {
+    const { target } = event
+    if (!(target instanceof Element)) return
+    // 最近的交互边界决定点击归属；匹配行本身即可停止向外层祖先查找。
+    const owner = target.closest(
+      '.c-tree-row,[role="tree"],[role="treeitem"],button,input,textarea,select,a,label,[role="button"],[contenteditable]:not([contenteditable="false"]),[tabindex]'
+    )
+    if (owner !== event.currentTarget) return
+    activateRow(row)
+  }
+
+  function ownsKeyboardRow(target: EventTarget | null): target is HTMLElement {
+    return (
+      target instanceof HTMLElement &&
+      target.getAttribute('role') === 'treeitem' &&
+      target.closest('[role="tree"]') === root.value
+    )
+  }
+
+  function mountedRow(position: number) {
+    // 普通树按可见顺序平铺，直接索引子元素即可；虚拟树只查当前渲染窗口。
+    if (!props.virtualScroll) {
+      const element = root.value?.children.item(position)
+      return element instanceof HTMLElement ? element : undefined
+    }
+    const matches = root.value?.querySelectorAll<HTMLElement>(
+      `[data-tree-position="${position}"]`
+    )
+    for (const element of matches ?? [])
+      if (ownsKeyboardRow(element)) return element
+  }
+
   function scrollToIndex(position: number, behavior?: ScrollBehavior) {
     if (position < 0 || position >= visible.value.length) return
     if (props.virtualScroll) list.value?.scrollToItem(position, 'smart')
-    else
-      root.value
-        ?.querySelector<HTMLElement>(`[data-tree-position="${position}"]`)
-        ?.scrollIntoView?.({ block: 'nearest', behavior })
+    else mountedRow(position)?.scrollIntoView?.({ block: 'nearest', behavior })
   }
 
   function focusAt(position: number) {
@@ -351,57 +388,50 @@
     if (!row) return
     focused.value = row.key
     scrollToIndex(position)
-    void nextTick(() =>
-      root.value
-        ?.querySelector<HTMLElement>(`[data-tree-position="${position}"]`)
-        ?.focus()
-    )
+    void nextTick(() => mountedRow(position)?.focus())
   }
 
-  function onKeydown(event: KeyboardEvent) {
-    if (
-      props.keyboard === false ||
-      !(event.target instanceof HTMLElement) ||
-      event.target.getAttribute('role') !== 'treeitem'
-    )
+  function moveAlongBranch(
+    row: TreeRow<T>,
+    position: number,
+    forward: boolean
+  ) {
+    if (row.expandable && isExpanded(row) !== forward) {
+      void setExpanded(row, forward)
       return
-    const position = Number(event.target.dataset.treePosition)
-    const row = visible.value[position]
-    if (!row) return
-    switch (event.key) {
-      case 'ArrowDown':
-        focusAt(position + 1)
-        break
-      case 'ArrowUp':
-        focusAt(position - 1)
-        break
-      case 'Home':
-        focusAt(0)
-        break
-      case 'End':
-        focusAt(visible.value.length - 1)
-        break
-      case 'ArrowRight':
-        if (!isExpanded(row)) void setExpanded(row, true)
-        else if (visible.value[position + 1]?.parent === row)
-          focusAt(position + 1)
-        break
-      case 'ArrowLeft':
-        if (isExpanded(row)) void setExpanded(row, false)
-        else if (row.parent)
-          focusAt(visiblePositions.value.get(row.parent.key) ?? 0)
-        break
-      case 'Enter':
-        onRowClick(row, new MouseEvent('click'))
-        break
-      case ' ':
-        if (props.checkable) check(row)
-        else select(row)
-        break
-      default:
-        return
     }
+    if (forward) {
+      if (visible.value[position + 1]?.parent === row) focusAt(position + 1)
+    } else if (row.parent) {
+      const parent = visiblePositions.value.get(row.parent.key)
+      if (parent !== undefined) focusAt(parent)
+    }
+  }
+
+  const rowKeys = new Map<string, (row: TreeRow<T>, position: number) => void>([
+    ['ArrowDown', (_, position) => focusAt(position + 1)],
+    ['ArrowUp', (_, position) => focusAt(position - 1)],
+    ['Home', () => focusAt(0)],
+    ['End', () => focusAt(visible.value.length - 1)],
+    ['ArrowRight', (row, position) => moveAlongBranch(row, position, true)],
+    ['ArrowLeft', (row, position) => moveAlongBranch(row, position, false)],
+    ['Enter', activateRow],
+    [' ', row => (props.checkable ? check(row) : select(row))],
+  ])
+
+  function onKeydown(event: KeyboardEvent) {
+    if (props.keyboard === false || event.defaultPrevented || event.isComposing)
+      return
+    const { target } = event
+    if (!ownsKeyboardRow(target)) return
+    const position = Number(target.dataset.treePosition)
+    const row = visible.value[position]
+    const action = rowKeys.get(event.key)
+    if (!row || !action) return
     event.preventDefault()
+    // 方向键可长按连续移动；单次按住 Enter 或空格只提交一次。
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return
+    action(row, position)
   }
 
   const drag = shallowRef<TreeRow<T>>()
@@ -503,6 +533,7 @@
       props.checkable &&
       h(ElCheckbox, {
         modelValue: checked,
+        tabindex: props.keyboard ? -1 : undefined,
         indeterminate: partial,
         disabled:
           row.checkDisabled ||
@@ -546,11 +577,7 @@
           tabindex:
             props.keyboard === false
               ? undefined
-              : (
-                    visiblePositions.value.has(focused.value!)
-                      ? focused.value === row.key
-                      : position === 0
-                  )
+              : position === keyboardEntry.value
                 ? 0
                 : -1,
           style: {
@@ -589,7 +616,7 @@
                   option: row.node,
                 }) ??
                   h(C_Icon, {
-                    name: 'mdi:chevron-right',
+                    ...treePresetIcon('mdi:chevron-right'),
                     size: 16,
                     class: [
                       'c-tree-chevron',

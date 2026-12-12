@@ -78,3 +78,27 @@ test('展开状态以宿主为准，宿主同意或撤回时同步原生子菜�
   expect(opened()).toBe(false)
   wrapper.unmount()
 })
+
+test('禁用项和禁用分组的子项均不启动路由预取', async () => {
+  const wrapper = mount(C_Menu, {
+    props: {
+      options: [
+        { key: 'blocked', label: '禁用', disabled: true },
+        {
+          key: 'group',
+          type: 'group',
+          label: '受限组',
+          disabled: true,
+          children: [{ key: 'hiddenRoute', label: '受限页面' }],
+        },
+        { key: 'open', label: '可用' },
+      ],
+    },
+  })
+  const [blocked, nested, enabled] = wrapper.findAll('.el-menu-item')
+  await blocked.trigger('pointerenter')
+  await nested.trigger('focusin')
+  expect(wrapper.emitted('intent')).toBeUndefined()
+  await enabled.trigger('pointerenter')
+  expect(wrapper.emitted('intent')).toEqual([['open']])
+})

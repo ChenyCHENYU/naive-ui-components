@@ -84,7 +84,11 @@ export function renderMenuNodes(props: MenuNodesOptions) {
       return [
         h(
           ElMenuItem,
-          { ...attrs, ...props.getNodeProps?.(item), index: key },
+          {
+            ...attrs,
+            ...(disabled ? {} : props.getNodeProps(item)),
+            index: key,
+          },
           {
             default: () =>
               onClick
