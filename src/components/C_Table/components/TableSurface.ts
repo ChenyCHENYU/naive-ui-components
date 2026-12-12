@@ -20,6 +20,7 @@ import {
   type PopoverInstance,
 } from 'element-plus'
 import type { DataRecord } from '../types'
+import { isRowClick } from '../composables/rowActivation'
 import type {
   DataTableBaseColumn,
   DataTableColumn,
@@ -287,12 +288,24 @@ export default defineComponent({
         : []
     })
 
-    function showsDetail(entry: RowEntry) {
-      return (
-        expandColumn.value?.type === 'expand' &&
-        expanded.value.has(entry.key) &&
-        expandColumn.value.expandable?.(entry.row) !== false
+    const selectionCount = computed(() => {
+      const keys = checked.value
+      if (!keys.size) return 0
+      return selectableRows.value.reduce(
+        (count, row) => count + Number(keys.has(row.key)),
+        0
       )
+    })
+
+    function canShowDetail(entry: RowEntry) {
+      const column = expandColumn.value
+      return (
+        column?.type === 'expand' && column.expandable?.(entry.row) !== false
+      )
+    }
+
+    function showsDetail(entry: RowEntry) {
+      return expanded.value.has(entry.key) && canShowDetail(entry)
     }
 
     const {
@@ -638,13 +651,10 @@ export default defineComponent({
 
     function selectAllCheckbox() {
       const rows = selectableRows.value
-      const selectionCount = rows.reduce(
-        (count, row) => count + Number(checked.value.has(row.key)),
-        0
-      )
+      const count = selectionCount.value
       return h(ElCheckbox, {
-        modelValue: rows.length > 0 && selectionCount === rows.length,
-        indeterminate: selectionCount > 0 && selectionCount < rows.length,
+        modelValue: rows.length > 0 && count === rows.length,
+        indeterminate: count > 0 && count < rows.length,
         disabled: rows.length === 0,
         ariaLabel: labels.selectAll,
         'onUpdate:modelValue': value => selectPage(Boolean(value)),
@@ -1012,9 +1022,8 @@ export default defineComponent({
               props.expandOnClick && (entry.branch || expandColumn.value)
                 ? (event: MouseEvent) => {
                     if (
-                      !(event.target as Element | null)?.closest(
-                        'button, input, a, label'
-                      )
+                      isRowClick(event) &&
+                      (entry.branch || canShowDetail(entry))
                     )
                       expand(entry.key)
                   }

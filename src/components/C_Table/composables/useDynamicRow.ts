@@ -192,7 +192,7 @@ export function useDynamicRows<T extends object = DataRecord>(
     ? [options?: MaybeRefOrGetter<DynamicRowsOptions<T>>]
     : [options: MaybeRefOrGetter<DynamicRowsOptions<T>>]
 ): DynamicRowsReturn<T> {
-  const options = args[0] ?? {}
+  const options: MaybeRefOrGetter<DynamicRowsBaseOptions<T>> = args[0] ?? {}
   /* 默认配置 */
   const defaults = {
     enabled: true,
@@ -231,21 +231,38 @@ export function useDynamicRows<T extends object = DataRecord>(
 
   /* 状态 */
   const selectedRowKey = ref<DataTableRowKey | null>(null)
-  const deleteConfirmVisible = ref(false)
-
-  const selectedRowData = computed(() => {
-    if (selectedRowKey.value === null) return null
-    return (
-      data.value.find(
-        row => getRowKey(row, finalOptions.rowKey) === selectedRowKey.value
-      ) || null
-    )
-  })
-
   const selectedRowIndex = computed(() => {
-    if (!selectedRowData.value) return -1
-    return data.value.findIndex(row => row === selectedRowData.value)
+    const key = selectedRowKey.value
+    return key === null
+      ? -1
+      : data.value.findIndex(row => getRowKey(row, finalOptions.rowKey) === key)
   })
+  const selectedRowData = computed(
+    () => data.value[selectedRowIndex.value] ?? null
+  )
+
+  // 记录打开确认框时的行；同键的新记录也需要重新确认。
+  const pendingDelete = shallowRef<T | null>(null)
+  const deleteTarget = computed(() => {
+    const config = toValue(options)
+    return config.enabled === false || config.enableDelete === false
+      ? null
+      : selectedRowData.value
+  })
+  const deleteConfirmVisible = computed({
+    get: () => pendingDelete.value !== null,
+    set: (show: boolean) => {
+      pendingDelete.value = show ? deleteTarget.value : null
+    },
+  })
+  watch(
+    () =>
+      pendingDelete.value !== null &&
+      pendingDelete.value !== deleteTarget.value,
+    stale => {
+      if (stale) pendingDelete.value = null
+    }
+  )
 
   const canMoveUp = computed(() => selectedRowIndex.value > 0)
   const canMoveDown = computed(
@@ -359,27 +376,27 @@ export function useDynamicRows<T extends object = DataRecord>(
 
   /** 删除选中的行 */
   const deleteRow = () => {
-    if (
-      !finalOptions.enabled ||
-      !finalOptions.enableDelete ||
-      !selectedRowData.value
-    ) {
+    const target = deleteTarget.value
+    if (!target) {
       feedback.warning(t('table.selectDeleteRowFirst'))
       return
     }
 
-    if (finalOptions.confirmDelete) {
-      deleteConfirmVisible.value = true
+    if (toValue(options).confirmDelete !== false) {
+      pendingDelete.value = target
     } else {
-      confirmDeleteFn()
+      removeRow(target)
     }
   }
 
   /** 确认删除操作 */
   const confirmDeleteFn = () => {
-    if (!selectedRowData.value) return
+    const target = pendingDelete.value
+    pendingDelete.value = null
+    if (target && target === deleteTarget.value) removeRow(target)
+  }
 
-    const deletedRow = selectedRowData.value
+  const removeRow = (deletedRow: T) => {
     const deletedIndex = selectedRowIndex.value
 
     const newData = data.value.filter((_, index) => index !== deletedIndex)
@@ -390,7 +407,6 @@ export function useDynamicRows<T extends object = DataRecord>(
     finalOptions.onRowDelete?.(deletedRow, deletedIndex)
 
     feedback.success(t('table.deleteRowSuccess'))
-    deleteConfirmVisible.value = false
   }
 
   /** 复制选中的行 */

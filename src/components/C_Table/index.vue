@@ -321,6 +321,7 @@
     nextTick,
     onMounted,
     onBeforeUnmount,
+    toRaw,
     useAttrs,
   } from 'vue'
   import { useTableWidth } from './composables/useTableWidth'
@@ -1525,10 +1526,19 @@
     exposedApi satisfies TableInstance as unknown as TableInstance<T, C>
   defineExpose(publicApi)
 
-  /* 自动连接 crud.tableRef */
   onMounted(() => {
-    const crudRef = props.crud?.tableRef
-    if (crudRef) crudRef.value = publicApi
+    watch(
+      () => props.crud?.tableRef,
+      (target, _previous, onCleanup) => {
+        if (!target) return
+        target.value = publicApi
+        onCleanup(() => {
+          // 同一个 CRUD 可在切页时先挂载新表，再卸载旧表。
+          if (toRaw(target.value) === publicApi) target.value = null
+        })
+      },
+      { immediate: true }
+    )
     if (tableWrapperRef.value) {
       void rowDragState.initRowDrag(tableWrapperRef.value)
       columnFontSet = tableWrapperRef.value.ownerDocument.fonts

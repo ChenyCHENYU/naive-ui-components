@@ -1,8 +1,88 @@
 import { mount } from '@vue/test-utils'
 import { expect, test, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import TableSurface from '../../src/components/C_Table/components/TableSurface'
 import type { DataTableBaseColumn } from '../../src/components/C_Table/tableSurfaceTypes'
+
+test('row expansion respects inline editors, cancelled clicks and per-row expandability', async () => {
+  const wrapper = mount(TableSurface, {
+    props: {
+      data: [{ id: 1 }, { id: 2 }],
+      columns: [
+        {
+          type: 'expand',
+          renderExpand: () => 'detail',
+          expandable: row => row.id === 1,
+        },
+        {
+          key: 'edit',
+          render: () => [
+            h('textarea'),
+            h('select'),
+            h('div', { contenteditable: true }, [h('i')]),
+            h('span', { role: 'button' }, [h('b')]),
+            h('em', { onClick: (event: MouseEvent) => event.preventDefault() }),
+          ],
+        },
+      ],
+      rowKey: row => Number(row.id),
+      expandOnClick: true,
+    },
+  })
+  try {
+    // A dialog itself may be focusable; only controls inside the row own its clicks.
+    wrapper.element.setAttribute('tabindex', '-1')
+    const [enabled, disabled] = wrapper.findAll('tbody tr')
+    await Promise.all(
+      ['textarea', 'select', 'i', 'b', 'em'].map(control =>
+        enabled!.get(control).trigger('click')
+      )
+    )
+    await disabled!.get('td').trigger('click')
+    expect(wrapper.emitted('update:expanded-row-keys')).toBeUndefined()
+    await enabled!.get('td').trigger('click')
+    expect(wrapper.emitted('update:expanded-row-keys')).toEqual([[[1]]])
+    await wrapper.setProps({ expandedRowKeys: [1] })
+    await enabled!.get('.c-table-surface__expand-button').trigger('click')
+    expect(wrapper.emitted('update:expanded-row-keys')).toEqual([[[1]], [[]]])
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+test('scrolling a virtual viewport reuses the page selection count', async () => {
+  const last = 'record-999'
+  const wrapper = mount(TableSurface, {
+    props: {
+      data: Array.from({ length: 1000 }, (_, i) => ({ id: 'record-' + i })),
+      columns: [{ type: 'selection' }, { key: 'id', title: 'ID' }],
+      rowKey: row => String(row.id),
+      checkedRowKeys: [last],
+      virtualScroll: true,
+      minRowHeight: 30,
+      viewportSize: { width: 500, height: 90 },
+    },
+  })
+  try {
+    const total = () =>
+      wrapper.get('thead .el-checkbox__input').classes('is-indeterminate')
+    expect(total()).toBe(true)
+    const viewport = wrapper.get('.c-table-surface__viewport')
+    const membership = vi.spyOn(Set.prototype, 'has')
+    viewport.element.scrollTop = 900
+    await viewport.trigger('scroll')
+    const visitedOffscreenRow = membership.mock.calls.some(
+      ([key]) => key === last
+    )
+    membership.mockRestore()
+    expect(visitedOffscreenRow).toBe(false)
+    expect(wrapper.find('[data-row-position="30"]').exists()).toBe(true)
+    await wrapper.setProps({ checkedRowKeys: [] })
+    expect(total()).toBe(false)
+  } finally {
+    wrapper.unmount()
+  }
+})
 
 test('only the pointer that began resizing can move, commit or cancel it', async () => {
   const commit = vi.fn()

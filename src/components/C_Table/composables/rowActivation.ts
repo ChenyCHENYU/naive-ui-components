@@ -16,6 +16,15 @@ const interactive = [
   '[aria-haspopup]',
 ].join(',')
 
+/** 嵌套编辑器拥有自身点击；弹窗等行外可聚焦祖先不影响行操作。 */
+export function isRowClick(event: MouseEvent) {
+  if (event.defaultPrevented) return false
+  const row = event.currentTarget as HTMLElement
+  const target = event.target as Element | null
+  const control = target?.closest?.(interactive)
+  return !control || control === row || !row.contains(control)
+}
+
 /** 活动行与勾选独立，单元格内的交互元素保留自己的操作。 */
 export function withRowActivation(
   rowProps: HTMLAttributes | undefined,
@@ -35,11 +44,7 @@ export function withRowActivation(
       'aria-selected': selected,
       tabindex: rowProps?.tabindex ?? 0,
       onClick(event: MouseEvent) {
-        if (event.defaultPrevented) return
-        // 可聚焦的行自身也匹配 tabindex，只拦行内控件。
-        const target = event.target as HTMLElement | null
-        const control = target?.closest?.(interactive)
-        if (!control || control === event.currentTarget) activate()
+        if (isRowClick(event)) activate()
       },
       onKeydown(event: KeyboardEvent) {
         if (

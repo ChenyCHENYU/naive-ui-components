@@ -77,15 +77,20 @@ export function useRowEdit(options: RowEditOptions) {
     return currentData.find(row => options.rowKey(row) === rowKey)
   }
 
+  const sourceIndex = (rows: DataRecord[], key: DataTableRowKey) =>
+    Array.isArray(rows)
+      ? rows.findIndex(row => options.rowKey(row) === key)
+      : -1
+
   const canEditRow = (key: DataTableRowKey) => {
-    const row = findRowData(key)
-    if (!row) return false
+    const rows = options.data()
+    const index = sourceIndex(rows, key)
+    if (index < 0) return false
+    const row = rows[index]
     const columns = flattenTableColumns(options.columns?.() ?? [])
     return (
       !columns.length ||
-      columns.some(column =>
-        isTableColumnEditable(column, row, options.data().indexOf(row))
-      )
+      columns.some(column => isTableColumnEditable(column, row, index))
     )
   }
 
@@ -137,16 +142,12 @@ export function useRowEdit(options: RowEditOptions) {
     expectedKey: DataTableRowKey
   ): Promise<boolean> => {
     const expectedRevision = revision
-    const original = findRowData(expectedKey)
+    const rows = options.data()
+    const index = sourceIndex(rows, expectedKey)
+    const original = index < 0 ? undefined : rows[index]
     const tasks = flattenTableColumns(options.columns?.() || [])
       .filter(
-        column =>
-          original &&
-          isTableColumnEditable(
-            column,
-            original,
-            options.data().indexOf(original)
-          )
+        column => original && isTableColumnEditable(column, original, index)
       )
       .map(async col => {
         const key = String(col.key)
