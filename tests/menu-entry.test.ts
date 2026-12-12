@@ -30,27 +30,11 @@ describe('C_Menu subpath entry', () => {
     expect(options[0]?.label).toBe('Dashboard')
   })
 
-  test('菜单叶子节点暴露无副作用的导航意图事件', async () => {
-    const component = await Bun.file(
-      new URL('../src/components/C_Menu/index.vue', import.meta.url)
-    ).text()
+  test('菜单事件沿用配置项的键类型', async () => {
     const types = await Bun.file(
       new URL('../src/components/C_Menu/types.ts', import.meta.url)
     ).text()
 
-    expect(component).toContain(':node-props="getNodeProps"')
-    const intentHandler = component.slice(
-      component.indexOf('const getNodeProps ='),
-      component.indexOf('const onExpandedKeysChange =')
-    )
-    expect(intentHandler).toContain(
-      "emit('intent', option.key as MenuSelectionKey<Options>)"
-    )
-    expect(intentHandler).toContain('!option.children?.length')
-    expect(intentHandler).toContain('onPointerenter: notifyIntent')
-    expect(intentHandler).toContain('onFocusin: notifyIntent')
-    expect(intentHandler.match(/emit\(/g)).toHaveLength(1)
-    expect(intentHandler).not.toMatch(/router\.(push|replace)|window\.location/)
     expect(types).toContain('intent: [key: MenuSelectionKey<O>]')
     expect(types).toContain('WidenMenuKey<MenuOptionKeys<O[number]>>')
     expect(types).toContain(

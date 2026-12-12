@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { effectScope, watch } from 'vue'
+import { computed, effectScope, nextTick, watch } from 'vue'
+import { usePagination } from '../src/components/C_Table/composables/usePagination'
 import {
   useTableQuery,
   type TableQueryResult,
@@ -67,6 +68,173 @@ test('replacement abort reentry owns the next request and remains cancellable', 
     expect(await nested).toBe(false)
     expect(query.loading.value).toBe(false)
     expect(query.data.value).toEqual([])
+  } finally {
+    scope.stop()
+  }
+})
+
+test('restoring a remote page survives the initial zero total without requesting twice', async () => {
+  const pages: number[] = []
+  const scope = effectScope()
+  try {
+    const { query, pager } = scope.run(() => {
+      const query = useTableQuery({
+        immediate: false,
+        initialPage: 3,
+        pageSize: 10,
+        initialQuery: {},
+        request: async ({ page }) => {
+          pages.push(page)
+          return result(21, 40)
+        },
+      })
+      const pager = usePagination({
+        config: computed(() => query.tableProps.value.config.pagination),
+        data: query.data,
+        emit: (_, page, size) => void query.handlePaginationChange(page, size),
+      })
+      return { query, pager }
+    })!
+    expect(pager.paginationConfig.value?.page).toBe(1)
+    expect(await query.execute()).toBe(true)
+    await nextTick()
+    expect(pager.paginationConfig.value?.page).toBe(3)
+    expect(pager.paginatedData.value).toEqual([{ id: 21 }])
+    expect(pages).toEqual([3])
+  } finally {
+    scope.stop()
+  }
+})
+
+test('a confirmed empty first response resets the next refresh without a second request', async () => {
+  const pages: number[] = []
+  const scope = effectScope()
+  try {
+    const query = scope.run(() =>
+      useTableQuery({
+        immediate: false,
+        initialPage: 3,
+        initialQuery: {},
+        request: async ({ page }) => {
+          pages.push(page)
+          return { data: [], total: 0 }
+        },
+      })
+    )!
+    expect(query.total.value).toBe(0)
+    expect(query.page.value).toBe(3)
+    expect(await query.execute()).toBe(true)
+    await nextTick()
+    expect(pages).toEqual([3])
+    expect(query.page.value).toBe(1)
+    expect(await query.reload()).toBe(true)
+    expect(pages).toEqual([3, 1])
+  } finally {
+    scope.stop()
+  }
+})
+
+test('an empty-result page reset leaves a synchronously started refresh in control', async () => {
+  const pages: number[] = []
+  const successes: TableQueryResult<Row>[] = []
+  let finish!: (result: TableQueryResult<Row>) => void
+  const scope = effectScope()
+  try {
+    const query = scope.run(() =>
+      useTableQuery<Row, Query>({
+        immediate: false,
+        initialPage: 3,
+        initialQuery: { keyword: '' },
+        onSuccess: value => successes.push(value),
+        request: ({ page }) => {
+          pages.push(page)
+          return new Promise(resolve => {
+            finish = resolve
+          })
+        },
+      })
+    )!
+    let successor: Promise<boolean> | undefined
+    scope.run(() =>
+      watch(
+        query.page,
+        () => {
+          successor = query.reload()
+        },
+        { flush: 'sync' }
+      )
+    )
+    const first = query.execute()
+    finish({ data: [], total: 0 })
+    expect(await first).toBe(false)
+    expect(pages).toEqual([3, 1])
+    expect(query.loading.value).toBe(true)
+    expect(successes).toEqual([])
+    finish(result(1))
+    expect(await successor).toBe(true)
+    expect(successes).toEqual([result(1)])
+  } finally {
+    scope.stop()
+  }
+})
+
+test.each(['cancel', 'setQuery', 'resetQuery', 'dispose'] as const)(
+  '%s settles an uncooperative request before the transport responds',
+  async action => {
+    const successes: TableQueryResult<Row>[] = []
+    const errors: unknown[] = []
+    const { query, scope, pending } = fixture({
+      onSuccess: value => successes.push(value),
+      onError: error => errors.push(error),
+    })
+    try {
+      await query.setQuery({ keyword: 'before' }, false)
+      const old = query.reload()
+      if (action === 'cancel') query.cancel()
+      if (action === 'setQuery')
+        await query.setQuery({ keyword: 'draft' }, false)
+      if (action === 'resetQuery') await query.resetQuery(false)
+      if (action === 'dispose') scope.stop()
+      expect(await old).toBe(false)
+      expect(pending).toHaveLength(1)
+      expect(pending[0].signal.aborted).toBe(true)
+      expect(query.loading.value).toBe(false)
+      if (action === 'setQuery' || action === 'cancel')
+        pending[0].resolve(result(1))
+      else pending[0].reject(new Error('late transport failure'))
+      await Promise.resolve()
+      expect(query.data.value).toEqual([])
+      expect(query.total.value).toBe(0)
+      expect(query.error.value).toBeUndefined()
+      expect(successes).toEqual([])
+      expect(errors).toEqual([])
+    } finally {
+      scope.stop()
+    }
+  }
+)
+
+test('a deferred query update leaves a synchronously started successor active', async () => {
+  const { query, scope, pending } = fixture()
+  try {
+    const old = query.reload()
+    let successor: Promise<boolean> | undefined
+    scope.run(() =>
+      watch(
+        query.query,
+        () => {
+          successor = query.reload()
+        },
+        { flush: 'sync' }
+      )
+    )
+    expect(await query.setQuery({ keyword: 'next' }, false)).toBe(false)
+    expect(await old).toBe(false)
+    expect(pending).toHaveLength(2)
+    expect(pending[1].signal.aborted).toBe(false)
+    pending[1].resolve(result(2))
+    expect(await successor).toBe(true)
+    expect(query.data.value).toEqual([{ id: 2 }])
   } finally {
     scope.stop()
   }

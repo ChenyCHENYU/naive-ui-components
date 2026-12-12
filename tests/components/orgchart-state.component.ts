@@ -250,6 +250,42 @@ test('slot actions select once with native buttons; nested independent controls 
   expect(wrapper.emitted('node-click')).toHaveLength(1)
 })
 
+test('horizontal and out-of-range wheel gestures pass through the chart', async () => {
+  const wrapper = mount(OrgChart, {
+    props: { data: data(), minZoom: 0.9, maxZoom: 1.1 },
+  })
+  const wheel = (deltaX: number, deltaY: number) => {
+    const event = new WheelEvent('wheel', {
+      deltaX,
+      deltaY,
+      bubbles: true,
+      cancelable: true,
+    })
+    wrapper.element.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  try {
+    expect(wheel(42, 0)).toBe(false)
+    expect(wrapper.vm.zoom).toBe(1)
+    expect(wheel(0, -42)).toBe(true)
+    expect(wrapper.vm.zoom).toBe(1.1)
+    expect(wheel(0, -42)).toBe(false)
+    await nextTick()
+    const [zoomIn, zoomOut] = wrapper.findAll<HTMLButtonElement>(
+      '.c-orgchart__control-btn'
+    )
+    expect(zoomIn.element.disabled).toBe(true)
+    expect(zoomOut.element.disabled).toBe(false)
+    await zoomOut.trigger('click')
+    expect(wheel(0, 42)).toBe(true)
+    expect(wheel(0, 42)).toBe(false)
+    await nextTick()
+    expect(zoomOut.element.disabled).toBe(true)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test('measured connectors follow scale, card resize, direction and visibility', async () => {
   const layout = measuredLayout()
   const wrapper = mount(OrgChart, {
@@ -260,8 +296,11 @@ test('measured connectors follow scale, card resize, direction and visibility', 
     'M 260 60 L 180 110',
     'M 180 180 L 80 250',
   ])
+  const reads = layout.measure.mock.calls.length
   wrapper.vm.zoomIn()
+  await nextTick()
   await layout.flush()
+  expect(layout.measure).toHaveBeenCalledTimes(reads)
   expect(wrapper.findAll('path')[0].attributes('d')).toBe('M 260 60 L 180 110')
   await wrapper.setProps({ direction: 'horizontal', lineStyle: 'rounded' })
   await layout.flush()

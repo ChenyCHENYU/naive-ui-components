@@ -2,7 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { assertDeclarationBoundary } from '../scripts/build/declaration-boundary.js'
+import {
+  assertDeclarationBoundary,
+  assertPublicDeclarationExports,
+} from '../scripts/build/declaration-boundary.js'
 
 function withDeclarations(
   files: Record<string, string>,
@@ -22,6 +25,28 @@ function withDeclarations(
 }
 
 describe('published declaration boundary', () => {
+  test('both public declaration facades must export the symbol even when a private chunk mentions it', () => {
+    for (const extension of ['d.ts', 'd.cts']) {
+      const correct = 'export declare function createNumberCodec(): void'
+      withDeclarations(
+        {
+          'data.d.ts': correct,
+          'data.d.cts': correct,
+          [`data.${extension}`]:
+            'declare function createNumberCodec(): void; interface TabState {} export { TabState }',
+        },
+        directory =>
+          expect(() =>
+            assertPublicDeclarationExports(directory, {
+              data: ['createNumberCodec'],
+            })
+          ).toThrow(
+            `data.${extension} missing public exports: createNumberCodec`
+          )
+      )
+    }
+  })
+
   test('rejects a transitive Naive internal import in ESM and CJS declarations', () => {
     for (const [extension, script, internal] of [
       ['d.ts', 'js', 'naive-ui/es/form/src/interface'],

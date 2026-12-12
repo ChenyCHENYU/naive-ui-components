@@ -61,6 +61,8 @@
       <button
         type="button"
         class="c-orgchart__control-btn"
+        :disabled="!canZoomIn"
+        :aria-label="t('orgChart.zoomIn')"
         :title="t('orgChart.zoomIn')"
         @click="zoomIn"
         >+</button
@@ -69,6 +71,8 @@
       <button
         type="button"
         class="c-orgchart__control-btn"
+        :disabled="!canZoomOut"
+        :aria-label="t('orgChart.zoomOut')"
         :title="t('orgChart.zoomOut')"
         @click="zoomOut"
         >−</button
@@ -76,6 +80,7 @@
       <button
         type="button"
         class="c-orgchart__control-btn"
+        :aria-label="t('orgChart.reset')"
         :title="t('orgChart.reset')"
         @click="resetView"
         >⟳</button
@@ -158,6 +163,8 @@
     zoom,
     connectors,
     viewportStyle,
+    canZoomIn,
+    canZoomOut,
     register,
     zoomIn,
     zoomOut,

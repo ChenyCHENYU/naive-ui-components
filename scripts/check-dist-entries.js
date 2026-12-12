@@ -10,7 +10,10 @@ import assert from 'node:assert/strict'
 import { createSSRApp, h, inject } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import { getRelativeCssAssets, LEAFLET_IMAGE_FILES } from './leaflet-assets.js'
-import { assertDeclarationBoundary } from './build/declaration-boundary.js'
+import {
+  assertDeclarationBoundary,
+  assertPublicDeclarationExports,
+} from './build/declaration-boundary.js'
 import {
   readPublishedStyle,
   SHARED_TOKENS_FILE,
@@ -20,10 +23,6 @@ import { checkSharedStyleConsumer } from './check-shared-styles.js'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const packageJson = JSON.parse(
   fs.readFileSync(path.join(root, 'package.json'), 'utf8')
-)
-const rootTypes = fs.readFileSync(
-  path.join(root, packageJson.types.replace('./', '')),
-  'utf8'
 )
 const distDir = path.join(root, 'dist')
 const componentNames = fs
@@ -47,14 +46,6 @@ const requiredRootExports = [
   'useTableQuery',
   'validateTableRowKeys',
 ]
-const missingExports = requiredRootExports.filter(
-  exportName => !rootTypes.includes(exportName)
-)
-
-if (missingExports.length > 0) {
-  console.error(`❌ 根声明入口缺少导出: ${missingExports.join(', ')}`)
-  process.exit(1)
-}
 
 const missingEntries = componentNames.flatMap(name =>
   ['js', 'cjs', 'css', 'd.ts', 'd.cts']
@@ -80,23 +71,24 @@ if (missingEntries.length > 0) {
   process.exit(1)
 }
 
-for (const name of componentNames) {
-  const declaration = fs.readFileSync(
-    path.join(distDir, `${name}.d.ts`),
-    'utf8'
-  )
-  if (!declaration.includes(name)) {
-    console.error(`❌ ${name} 子路径声明未导出同名组件`)
-    process.exit(1)
-  }
+const publicEntries = {
+  index: requiredRootExports,
+  config: ['COMPONENT_FEEDBACK_KEY', 'COMPONENT_LOCALE_KEY'],
+  resolver: ['componentNames'],
+  data: [
+    'createNumberCodec',
+    'collectValidationIssues',
+    'createBatchPatch',
+    'getRetryableKeys',
+  ],
+  workflows: ['useDataResource', 'useTabbedQuery'],
+  ...Object.fromEntries(componentNames.map(name => [name, [name]])),
 }
-
-const reachableDeclarations = assertDeclarationBoundary(distDir, [
-  'index',
-  'config',
-  'resolver',
-  ...componentNames,
-])
+assertPublicDeclarationExports(distDir, publicEntries)
+const reachableDeclarations = assertDeclarationBoundary(
+  distDir,
+  Object.keys(publicEntries)
+)
 
 for (const styleEntry of [
   'C_Form.css',

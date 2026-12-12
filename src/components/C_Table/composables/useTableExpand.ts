@@ -44,9 +44,7 @@ const useExpandState = <T extends object, C>(
     ? ref<DataTableRowKey[]>([...(options.defaultCheckedKeys || [])])
     : ref<DataTableRowKey[]>([])
 
-  const childSelections = options.enableChildSelection
-    ? ref(new Map<DataTableRowKey, DataTableRowKey[]>())
-    : ref(new Map<DataTableRowKey, DataTableRowKey[]>())
+  const childSelections = ref(new Map<DataTableRowKey, DataTableRowKey[]>())
 
   return {
     expandedKeys,
@@ -90,6 +88,7 @@ const useDataUtils = <T extends object, C>(
 
   return {
     data,
+    rowIndex,
     getRowKey,
     getChildRowKey,
     findRow,
@@ -136,6 +135,8 @@ const useExpandLogic = <T extends object, C>(
   const loadData = async (row: T): Promise<C[]> => {
     if (!options.onLoadData || disposed) return []
     const key = utils.getRowKey(row)
+    if (loadedSources.has(key) && loadedSources.get(key) !== row)
+      invalidateExpand(key)
     if (state.expandDataMap.value.has(key))
       return state.expandDataMap.value.get(key)!
     if (state.errorMap.value.has(key)) return []
@@ -186,21 +187,13 @@ const useExpandLogic = <T extends object, C>(
     await loadData(row)
   }
 
-  watch(utils.data, nextRows => {
-    // 数据源更新使等待中的展开事务失效，包括未启用远程加载的模式。
+  const reconcileRows = (current: Map<DataTableRowKey, T>) => {
     transitionVersion += 1
-    if (
-      loadedSources.size === 0 &&
-      state.expandedKeys.value.length === 0 &&
-      desiredExpandedKeys.size === 0
-    )
-      return
-    const current = new Map(nextRows.map(row => [utils.getRowKey(row), row]))
     for (const [key, source] of loadedSources) {
       const next = current.get(key)
       if (next === source) continue
       invalidateExpand(key)
-      if (next && state.expandedKeys.value.includes(key)) void loadData(next)
+      if (next && desiredExpandedKeys.has(key)) void loadData(next)
       if (!next) desiredExpandedKeys.delete(key)
     }
     desiredExpandedKeys = new Set(
@@ -209,7 +202,16 @@ const useExpandLogic = <T extends object, C>(
     state.expandedKeys.value = state.expandedKeys.value.filter(key =>
       current.has(key)
     )
-  })
+  }
+  // 只在存在展开或缓存明细时订阅主表索引，原地换行与整表替换使用相同的行身份。
+  watch(
+    () =>
+      Boolean(state.expandedKeys.value.length || state.loadingMap.value.size),
+    (active, _previous, onCleanup) => {
+      if (active) onCleanup(watch(utils.rowIndex, reconcileRows))
+    },
+    { immediate: true, flush: 'sync' }
+  )
   if (getCurrentScope())
     onScopeDispose(() => {
       disposed = true
@@ -300,6 +302,12 @@ const useExpandLogic = <T extends object, C>(
 }
 
 /* ================= 选择逻辑 ================= */
+function sameEntries<T>(left: readonly T[], right: readonly T[]) {
+  return (
+    left.length === right.length && left.every((entry, i) => entry === right[i])
+  )
+}
+
 const useSelectionLogic = <T extends object, C>(
   state: ReturnType<typeof useExpandState<T, C>>,
   utils: ReturnType<typeof useDataUtils<T, C>>,
@@ -308,52 +316,78 @@ const useSelectionLogic = <T extends object, C>(
   let notifiedKeys: DataTableRowKey[] = []
   let notifiedRows: T[] = []
   const notify = (keys: DataTableRowKey[], rows: T[], force = false) => {
-    const sameKeys =
-      keys.length === notifiedKeys.length &&
-      keys.every((key, i) => key === notifiedKeys[i])
-    const sameRows =
-      rows.length === notifiedRows.length &&
-      rows.every((row, i) => row === notifiedRows[i])
-    if (!force && sameKeys && sameRows) return
+    if (
+      !force &&
+      sameEntries(keys, notifiedKeys) &&
+      sameEntries(rows, notifiedRows)
+    )
+      return
     notifiedKeys = [...keys]
     notifiedRows = [...rows]
     options.onSelectionChange?.(keys, rows, state.childSelections.value)
   }
-  const selectableRows = computed(() =>
-    utils.data.value.filter(utils.isRowCheckable)
-  )
+  const selectableKeys = computed(() => {
+    const keys = new Set<DataTableRowKey>()
+    for (const row of utils.data.value) {
+      if (utils.isRowCheckable(row)) keys.add(utils.getRowKey(row))
+    }
+    return keys
+  })
 
   const selectedRowsCount = computed(() => state.checkedKeys.value.length)
 
   const normalizeSelection = (keys: DataTableRowKey[]) => {
     if (!options.enableSelection || !keys.length) return []
-    const selectableKeySet = new Set(
-      selectableRows.value.map(row => utils.getRowKey(row))
-    )
-    const validKeys = [...new Set(keys)].filter(key =>
-      selectableKeySet.has(key)
-    )
+    const allowed = selectableKeys.value
+    const validKeys = [...new Set(keys)].filter(key => allowed.has(key))
     return options.maxSelection
       ? validKeys.slice(0, Math.max(0, options.maxSelection))
       : validKeys
   }
   state.checkedKeys.value = normalizeSelection(state.checkedKeys.value)
 
+  const rowsForKeys = (keys: Set<DataTableRowKey>) =>
+    keys.size
+      ? utils.data.value.filter(row => keys.has(utils.getRowKey(row)))
+      : []
   /** 所有主表选择变更统一经过有效行、禁选、去重和数量上限。 */
   const commitSelection = (keys: DataTableRowKey[], forceNotify = false) => {
     const finalKeys = normalizeSelection(keys)
     const previous = state.checkedKeys.value
-    if (
-      previous.length !== finalKeys.length ||
-      previous.some((key, index) => key !== finalKeys[index])
-    )
-      state.checkedKeys.value = finalKeys
-    const selected = new Set(finalKeys)
-    const selectedRows = utils.data.value.filter(row =>
-      selected.has(utils.getRowKey(row))
-    )
-    notify(finalKeys, selectedRows, forceNotify)
+    if (!sameEntries(previous, finalKeys)) state.checkedKeys.value = finalKeys
+    notify(finalKeys, rowsForKeys(new Set(finalKeys)), forceNotify)
   }
+
+  // 临时锁定操作也可能使 rowCheckable 返回 false。只在已选行数据或规则配置变化时复核。
+  watch(
+    state.checkedKeys,
+    (keys, _previous, onCleanup) => {
+      if (!keys.length) return
+      const reconcile = () => commitSelection(state.checkedKeys.value)
+      const selected = new Set(keys)
+      const rows = computed<T[]>(previous => {
+        const current = rowsForKeys(selected)
+        return previous && sameEntries(previous, current) ? previous : current
+      })
+      const stopRows = watch(rows, reconcile, {
+        // 观察当前行及其直接字段，避免遍历整表或展开的子树。
+        deep: 2,
+      })
+      const stopRules = watch(
+        [
+          () => options.enableSelection,
+          () => options.maxSelection,
+          () => options.rowCheckable,
+        ],
+        reconcile
+      )
+      onCleanup(() => {
+        stopRows()
+        stopRules()
+      })
+    },
+    { immediate: true, flush: 'sync' }
+  )
 
   const handleSelectionChange = (
     keys: DataTableRowKey[],
@@ -363,7 +397,7 @@ const useSelectionLogic = <T extends object, C>(
   }
   const selectAll = (): void => {
     if (!options.enableSelection) return
-    handleSelectionChange(selectableRows.value.map(utils.getRowKey))
+    handleSelectionChange([...selectableKeys.value])
   }
   const clearSelection = (): void => {
     handleSelectionChange([])
@@ -375,7 +409,6 @@ const useSelectionLogic = <T extends object, C>(
     clearSelection,
     handleSelectionChange,
     selectedRowsCount,
-    selectableRows,
   } as const
 }
 
@@ -505,23 +538,21 @@ const createChildSelectionState = <T extends object, C>(
 
   if (!parent) return undefined
 
-  const checkableChildren = expandData.filter((child: any) =>
-    utils.isChildRowCheckable(child as C, parent)
+  const checkableChildren = expandData.filter(child =>
+    utils.isChildRowCheckable(child, parent)
   )
 
+  const selected = new Set(selectedKeys)
   const isAllChecked =
+    selected.size > 0 &&
     checkableChildren.length > 0 &&
-    checkableChildren.every((child: any) =>
-      selectedKeys.includes(utils.getChildRowKey(child as C))
-    )
+    checkableChildren.every(child => selected.has(utils.getChildRowKey(child)))
 
   return {
     selectedKeys,
     isAllChecked,
     selectAll: () => {
-      const allKeys = checkableChildren.map((child: any) =>
-        utils.getChildRowKey(child as C)
-      )
+      const allKeys = checkableChildren.map(utils.getChildRowKey)
       childLogic.handleChildSelectionChange(parentKey, allKeys)
     },
     clearAll: () => {
@@ -580,7 +611,7 @@ const createDefaultColumns = (expandData: DataRecord[]): DataRecord[] => {
 const createDefaultTable = <T extends object, C>(
   key: DataTableRowKey,
   expandData: DataRecord[],
-  childSelection: ChildSelectionState | undefined,
+  checkedRowKeys: DataTableRowKey[],
   utils: ReturnType<typeof useDataUtils<T, C>>,
   childLogic: ReturnType<typeof useChildSelectionLogic<T, C>>,
   options: UseTableExpandOptions<T, C>
@@ -611,7 +642,7 @@ const createDefaultTable = <T extends object, C>(
       columns: columns as any,
       size: 'small',
       striped: true,
-      checkedRowKeys: childSelection?.selectedKeys || [],
+      checkedRowKeys,
       rowKey: (row: DataRecord) => utils.getChildRowKey(row as C),
       onUpdateCheckedRowKeys: options.enableChildSelection
         ? (keys: DataTableRowKey[]) => {
@@ -636,20 +667,12 @@ const useRenderer = <T extends object, C>(
     const expandData = state.expandDataMap.value.get(key) || []
     const loading = state.loadingMap.value.get(key) || false
 
-    const childSelection = createChildSelectionState(
-      key,
-      state,
-      utils,
-      childLogic,
-      options
-    )
-
     if (options.renderContent) {
       return options.renderContent(
         row,
         expandData as C[],
         loading,
-        childSelection
+        createChildSelectionState(key, state, utils, childLogic, options)
       )
     }
 
@@ -669,7 +692,9 @@ const useRenderer = <T extends object, C>(
     return createDefaultTable(
       key,
       expandData as DataRecord[],
-      childSelection,
+      options.enableChildSelection
+        ? (state.childSelections.value.get(key) ?? [])
+        : [],
       utils,
       childLogic,
       options
@@ -733,21 +758,6 @@ export function useTableExpand<T extends object = DataRecord, C = DataRecord>(
     options
   )
   const renderer = useRenderer(state, utils, childLogic, expandLogic, options)
-
-  // A live predicate can temporarily disable interaction while the host confirms
-  // a draft. Reconcile local selection when its data or rule is replaced.
-  watch(
-    [
-      () => options.enableSelection,
-      () => options.maxSelection,
-      () => options.rowCheckable,
-      utils.data,
-    ],
-    () => {
-      if (state.checkedKeys.value.length)
-        selectionLogic.commitSelection(state.checkedKeys.value)
-    }
-  )
 
   const expandRow = async (key: DataTableRowKey): Promise<void> => {
     if (

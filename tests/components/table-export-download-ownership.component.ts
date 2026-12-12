@@ -40,11 +40,18 @@ test('revoked ownership during the XLSX chunk load prevents file generation and 
   expect(xlsx.writeFile).not.toHaveBeenCalled()
 
   await exportTableData(
-    [{ name: 'New report' }],
-    [{ key: 'name', title: 'Name' }],
+    [{ name: 'New report', internal: 'private', 0: 42 }],
+    [
+      { key: 'name', title: 'Name' },
+      { key: 'internal', title: 'Internal', allowExport: false },
+      { key: 0, title: 'Metric' },
+    ],
     { format: 'xlsx', filename: 'new-report' }
   )
-  expect(xlsx.aoaToSheet).toHaveBeenCalledWith([['Name'], ['New report']])
+  expect(xlsx.aoaToSheet).toHaveBeenCalledWith([
+    ['Name', 'Metric'],
+    ['New report', '42'],
+  ])
   expect(xlsx.writeFile).toHaveBeenCalledWith({}, 'new-report.xlsx')
 })
 
@@ -57,4 +64,20 @@ test('a revoked owner cannot initiate CSV download', async () => {
     () => false
   )
   expect(createUrl).not.toHaveBeenCalled()
+})
+
+test('CSV omits excluded fields and includes numeric field keys', async () => {
+  const createUrl = vi
+    .spyOn(URL, 'createObjectURL')
+    .mockReturnValue('blob:export')
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  await exportTableData(
+    [{ 0: 'zero', internal: 'private' }],
+    [
+      { key: 0, title: 'Metric' },
+      { key: 'internal', title: 'Internal', allowExport: false },
+    ]
+  )
+  const [file] = createUrl.mock.lastCall!
+  expect((await (file as Blob).text()).trim()).toBe('Metric\nzero')
 })

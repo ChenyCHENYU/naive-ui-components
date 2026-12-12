@@ -26,7 +26,7 @@
         >
           <template #prefix
             ><C_Icon
-              name="mdi:magnify"
+              v-bind="treePresetIcon('mdi:magnify')"
               :size="16"
           /></template>
         </NInput>
@@ -41,7 +41,7 @@
           >
             <template #icon
               ><C_Icon
-                name="mdi:plus"
+                v-bind="treePresetIcon('mdi:plus')"
                 :size="16"
             /></template>
             {{ addText ?? t('common.add') }}
@@ -54,7 +54,7 @@
           >
             <template #icon
               ><C_Icon
-                name="mdi:file-tree"
+                v-bind="treePresetIcon('mdi:file-tree')"
                 :size="16"
             /></template>
             {{ isAllExpanded ? t('tree.collapseAll') : t('tree.expandAll') }}
@@ -66,7 +66,7 @@
           >
             <template #icon
               ><C_Icon
-                name="mdi:refresh"
+                v-bind="treePresetIcon('mdi:refresh')"
                 :size="16"
             /></template>
             {{ t('common.refresh') }}
@@ -152,6 +152,7 @@
   import { computed } from 'vue'
   import { NInput, NButton, NTree, useThemeVars } from 'naive-ui'
   import C_Icon from '../C_Icon/index.vue'
+  import { treePresetIcon } from './presetIcons'
   import { useTreeOperations } from './composables/useTreeOperations'
   import type { TreeProps, TreeEmits, TreeSlots, TreeNodeData } from './types'
 

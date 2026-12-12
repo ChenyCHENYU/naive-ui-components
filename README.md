@@ -28,7 +28,7 @@
 
 **Naive UI Components** 是从 [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) 提炼的 Vue 3 组件库，以 `@robot-admin/naive-ui-components` 独立发布。表单、表格、实体选择和工作台可以通过类型化的配置接入。业务接口、权限和任务执行由宿主应用负责。
 
-当前仓库版本 **0.43.8**。本版完善表单异步选项与校验、选择器键盘焦点和消息重试，并为 Excel 预览加入后台解析与宽表分页。 [使用指南](./docs/guides/usage.md) · [变更记录](./CHANGELOG.md)
+当前仓库版本 **0.43.11**。公式编辑器能区分字符串和运算符，选择器保留输入法组词中的草稿，组织树的预设图标可离线显示。 [使用指南](./docs/guides/usage.md) · [变更记录](./CHANGELOG.md)
 
 ## 快速开始
 

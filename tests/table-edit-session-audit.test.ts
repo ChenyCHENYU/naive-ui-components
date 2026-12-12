@@ -57,6 +57,40 @@ function setup(
   }
 }
 
+test('row permission and validation each read one source snapshot on a wide table', async () => {
+  const rows = Array.from({ length: 100 }, (_, id) => ({ id }))
+  const indexes: number[] = []
+  let reads = 0
+  const editor = useRowEdit({
+    data: () => {
+      reads++
+      return rows
+    },
+    rowKey: row => Number(row.id),
+    columns: () =>
+      Array.from({ length: 24 }, (_, field) => ({
+        key: String(field),
+        title: String(field),
+        editable: (_row, index) => {
+          indexes.push(index)
+          return field === 23
+        },
+      })),
+  })
+
+  expect(editor.canEditRow(99)).toBe(true)
+  expect(indexes).toEqual(Array(24).fill(99))
+  expect(reads).toBe(1)
+  expect(editor.startEditRow(99)).toBe(true)
+
+  rows.reverse()
+  indexes.length = 0
+  reads = 0
+  expect(await editor.validateRow()).toBe(true)
+  expect(indexes).toEqual(Array(24).fill(0))
+  expect(reads).toBe(1)
+})
+
 for (const mode of ['row', 'cell'] as const) {
   test(`${mode}: a validation from a cancelled/reopened draft cannot populate the current draft`, async () => {
     let finish!: (message?: string) => void

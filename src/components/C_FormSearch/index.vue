@@ -859,6 +859,7 @@
     )
     return {
       type: date.type,
+      placeholder: item.placeholder,
       startPlaceholder: t('search.startTime'),
       endPlaceholder: t('search.endTime'),
       format: date.format,

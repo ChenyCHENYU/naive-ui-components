@@ -28,6 +28,9 @@
   <NMenu
     ref="menuRef"
     :options="mergedOptions"
+    :key-field="keyField"
+    :children-field="childrenField"
+    :disabled-field="disabledField"
     :expanded-keys="expandedKeys"
     :value="activeKey"
     :mode="mode"
@@ -66,6 +69,9 @@
   defineOptions({ name: 'C_Menu' })
 
   const props = withDefaults(defineProps<MenuProps<Options>>(), {
+    keyField: 'key',
+    childrenField: 'children',
+    disabledField: 'disabled',
     mode: 'vertical',
     collapsed: false,
     collapsedWidth: 64,
@@ -122,6 +128,17 @@
 
   // ====== 展开逻辑 ======
 
+  // 跟随 NMenu 的原生字段映射，预取和展开使用同一套节点身份。
+  function menuKey(item: MenuOption) {
+    const key = item[props.keyField] ?? item.name
+    return typeof key === 'string' || typeof key === 'number' ? key : undefined
+  }
+
+  function menuChildren(item: MenuOption): MenuOption[] | undefined {
+    const children = item[props.childrenField]
+    return Array.isArray(children) ? children : undefined
+  }
+
   /** 从 MenuOption[] 中查找所有祖先 key */
   const findParentKeys = (
     items: MenuOption[],
@@ -129,13 +146,12 @@
     parentKeys: MenuKey[] = []
   ): MenuKey[] => {
     for (const item of items) {
-      const children = item.children as MenuOption[] | undefined
+      const children = menuChildren(item)
       if (children?.length) {
+        const key = menuKey(item)
         const currentKeys =
-          typeof item.key === 'string' || typeof item.key === 'number'
-            ? [...parentKeys, item.key]
-            : parentKeys
-        if (children.some(child => child.key === targetKey)) {
+          key === undefined ? parentKeys : [...parentKeys, key]
+        if (children.some(child => menuKey(child) === targetKey)) {
           return currentKeys
         }
         const result = findParentKeys(children, targetKey, currentKeys)
@@ -170,20 +186,29 @@
     emit('select', key as MenuSelectionKey<Options>)
   }
 
-  /** 在点击前暴露鼠标/键盘导航意图，供宿主安全预取目标路由。 */
-  const getNodeProps = (option: MenuOption): HTMLAttributes => {
-    const notifyIntent = () => {
-      if (
-        (typeof option.key === 'string' || typeof option.key === 'number') &&
-        !option.children?.length
-      ) {
-        emit('intent', option.key as MenuSelectionKey<Options>)
+  // NMenu 的 nodeProps 只传入当前节点。在配置变化时收集可预取的叶子，继承祖先禁用状态。
+  const intentKeys = computed(() => {
+    const keys = new Set<MenuKey>()
+    const collect = (options: MenuOption[]) => {
+      for (const item of options) {
+        if (item[props.disabledField]) continue
+        const children = menuChildren(item)
+        if (children?.length) collect(children)
+        else {
+          const key = menuKey(item)
+          if (key !== undefined) keys.add(key)
+        }
       }
     }
-    return {
-      onPointerenter: notifyIntent,
-      onFocusin: notifyIntent,
-    }
+    collect(mergedOptions.value)
+    return keys
+  })
+
+  const getNodeProps = (option: MenuOption): HTMLAttributes => {
+    const key = menuKey(option)
+    if (key === undefined || !intentKeys.value.has(key)) return {}
+    const notifyIntent = () => emit('intent', key as MenuSelectionKey<Options>)
+    return { onPointerenter: notifyIntent, onFocusin: notifyIntent }
   }
 
   const onExpandedKeysChange = (keys: MenuKey[]) => {
@@ -197,7 +222,7 @@
   // ====== 路由跟踪 ======
 
   watch(
-    [activeKey, mergedOptions],
+    [activeKey, mergedOptions, () => props.keyField, () => props.childrenField],
     ([newKey]) => {
       if (newKey === null || newKey === undefined) return
       const newKeys = computeExpandedKeys(newKey)

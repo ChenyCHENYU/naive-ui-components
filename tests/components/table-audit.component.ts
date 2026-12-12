@@ -354,3 +354,99 @@ test('decorative canvas gap cannot be dragged or corrupt a business drop before 
   )
   expect(columns.map(column => column.key)).toEqual(['a', 'b', 'c', '_actions'])
 })
+
+test('resizing, filtering and interactive header controls retain their own pointer gestures', async () => {
+  const wrapper = mount(C_Table<DataRecord>, {
+    props: {
+      columns: [
+        {
+          key: 'a',
+          title: '字段',
+          sorter: 'default',
+          renderSorterIcon: () => h('button', '排序'),
+          resizable: true,
+          filter: 'default',
+          filterOptions: [{ label: '甲', value: 'a' }],
+        },
+      ],
+      data: [{ id: 1, a: 'a' }],
+      config: { columnDrag: true, toolbar: { show: false } },
+    },
+  })
+  const header = wrapper.get('.n-data-table-thead tr').element as HTMLElement
+  await vi.waitFor(() => expect(Sortable.get(header)).toBeTruthy())
+  const sortable = Sortable.get(header)!
+  const filter = sortable.option('filter') as (
+    event: Event,
+    header: HTMLElement,
+    instance: Sortable
+  ) => boolean
+  const cell = wrapper.get('th[data-col-key="a"]').element as HTMLElement
+  for (const selector of [
+    '[data-data-table-resizable]',
+    '[data-data-table-filter]',
+    'button',
+  ]) {
+    const target = cell.querySelector(selector)!
+    expect(target).toBeTruthy()
+    const event = new MouseEvent('pointerdown', {
+      bubbles: true,
+      cancelable: true,
+    })
+    target.dispatchEvent(event)
+    expect(filter(event, cell, sortable)).toBe(true)
+  }
+  // Sortable 过滤手势后仍由原生控件处理焦点、按下和点击。
+  expect(sortable.option('preventOnFilter')).toBe(false)
+  wrapper.unmount()
+})
+
+test('dropping at the edge of a partially mounted header moves only to the visible neighbor', async () => {
+  const keys = ['a', 'b', 'c', 'd', 'e']
+  const wrapper = mount(C_Table<DataRecord>, {
+    props: {
+      columns: keys.map(key => ({ key, title: key })),
+      data: [{ id: 1 }],
+      rowNumber: false,
+      config: { columnDrag: true, toolbar: { show: false } },
+    },
+  })
+  const header = wrapper.get('.n-data-table-thead tr').element as HTMLElement
+  await vi.waitFor(() => expect(Sortable.get(header)).toBeTruthy())
+  const sortable = Sortable.get(header)!
+  const [a, b, c, d, e] = [...header.children] as HTMLElement[]
+  // 模拟横向虚拟窗口，仅 b、c 两个表头在 DOM 内。
+  for (const cell of [a, d, e]) cell.remove()
+  const event = { item: b, from: header, to: header } as SortableEvent
+  sortable.option('onStart')?.(event)
+  header.append(b)
+  sortable.option('onEnd')?.(event)
+  expect([...header.children]).toEqual([b, c])
+  header.prepend(a)
+  header.append(d, e)
+  const change = wrapper.emitted('column-change')?.at(-1)?.[0] as TableColumn[]
+  expect(change?.map(column => column.key)).toEqual(['a', 'c', 'b', 'd', 'e'])
+  wrapper.unmount()
+})
+
+test('column drag connects when the native header arrives after the initial layout', async () => {
+  const wrapper = mount(C_Table<DataRecord>, {
+    props: {
+      columns: [
+        { key: 'a', title: 'A' },
+        { key: 'b', title: 'B' },
+      ],
+      data: [{ id: 1, a: 1, b: 2 }],
+      config: { columnDrag: false },
+    },
+  })
+  const header = wrapper.get('thead tr').element as HTMLElement
+  const parent = header.parentElement!
+  header.remove()
+  await wrapper.setProps({ config: { columnDrag: true } })
+  await flushPromises()
+  parent.append(header)
+  await vi.waitFor(() => expect(Sortable.get(header)).toBeTruthy())
+  wrapper.unmount()
+  expect(Sortable.get(header)).toBeFalsy()
+})

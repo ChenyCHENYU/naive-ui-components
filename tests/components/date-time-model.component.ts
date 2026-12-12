@@ -6,6 +6,29 @@ import C_Time from '../../src/components/C_Time/index.vue'
 import C_Form from '../../src/components/C_Form/index.vue'
 import C_FormSearch from '../../src/components/C_FormSearch/index.vue'
 
+test('search date fields honor the field placeholder and allow native overrides', async () => {
+  type Dates = { day: number | null; month: number | null }
+  const wrapper = mount(C_FormSearch<Dates>, {
+    props: {
+      formItemList: [
+        { type: 'date', prop: 'day', placeholder: '选择交付日' },
+        {
+          type: 'month',
+          prop: 'month',
+          placeholder: '选择月份',
+          attrs: { placeholder: '选择账期' },
+        },
+      ],
+    },
+  })
+  await vi.dynamicImportSettled()
+  expect(
+    wrapper
+      .findAllComponents(NDatePicker)
+      .map(picker => picker.get('input').attributes('placeholder'))
+  ).toEqual(['选择交付日', '选择账期'])
+})
+
 test('default date mode keeps standard and legacy bindings in their original event order', async () => {
   const events: string[] = []
   const wrapper = mount(C_Date, {

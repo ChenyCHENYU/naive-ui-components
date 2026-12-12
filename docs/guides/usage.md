@@ -381,6 +381,8 @@ const { editor, open } = useFormModalEditor(saveRecord)
 
 远程表格推荐交给 `useTableQuery` 管理请求取消、竞态、分页和 loading；只需把 `bindings` 绑定给组件。`rowKey` 必须稳定且唯一，默认会检测缺失和重复键。
 
+恢复列表位置时可传 `initialPage`。异步总数返回后，分页器会校正越界页码。需要合并多次筛选操作时，`setQuery(条件, false)` 或 `resetQuery(false)` 会取消旧请求，等调用 `reload()` 再加载。被取消的查询返回 `false`。
+
 ```vue
 <script setup lang="ts">
   import {
@@ -550,7 +552,9 @@ const config = defineTableConfig({
 </style>
 ```
 
-选择列须显式配置 `{ type: 'selection' }`，通过 `@selection-change="(keys, rows) => ..."` 接收结果；主动清空时使用公开实例方法 `clearSelection()`，不观察内部 manager 状态。
+勾选行使用 `{ type: 'selection' }`，批量操作直接读取 `@selection-change="(keys, rows) => ..."` 的结果。普通单页选择中，替换同一主键的记录会通知新的行对象，删除记录或将其设为禁选会同步移出选择。主动清空调用 `clearSelection()`。
+
+使用 `:crud="orders"` 时，表格挂载后自动绑定 `orders.tableRef`。切换数据源或卸载表格会释放原绑定，页面无需手动清理实例。
 
 展开子表的 `selectChildRow`、`unselectChildRow`、`selectAllChildren`、`clearChildrenSelection` 与界面勾选遵循同一规则：只处理已加载且允许选择的子行，并复用父子联动及父表数量上限。`child-selection-change` 同时提供当前选中子行的 key 和完整记录；重复选择或无效 key 不产生额外事件。
 
@@ -612,7 +616,7 @@ function preview() {
 
 本地数据先筛选、排序，再分页；远程模式显示服务器返回的这一页，不再次切片。`crossPageSelection: true` 保留已访问远程页中选中的行对象；`selectAll()` 只追加当前加载页，不能代表选中尚未获取的全部服务器记录。批量操作用 `getSelectedRows()`／`@selection-change` 的行对象；需要服务器“全部命中”操作时由业务提供查询条件或服务端任务。
 
-`selection.maxSelection` 同时适用于普通和跨页选择。也配置 `crossPageSelection.maxSelection` 时，跨页选择取两个上限中较小的值。单选列在另一页选择新行时会替换先前选中的行。
+跨页勾选用 `crossPageSelection: true` 开启，需要独立上限时写 `crossPageSelection: { enabled: true, maxSelection: 5 }`。单独设置上限会保留原有的单页勾选行为。`selection.maxSelection` 同时适用于普通和跨页选择，两个上限取较小值。单选列在另一页选择新行时会替换先前选中的行。
 
 `TableInstance<Row>` 的 `selectRow()`、`getSelectedRows()` 和 `clearSelection()` 会自动使用当前选择模式。需要响应式数量时读取 `table.value?.crossPageSelection.selectedCount.value`；嵌套对象的 Ref 不会被 Vue 顶层解包。`getManager()` 保留为高级兼容入口，常用操作不必依赖内部管理器。
 

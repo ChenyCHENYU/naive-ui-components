@@ -16,6 +16,7 @@ import type {
   DataPickerEmits,
   DataPickerProps,
   DataPickerRequest,
+  DataPickerSelectedItem,
   DataPickerValue,
 } from './types'
 import {
@@ -279,12 +280,8 @@ export function useDataPicker<T extends object, TFilters extends object>(
           return row !== undefined && checkable(row)
         }))
   )
-  const selectedItems = computed(() => {
-    const visible: Array<{
-      value: DataPickerValue
-      label: string
-      row: T | undefined
-    }> = []
+  function selectionItems(limit: number) {
+    const visible: DataPickerSelectedItem<T>[] = []
     for (const value of draft.value.keys()) {
       const row = resolveDraftRow(value)
       visible.push({
@@ -292,10 +289,13 @@ export function useDataPicker<T extends object, TFilters extends object>(
         label: row ? props.source.label(row) : String(value),
         row,
       })
+      if (visible.length === limit) break
     }
     return visible
-  })
-  const selected = computed(() => selectedItems.value.slice(0, 30))
+  }
+  // 自定义槽可读取完整有序清单，默认摘要只解析实际显示的标签。
+  const selectedItems = computed(() => selectionItems(Infinity))
+  const selected = computed(() => selectionItems(30))
   const columns = computed(() => [
     { type: 'selection' as const, multiple: props.multiple },
     ...props.columns.filter(column => column.type !== 'selection'),

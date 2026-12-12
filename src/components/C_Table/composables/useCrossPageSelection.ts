@@ -16,6 +16,7 @@ import type { DataRecord } from '../types'
 import { flattenTableRows } from '../helpers'
 
 export interface CrossPageSelectionConfig {
+  /** Set true to activate cross-page selection. An optional limit alone does not enable it. */
   enabled?: boolean
   /** Maximum selected rows, including previously visited remote pages. */
   maxSelection?: number
@@ -87,17 +88,27 @@ export function useCrossPageSelection<T extends object = DataRecord>(
     const { index, duplicates } = indexedRows.value
     const candidates = duplicates.get(key)
     if (candidates) return candidates.find(selectable)
-    const row = index.get(key) ?? fallback
+    const row =
+      index.get(key) ??
+      (fallback && options.rowKey(fallback) === key ? fallback : undefined)
     return row && selectable(row) ? row : undefined
   }
   const getMaxSelection = () =>
     normalizeSelectionLimit(toValue(options.config)?.maxSelection)
   const selectedCount = computed(() => selectedKeys.value.size)
-  const getSelectedRows = () =>
-    [...selectedKeys.value].flatMap(key => {
-      const row = selectedRows.get(key)
-      return row ? [row] : []
+  // Immediate reads and deferred cache reconciliation share the same row lookup.
+  const selectedEntries = computed(() => {
+    if (!enabled() || selectedKeys.value.size === 0) return []
+    const remote = toValue(options.remote)
+    return [...selectedKeys.value].flatMap(key => {
+      const row = findSelectableRow(
+        key,
+        remote ? selectedRows.get(key) : undefined
+      )
+      return row ? [{ key, row }] : []
     })
+  })
+  const getSelectedRows = () => selectedEntries.value.map(({ row }) => row)
 
   const limitKeys = (keys: Iterable<DataTableRowKey>) => {
     const max = getMaxSelection()
@@ -108,18 +119,32 @@ export function useCrossPageSelection<T extends object = DataRecord>(
     }
     return next
   }
+  const syncSelectedRows = (
+    next: Set<DataTableRowKey>,
+    availableRows: readonly T[]
+  ) => {
+    const refreshed = new Set<DataTableRowKey>()
+    for (const row of availableRows) {
+      const key = options.rowKey(row)
+      if (next.has(key) && !refreshed.has(key)) {
+        // Page clicks and programmatic selection resolve duplicates identically.
+        const eligible = findSelectableRow(key, row)
+        if (eligible) {
+          selectedRows.set(key, eligible)
+          refreshed.add(key)
+        }
+      }
+    }
+    for (const key of selectedRows.keys()) {
+      if (!next.has(key)) selectedRows.delete(key)
+    }
+  }
   const commit = (
     keys: Iterable<DataTableRowKey>,
     availableRows: readonly T[] = []
   ) => {
     const next = limitKeys(keys)
-    for (const row of availableRows) {
-      const key = options.rowKey(row)
-      if (next.has(key)) selectedRows.set(key, row)
-    }
-    for (const key of selectedRows.keys()) {
-      if (!next.has(key)) selectedRows.delete(key)
-    }
+    syncSelectedRows(next, availableRows)
     const previous = selectedKeys.value
     if (
       previous.size === next.size &&
@@ -130,11 +155,15 @@ export function useCrossPageSelection<T extends object = DataRecord>(
     options.onSelectionChange?.([...next], getSelectedRows())
   }
 
-  const getPageCheckedKeys = (pageData: T[]) =>
-    rows(pageData).flatMap(row => {
+  const getPageCheckedKeys = (pageData: T[]) => {
+    if (!selectedKeys.value.size) return []
+    const checked = new Set<DataTableRowKey>()
+    for (const row of rows(pageData)) {
       const key = options.rowKey(row)
-      return selectedKeys.value.has(key) && selectable(row) ? [key] : []
-    })
+      if (selectedKeys.value.has(key) && selectable(row)) checked.add(key)
+    }
+    return [...checked]
+  }
 
   const handlePageSelectionChange = (
     keys: DataTableRowKey[],
@@ -172,10 +201,12 @@ export function useCrossPageSelection<T extends object = DataRecord>(
   }
   const select = (key: DataTableRowKey) => {
     if (!enabled()) return false
-    if (selectedKeys.value.has(key))
-      return Boolean(findSelectableRow(key, selectedRows.get(key)))
-    const row = findSelectableRow(key)
+    const row = findSelectableRow(
+      key,
+      toValue(options.remote) ? selectedRows.get(key) : undefined
+    )
     if (!row) return false
+    if (selectedKeys.value.has(key)) return true
     const max = getMaxSelection()
     if (max && selectedKeys.value.size >= max) return false
     commit([...selectedKeys.value, key], [row])
@@ -189,27 +220,12 @@ export function useCrossPageSelection<T extends object = DataRecord>(
   }
   const clearAll = () => commit([])
 
-  watch(
-    () => {
-      if (!enabled() || selectedKeys.value.size === 0) return []
-      const remote = toValue(options.remote)
-      return [...selectedKeys.value].flatMap(key => {
-        // Newly loaded records supersede snapshots. Keep eligible remote rows
-        // from other pages; removing an absent row is only safe in local mode.
-        const row = findSelectableRow(
-          key,
-          remote ? selectedRows.get(key) : undefined
-        )
-        return row ? [{ key, row }] : []
-      })
-    },
-    entries => {
-      commit(
-        entries.map(({ key }) => key),
-        entries.map(({ row }) => row)
-      )
-    }
-  )
+  watch(selectedEntries, entries => {
+    commit(
+      entries.map(({ key }) => key),
+      entries.map(({ row }) => row)
+    )
+  })
   watch(getMaxSelection, () => commit(selectedKeys.value))
 
   return {
