@@ -23,6 +23,49 @@ const settle = async () => {
   await flushPromises()
 }
 
+test.each(['summary', 'slot'] as const)(
+  '%s formats the selection items it renders',
+  async mode => {
+    const label = vi.fn((row: Entity) => row.name)
+    const wrapper = mount(C_DataPicker<Entity>, {
+      slots:
+        mode === 'slot'
+          ? { selected: ({ items }) => items.map(item => item.label).join('|') }
+          : undefined,
+      props: {
+        source: {
+          rowKey: 'id',
+          label,
+          request: async () => ({ rows: [], total: 0 }),
+          resolve: async () => entities,
+        },
+        columns,
+        modelValue: entities.map(row => row.id),
+        presentation: 'inline',
+        multiple: true,
+        showTrigger: false,
+      },
+    })
+    await settle()
+    wrapper.vm.open()
+    await settle()
+    if (mode === 'summary') {
+      expect(wrapper.findAll('.c-data-picker__selection .el-tag')).toHaveLength(
+        30
+      )
+      expect(wrapper.get('.c-data-picker__selection').text()).toContain('31')
+    } else {
+      expect(wrapper.get('.c-data-picker__selected-panel').text()).toBe(
+        entities.map(row => row.name).join('|')
+      )
+    }
+    const rendered = mode === 'summary' ? entities.slice(0, 30) : entities
+    expect(new Set(label.mock.calls.map(([row]) => row.id))).toEqual(
+      new Set(rendered.map(row => row.id))
+    )
+  }
+)
+
 test('a bare multiple attribute activates multi-select', () => {
   const source: DataPickerSourceInput<Entity> = {
     rowKey: 'id',

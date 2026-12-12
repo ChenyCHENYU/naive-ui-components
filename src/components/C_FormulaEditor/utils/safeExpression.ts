@@ -6,7 +6,7 @@
  */
 type Primitive = number | string | boolean
 
-type Token = {
+export type ExpressionToken = {
   type:
     | 'number'
     | 'string'
@@ -58,15 +58,15 @@ function toNumber(value: Primitive): number {
 }
 
 // eslint-disable-next-line complexity -- 词法器按互斥词元类型分派，分支数不代表执行路径嵌套。
-function tokenize(expression: string): Token[] {
+function tokenize(expression: string): ExpressionToken[] {
   if (expression.length > MAX_EXPRESSION_LENGTH) {
     throw new Error(`公式长度不能超过 ${MAX_EXPRESSION_LENGTH} 个字符`)
   }
 
-  const tokens: Token[] = []
+  const tokens: ExpressionToken[] = []
   let position = 0
 
-  const push = (token: Token) => {
+  const push = (token: ExpressionToken) => {
     tokens.push(token)
     if (tokens.length > MAX_TOKEN_COUNT) {
       throw new Error(`公式不能超过 ${MAX_TOKEN_COUNT} 个词元`)
@@ -195,7 +195,7 @@ type ExpressionNode =
 class SafeExpressionParser {
   private cursor = 0
   private nestingDepth = 0
-  constructor(private readonly tokens: Token[]) {}
+  constructor(private readonly tokens: ExpressionToken[]) {}
 
   /** 解析完整输入，禁止忽略尾部表达式。 */
   parse(): ExpressionNode {
@@ -204,21 +204,25 @@ class SafeExpressionParser {
     return result
   }
   /** 当前词元。 */
-  private current(): Token {
+  private current(): ExpressionToken {
     return this.tokens[this.cursor]
   }
   /** 消费当前词元。 */
-  private advance(): Token {
+  private advance(): ExpressionToken {
     return this.tokens[this.cursor++]
   }
   /** 尝试消费指定符号。 */
-  private consume(value: string): boolean {
-    if (this.current().value !== value) return false
+  private consume(type: 'operator' | 'punctuation', value: string): boolean {
+    const token = this.current()
+    if (token.type !== type || token.value !== value) return false
     this.advance()
     return true
   }
   /** 消费必需词元并报告实际错误位置。 */
-  private expect(type: Token['type'], value?: string): Token {
+  private expect(
+    type: ExpressionToken['type'],
+    value?: string
+  ): ExpressionToken {
     const token = this.current()
     if (token.type !== type || (value !== undefined && token.value !== value))
       throw new Error(`第 ${token.position + 1} 个字符处应为 ${value ?? type}`)
@@ -230,7 +234,7 @@ class SafeExpressionParser {
       throw new Error(`公式嵌套不能超过 ${MAX_NESTING_DEPTH} 层`)
     try {
       const condition = this.parseOr()
-      if (!this.consume('?')) return condition
+      if (!this.consume('operator', '?')) return condition
       const truthy = this.parseConditional()
       this.expect('operator', ':')
       return {
@@ -249,7 +253,10 @@ class SafeExpressionParser {
     operators: readonly string[]
   ): ExpressionNode {
     let left = next()
-    while (operators.includes(this.current().value)) {
+    while (
+      this.current().type === 'operator' &&
+      operators.includes(this.current().value)
+    ) {
       const operator = this.advance().value
       left = { kind: 'binary', operator, left, right: next() }
     }
@@ -283,10 +290,12 @@ class SafeExpressionParser {
   private parseUnary(): ExpressionNode {
     const operators: string[] = []
     while (
+      this.current().type === 'operator' &&
       ['-', '+', 'NOT'].includes(this.current().value) &&
       !(
         this.current().value === 'NOT' &&
-        this.tokens[this.cursor + 1]?.value === '('
+        this.tokens[this.cursor + 1]?.type === 'punctuation' &&
+        this.tokens[this.cursor + 1].value === '('
       )
     ) {
       operators.push(this.advance().value)
@@ -320,13 +329,14 @@ class SafeExpressionParser {
       const name = token.value.toUpperCase()
       if (name === 'TRUE' || name === 'FALSE')
         return { kind: 'literal', value: name === 'TRUE' }
-      if (this.consume('(')) return this.parseFunction(name, token)
+      if (this.consume('punctuation', '('))
+        return this.parseFunction(name, token)
       if (name === 'NOT')
         return { kind: 'unary', operator: 'NOT', value: this.parseUnary() }
       if (token.type === 'identifier')
         return { kind: 'identifier', name: token.value }
     }
-    if (this.consume('(')) {
+    if (this.consume('punctuation', '(')) {
       const value = this.parseConditional()
       this.expect('punctuation', ')')
       return value
@@ -334,16 +344,16 @@ class SafeExpressionParser {
     throw new Error(`第 ${token.position + 1} 个字符处缺少有效值`)
   }
   /** 函数只允许内置白名单，参数个数在语法阶段检查。 */
-  private parseFunction(name: string, token: Token): ExpressionNode {
+  private parseFunction(name: string, token: ExpressionToken): ExpressionNode {
     if (!Object.prototype.hasOwnProperty.call(FUNCTIONS, name))
       throw new Error(
         `第 ${token.position + 1} 个字符处：未知函数“${token.value}”`
       )
     const args: ExpressionNode[] = []
-    if (!this.consume(')')) {
+    if (!this.consume('punctuation', ')')) {
       do {
         args.push(this.parseConditional())
-      } while (this.consume(','))
+      } while (this.consume('punctuation', ','))
       this.expect('punctuation', ')')
     }
     const [min, max] =
@@ -463,7 +473,11 @@ function execute(
 
 /** 编译一次后可对多组试算值复用，不执行 JavaScript。 */
 export function compileSafeExpression(expression: string) {
-  const tokens = tokenize(expression)
+  return compileFormulaTokens(tokenize(expression))
+}
+
+/** 高亮与编译共享本次编辑的词元序列。 */
+export function compileFormulaTokens(tokens: ExpressionToken[]) {
   const node = new SafeExpressionParser(tokens).parse()
   return {
     tokens,
@@ -489,6 +503,6 @@ export function evaluateSafeExpression(
 }
 
 /** 高亮与引用分析复用相同词法器，字符串中的方括号不会被识别为变量。 */
-export function tokenizeSafeExpression(expression: string): Token[] {
+export function tokenizeSafeExpression(expression: string): ExpressionToken[] {
   return tokenize(expression)
 }

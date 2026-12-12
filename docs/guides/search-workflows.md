@@ -21,7 +21,7 @@
     type SearchFormItem,
     type SearchNumberRangeValue,
     type FormSearchExpose,
-  } from '@robot-admin/naive-ui-components/C_FormSearch'
+  } from '@robot-admin/element-plus-components/C_FormSearch'
 
   interface Query {
     organization: string
@@ -110,7 +110,7 @@
 
 - `layout: 'grid'` 按**搜索区容器**宽度分栏，`columns` 是最大列数。窄分栏中即使浏览器很宽也会减少列数；不使用视口宽度判断可用空间。
 - `fieldMinWidth` 为基础轨道预算，字段 `span` / `minWidth` 可申请更多空间；实际跨度不会超过容器当前列数。操作区自然位于最后一列。
-- `labelPlacement: 'left' | 'top'` 与 `labelWidth` 对应 Naive UI 表单标签。省略字段 `label` 保持旧的无标签外观。
+- `labelPlacement: 'left' | 'top'` 设置标签的位置，`labelWidth` 设置标签宽度。省略字段 `label` 保持旧的无标签外观。
 - `density` 与表单共用，字段显式 `attrs.size` 和组件 `size` 保持优先。
 - 折叠只影响显示，条件和校验仍有效。操作区同行显示隐藏或折叠的有值条件数量，点击可查看字段名称。`0`、`false` 也计入数量。
 - 折叠区的基础内置控件首次显示时挂载，后续收起保留实例。自定义插槽、远程选项和带原生 `attrs` 的控件在初次渲染时仍会初始化。
@@ -120,7 +120,7 @@
 
 支持 `input`、`autocomplete`、`select`、`number`、`number-range`、`date`、`month`、`date-range`、`time`、`custom`、`spacer`。
 
-数字输入继续使用 Naive UI；`attrs` 可配置 `min`、`max`、`precision` 等。紧凑模式的单数字默认隐藏步进按钮，显式 `attrs.showButton` 可覆盖。范围模型为 `[number | null, number | null] | null`，允许先填写单边，两边清空时回到 `null`。范围先后、跨度上限等业务规则通过字段 `rules` 声明，组件不预设业务阈值。
+数字控件使用 `ElInputNumber`，通过 `attrs` 可配置 `min`、`max`、`precision` 等。紧凑模式的单数字默认隐藏步进按钮，显式 `attrs.showButton` 可覆盖。范围模型为 `[number | null, number | null] | null`，允许先填写单边，两边清空时回到 `null`。范围先后、跨度上限等业务规则通过字段 `rules` 声明，组件不预设业务阈值。
 
 数字控件只用于 `number` 模型。精确十进制字符串、超出安全范围的金额/编号应使用 `custom` 输入与明确的 codec，避免先转 `Number` 导致原值损失。搜索组件不负责计算税额或汇率。
 
@@ -189,7 +189,7 @@ searchRef.value?.applyPreset({ status: 'running', amountRange: [0, null] })
 `source` 只描述请求和实体映射，不绑定请求库、接口地址、后端响应信封或全局缓存。列表组件各自持有请求状态。防抖、取消、迟到响应隔离、错误重试、分页和初值回显留在包内；应用只需一次适配自己的接口。
 
 ```ts
-import type { OptionSource } from '@robot-admin/naive-ui-components/data'
+import type { OptionSource } from '@robot-admin/element-plus-components/data'
 
 interface Person {
   id: number
@@ -250,7 +250,7 @@ const fields: SearchFormItem<Query>[] = [
 字段助手立即回写主字段；`onSelect` 和额外模型观察回调在受控模型完成同步后的 `nextTick` 执行。因此回调可以直接修改关联字段，不会把外部尚未同步的旧主值写回来。
 
 ```ts
-import { createSelectField } from '@robot-admin/naive-ui-components/C_Form'
+import { createSelectField } from '@robot-admin/element-plus-components/C_Form'
 
 const renderers = {
   assignee: createSelectField({
@@ -318,7 +318,7 @@ const config = {
 
 ## 层级查询字段
 
-搜索表单提供 `treeSelect` 与 `cascader` 字段。它们复用 Naive 原生控件并按需加载；不提前加载完整 `C_Form`。`list` 或 `attrs.options` 提供树，`attrs` 保留原生字段映射、勾选策略和 `onLoad` 扩展，外部异步状态通过已有 `optionsState` 展示加载/失败/重试。
+搜索表单按需加载 Element Plus 的 `ElTreeSelect` 和 `ElCascader`。用 `list` 提供节点即可。已有的 `ElTreeSelect` 配置可直接传入 `attrs.data`，它优先于 `attrs.options` 和 `list`，空数组会清空候选。外部请求的加载状态、错误和重试入口由 `optionsState` 提供。
 
 ```ts
 const fields: SearchFormItem<Query>[] = [
@@ -332,8 +332,8 @@ const fields: SearchFormItem<Query>[] = [
 ]
 ```
 
-`treeSelect` 默认节点键为 `key`，`cascader` 默认节点值为 `value`；自定义字段名通过原生 `attrs` 声明。单选模型是 `string | number | null`，多选是键数组，清空/重置保持对应形状。数字键 `0` 不会被当作空值。只读/禁用/固定字段继续使用相同的受控更新边界，尺寸继承搜索密度。
+`treeSelect` 默认读取 `key`，`cascader` 默认读取 `value`。例如组织节点使用 `id` 与 `name` 时，可设置 `attrs: { nodeKey: 'id', props: { label: 'name' } }`。单选保存节点键，清空时为 `null`。多选保存键数组，清空时为 `[]`。数字键 `0` 是有效值。字段继承搜索表单的密度以及只读、禁用和固定条件的交互约定。
 
-在 `C_Form` 中，`treeSelect` 的 `children` 和 `asyncOptions` 可直接使用 Naive 树节点，例如 `{ key: 0, label: '总厂', children: [] }`。沿用旧数据的 `value` 作为节点键时继续设置 `attrs.keyField: 'value'`。已加载的异步选项优先，其次为 `attrs.options` 和 `children`。读取动态字段配置时，请按实际控件的节点协议处理 `key` 或 `value`。
+在 `C_Form` 中，`treeSelect` 的 `children` 和 `asyncOptions` 接受相同的节点结构，例如 `{ key: 0, label: '总厂', children: [] }`。已返回的 `asyncOptions` 优先级最高，之后依次读取 `attrs.data`、`attrs.options` 和 `children`。已有配置中的 `attrs.keyField: 'value'` 仍可用于按 `value` 读取节点键。
 
-这里使用 Naive 的叶键/勾选键模型，**不把一个单选路径数组猜成多选值，也不兼容 Element Plus 的 `emitPath` 协议**。请求需要祖先路径时，由项目在显式 `query.serialize` 中映射；不要为了适配一个后台修改所有页面的模型。
+`cascader` 默认采用 `emitPath: false`，表单模型保存选中的节点值。查询接口需要祖先路径时，可以通过字段的 `query.serialize` 转换请求参数。

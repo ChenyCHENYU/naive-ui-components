@@ -816,13 +816,12 @@ const actions = defineActions([
 
 ## 表格加载态
 
-`C_Table` 默认显示跟随主题主色的数据光环 SVG 加载动画：环形轨道、数据行和细光束提示等待状态，保留已有数据，并遵循系统减少动态效果设置，无需页面配置。内置异步展开行同样复用 `C_Loading`；自定义展开内容仍由使用侧决定展示。可通过 `loading` 插槽替换默认内容。独立的 `C_Loading` 支持 `size`（16–120，默认 48）、`label`（可选说明）和 `color`（可选颜色）；原生 `NSpin` 使用时请关闭旋转，避免 SVG 整体转动：
+`C_Table` 默认显示跟随主题主色的数据光环 SVG 加载动画：环形轨道、数据行和细光束提示等待状态，保留已有数据，并遵循系统减少动态效果设置，无需页面配置。内置异步展开行同样复用 `C_Loading`；自定义展开内容仍由使用侧决定展示。可通过 `loading` 插槽替换默认内容。独立的 `C_Loading` 支持 `size`（16–120，默认 48）、`label`（可选说明）和 `color`（可选颜色）。例如，下面的表格会在加载期间显示自定义说明。
 
 ```vue
-<NSpin :show="loading" :size="48" :rotate="false">
-  <template #icon><C_Loading /></template>
-  <section>页面内容</section>
-</NSpin>
+<C_Table :columns="columns" :data="rows" :loading="loading">
+  <template #loading><C_Loading label="正在加载订单" /></template>
+</C_Table>
 ```
 
 ## C_Draggable 键盘排序
@@ -872,7 +871,7 @@ CRUD 控制器只需满足结构契约；`@robot-admin/request-core` 0.6.3 起�
 
 ## 面包屑与目录导航
 
-`C_Breadcrumb` 默认根据当前路由生成路径；父级点击展开目录，末项标识当前页。可选 `menus` 直接接收宿主已授权的菜单（`path/key`、`label/meta.title`、`children`），无需转换成 Naive UI 菜单选项。
+`C_Breadcrumb` 默认根据当前路由生成路径；父级点击展开目录，末项标识当前页。可选 `menus` 直接接收宿主已授权的菜单（`path/key`、`label/meta.title`、`children`）。
 
 ```vue
 <C_Breadcrumb
@@ -885,7 +884,7 @@ CRUD 控制器只需满足结构契约；`@robot-admin/request-core` 0.6.3 起�
 
 组件只发出 `select(path)`，不执行路由跳转或权限请求。传入 `menus`（包括空数组）后，目录仅使用这份数据；隐藏项、无标题占位和不可直接跳转的动态参数叶页不进入快捷导航。隐藏详情页仍保留当前路径，显式 `meta.breadcrumb: false` 可隐藏对应层级。未传 `menus` 时继续使用路由子项；原生路由表并非权限边界，业务项目应传入与侧栏同源的授权菜单。
 
-已有 `items` 手动路径继续优先，标签沿用传入值并接受只读嵌套数据，`disabled` 对目录整支生效。完整路径在窄容器中自动收拢，保留当前页；目录支持方向键、Home/End、Enter/Space 和 Escape。颜色跟随 Naive 主题，浮层中的通用文案使用既有组件国际化服务。组件不保存菜单快照、不读取应用 Store，也不改写传入数据。
+已有 `items` 手动路径继续优先，标签沿用传入值并接受只读嵌套数据，`disabled` 对目录整支生效。完整路径在窄容器中自动收拢，保留当前页；目录支持方向键、Home/End、Enter/Space 和 Escape。颜色跟随宿主主题，浮层中的通用文案使用既有组件国际化服务。组件不保存菜单快照、不读取应用 Store，也不改写传入数据。
 
 ## 状态一致性与资源边界（0.21）
 

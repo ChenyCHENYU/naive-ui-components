@@ -14,6 +14,24 @@ const workflowHelpers = [
 ]
 const formModalProps =
   "{ options: [{ prop: 'title', type: 'input' }], editor: { visible: ref(false), title: ref('Edit'), loading: ref(false), mode: ref('edit'), model: ref({ title: '' }), close() {}, submit() {} } }"
+const tableModule = /\/C_Table\d+\.js$/
+const treeModule = /\/C_Tree\d+\.js$/
+// ElSelect shares useProps with ElSelectV2. Only its virtual renderer and the date codec belong behind explicit use.
+const pickerDeferredControls =
+  /\/(?:date-fns\/(?:parse|format)\.js|element-plus\/(?:es|lib)\/components\/select-v2\/src\/useSelect\.m?js)$/
+const pickerOpens = [
+  {
+    modules: [tableModule],
+    budget: 84 * 1024,
+    forbidden: [pickerDeferredControls, treeModule],
+  },
+  {
+    label: 'first-open with navigation',
+    modules: [tableModule, treeModule],
+    budget: 103 * 1024,
+    forbidden: [pickerDeferredControls],
+  },
+]
 const cases = [
   ...['workflows', 'index'].map(component => ({
     name: `${component} helpers`,
@@ -107,7 +125,7 @@ const cases = [
     css: 'C_ActionBar.css',
     props: "{ actions: [{ key: 'save', label: 'Save', onClick: () => {} }] }",
     budget: 97 * 1024,
-    firstOpen: { module: /\/C_Icon\d*\.js$/, budget: 12 * 1024 },
+    opens: [{ modules: [/\/C_Icon\d*\.js$/], budget: 12 * 1024 }],
     forbiddenComponents: /\/(?:ActionOverflow|C_Icon)\d*\.js$/,
   },
   {
@@ -118,7 +136,7 @@ const cases = [
       "{ columns: [{ key: 'id', title: 'ID' }], source: { rowKey: 'id', label: row => String(row.id), request: async () => ({ rows: [], total: 0 }) } }",
     budget: 165 * 1024,
     cssBudget: 15 * 1024,
-    firstOpen: { module: /\/C_Table\d+\.js$/, budget: 105 * 1024 },
+    opens: pickerOpens,
   },
   {
     name: 'C_FormModal',
@@ -144,7 +162,7 @@ const cases = [
       "{ source: { rowKey: 'id', label: row => row.name, request: async () => ({ rows: [], total: 0 }) } }",
     budget: 170 * 1024,
     cssBudget: 13 * 1024,
-    firstOpen: { module: /\/C_Table\d+\.js$/, budget: 105 * 1024 },
+    opens: pickerOpens,
     forbiddenComponents: /\/(?:C_WorkFlow|C_AntV)\d*\.js$/,
   },
   {
@@ -155,7 +173,7 @@ const cases = [
       "{ fields: [], adapter: { read: async () => [], preview: async () => ({ plan: '', rowCount: 0 }), commit: async () => [] } }",
     budget: 150 * 1024,
     cssBudget: 12 * 1024,
-    firstOpen: { module: /\/C_BatchResult\d+\.js$/, budget: 115 * 1024 },
+    opens: [{ modules: [/\/C_BatchResult\d+\.js$/], budget: 115 * 1024 }],
     forbiddenComponents: /\/(?:C_BatchResult|C_Table)\d*\.js$/,
   },
   {
@@ -165,7 +183,7 @@ const cases = [
     props: '{ items: [] }',
     budget: 120 * 1024,
     cssBudget: 9 * 1024,
-    firstOpen: { module: /\/C_FilePreview\d+\.js$/, budget: 58 * 1024 },
+    opens: [{ modules: [/\/C_FilePreview\d+\.js$/], budget: 58 * 1024 }],
     forbiddenComponents: /\/C_FilePreview\d*\.js$/,
     // Worker bytes are fetched for Excel, independently of the preview shell.
     excelWorkerBudget: 175 * 1024,
@@ -177,7 +195,7 @@ const cases = [
     props: "{ type: 'er', readonly: true }",
     budget: 90 * 1024,
     // SDK 绘图运行时约 282 KiB；只延后布局加载，不把总下载量说成首段体积。
-    firstOpen: { module: /\/ER\d*\.js$/, budget: 295 * 1024 },
+    opens: [{ modules: [/\/ER\d*\.js$/], budget: 295 * 1024 }],
     forbiddenComponents: /\/(?:C_WorkFlow|C_UserPicker|C_Table)\d*\.js$/,
   },
   {
@@ -210,7 +228,7 @@ const cases = [
     budget: 78 * 1024,
     cssBudget: 11 * 1024,
     // The detail view owns the deferred table, selector and pagination dependencies.
-    firstOpen: { module: /\/C_BatchResult\d+\.js$/, budget: 185 * 1024 },
+    opens: [{ modules: [/\/C_BatchResult\d+\.js$/], budget: 185 * 1024 }],
     forbiddenComponents: /\/(?:C_BatchResult|C_Table)\d*\.js$/,
   },
 ]
@@ -228,7 +246,7 @@ function visitStaticImports(byName, seen, filename) {
   chunk.imports.forEach(name => visitStaticImports(byName, seen, name))
 }
 
-function measureFirstOpen(byName, initial, { module }) {
+function deferredChunks(byName, initial, module) {
   const hasModule = name =>
     Object.keys(byName.get(name).modules).some(id =>
       module.test(id.replaceAll('\\', '/'))
@@ -244,14 +262,7 @@ function measureFirstOpen(byName, initial, { module }) {
       if (extra.some(hasModule)) extra.forEach(name => firstOpen.add(name))
     }
   }
-  if (!firstOpen.size) return null
-  return {
-    chunks: firstOpen.size,
-    bytes: [...firstOpen].reduce(
-      (sum, name) => sum + gzipSync(byName.get(name).code).length,
-      0
-    ),
-  }
+  return firstOpen.size ? firstOpen : null
 }
 
 const failures = []
@@ -311,19 +322,41 @@ for (const scenario of cases) {
   if (gzipBytes > scenario.budget) {
     failures.push(`${scenario.name}: initial JS exceeds budget`)
   }
-  if (scenario.firstOpen) {
-    const measured = measureFirstOpen(byName, initial, scenario.firstOpen)
-    if (!measured) {
+  for (const {
+    label = 'first-open',
+    modules,
+    budget,
+    forbidden = [],
+  } of scenario.opens ?? []) {
+    const branches = modules.map(module =>
+      deferredChunks(byName, initial, module)
+    )
+    if (branches.some(branch => !branch)) {
       failures.push(
-        `${scenario.name}: requested deferred module missing or bundled eagerly`
+        `${scenario.name}: ${label} module missing or bundled eagerly`
       )
-    } else {
-      if (measured.bytes > scenario.firstOpen.budget)
-        failures.push(`${scenario.name}: first-open JS exceeds budget`)
-      console.log(
-        `${scenario.name}: first-open JS gzip ${(measured.bytes / 1024).toFixed(1)} KiB / ${scenario.firstOpen.budget / 1024} KiB; ${measured.chunks} chunks`
-      )
+      continue
     }
+    // Table and navigation share vendor chunks. Sum their union once, excluding the initial transfer.
+    const opened = new Set(branches.flatMap(branch => [...branch]))
+    const bytes = [...opened].reduce(
+      (total, name) => total + gzipSync(byName.get(name).code).length,
+      0
+    )
+    if (bytes > budget)
+      failures.push(`${scenario.name}: ${label} JS exceeds budget`)
+    if (forbidden.length) {
+      for (const name of [...initial, ...opened]) {
+        const unexpected = Object.keys(byName.get(name).modules).find(id =>
+          forbidden.some(pattern => pattern.test(id.replaceAll('\\', '/')))
+        )
+        if (unexpected)
+          failures.push(`${scenario.name}: ${label} contains ${unexpected}`)
+      }
+    }
+    console.log(
+      `${scenario.name}: ${label} JS gzip ${(bytes / 1024).toFixed(1)} KiB / ${budget / 1024} KiB; ${opened.size} chunks`
+    )
   }
   if (scenario.helpers && chunks.length !== initial.size) {
     failures.push(`${scenario.name}: emitted unexpected deferred chunks`)

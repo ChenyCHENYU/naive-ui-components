@@ -8,8 +8,8 @@
     C_Attachments,
     type AttachmentItem,
     type AttachmentKey,
-  } from '@robot-admin/naive-ui-components/C_Attachments'
-  import '@robot-admin/naive-ui-components/C_Attachments/style.css'
+  } from '@robot-admin/element-plus-components/C_Attachments'
+  import '@robot-admin/element-plus-components/C_Attachments/style.css'
 
   defineProps<{ items: AttachmentItem[] }>()
   const selected = defineModel<AttachmentKey | null>('selected', {

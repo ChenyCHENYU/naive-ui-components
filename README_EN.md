@@ -9,7 +9,7 @@ Vue 3 business components from the Robot component library. The Element Plus edi
   <p>
     <a href="./package.json"><img src="https://img.shields.io/badge/Vue-3.5+-249D70?style=flat-square&amp;logo=vue.js&amp;logoColor=white&amp;labelColor=183C2E" alt="Vue 3.5+"></a>
     <a href="./docs/engineering.en.md#typescript-build-and-consumption"><img src="https://img.shields.io/badge/TypeScript-5.9.3-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white&amp;labelColor=183C2E" alt="Build: TypeScript 5.9.3"></a>
-    <a href="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml"><img src="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+    <a href="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml?query=branch%3Aelement-plus-components"><img src="https://github.com/ChenyCHENYU/naive-ui-components/actions/workflows/ci.yml/badge.svg?branch=element-plus-components" alt="CI"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=flat-square&amp;labelColor=183C2E" alt="MIT License"></a>
   </p>
   <p>
@@ -28,7 +28,7 @@ Vue 3 business components from the Robot component library. The Element Plus edi
 
 The migration retains the public `C_*` entry points and common business configuration. Renderer-specific options, theme configuration and native instance types follow the Element Plus version.
 
-The current repository version is **0.43.10**. Tables emit the new selected record after a same-key replacement. Dynamic row deletion confirms the original record, inline controls keep their editing state, and wide-table row validation looks up the row once.
+The current repository version is **0.43.11**. Data and user pickers load a smaller table on first open. Organization trees include offline icons, nested trees handle keyboard navigation independently, and formula previews support quoted operator characters.
 
 ## Quick start
 
@@ -37,7 +37,7 @@ The current repository version is **0.43.10**. Tables emit the new selected reco
 Install the independent package and its peer dependencies in the consuming project.
 
 ```bash
-bun add @robot-admin/element-plus-components@0.43.10 vue@^3.5.3 element-plus@^2.14.9
+bun add @robot-admin/element-plus-components@0.43.11 vue@^3.5.3 element-plus@^2.14.9
 ```
 
 The package root, `C_Breadcrumb`, and `C_TagsView` require `vue-router@^4.6.4` or `^5.3.1`. Table row and column dragging require `sortablejs@^1.15.7`. See the [consumer environment matrix](./docs/engineering.en.md#consumer-environment-matrix) for verified browser, declaration, and SSR combinations.

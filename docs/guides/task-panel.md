@@ -6,8 +6,8 @@
 
 ```vue
 <script setup lang="ts">
-  import { C_TaskPanel } from '@robot-admin/naive-ui-components/C_TaskPanel'
-  import '@robot-admin/naive-ui-components/C_TaskPanel/style.css'
+  import { C_TaskPanel } from '@robot-admin/element-plus-components/C_TaskPanel'
+  import '@robot-admin/element-plus-components/C_TaskPanel/style.css'
   import { tasks, pendingKeys, downloadTask, retryTask } from './export-tasks'
 </script>
 

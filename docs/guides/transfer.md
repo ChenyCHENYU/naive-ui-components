@@ -20,7 +20,7 @@
   import {
     C_Transfer,
     type TransferColumn,
-  } from '@robot-admin/naive-ui-components/C_Transfer'
+  } from '@robot-admin/element-plus-components/C_Transfer'
 
   const devices = [
     { key: 1, label: '入库秤', code: 'A-100', area: ['华东', '一厂'] },

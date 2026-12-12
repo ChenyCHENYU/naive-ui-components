@@ -260,13 +260,13 @@
                   item.type === 'date' ||
                   item.type === 'month'
                 "
-                :size="nativeSize(resolvedSize)"
                 v-bind="dateBinding(item)"
+                :size="nativeSize(fieldSize(item))"
               />
               <ElTimePicker
                 v-if="item.type === 'time'"
-                :size="nativeSize(resolvedSize)"
                 v-bind="timeBinding(item)"
+                :size="nativeSize(fieldSize(item))"
               />
 
               <slot
@@ -487,7 +487,10 @@
     isSearchFieldLocked,
   } from './fieldValue'
   import { resolveSearchDateInput } from './dateRange'
-  import { hierarchyFieldProps } from '../../adapters/element-plus/fieldProps'
+  import {
+    hierarchyFieldProps,
+    nativeFieldOptions,
+  } from '../../adapters/element-plus/fieldProps'
   import { bindElementTemporalField } from '../../adapters/element-plus/temporalField'
   import { resolveSingleTemporalInput } from '../../core/temporalField'
   import type {
@@ -705,10 +708,8 @@
   const fieldOptions = (
     item: SearchFormItem<T>
   ): SearchOptionItem[] | undefined => {
-    if (Array.isArray(item.attrs?.options))
-      return item.attrs.options as SearchOptionItem[]
-    if (item.list !== undefined) return item.list
-    return undefined
+    const options = nativeFieldOptions(item.type, item.attrs)
+    return options ? (options as SearchOptionItem[]) : item.list
   }
   const hierarchyValue = (
     field: string
@@ -819,6 +820,7 @@
   }
   const fieldSize = (item: SearchFormItem<T>): 'small' | 'medium' | 'large' => {
     const size = item.attrs?.size
+    if (size === 'default') return 'medium'
     return size === 'small' || size === 'medium' || size === 'large'
       ? size
       : resolvedSize.value
@@ -843,6 +845,7 @@
     )
     return {
       type: date.type,
+      placeholder: item.placeholder,
       startPlaceholder: t('search.startTime'),
       endPlaceholder: t('search.endTime'),
       clearable: true,

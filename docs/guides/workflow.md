@@ -13,8 +13,8 @@
     C_WorkFlow,
     type WorkflowData,
     type WorkflowConditionField,
-  } from '@robot-admin/naive-ui-components/C_WorkFlow'
-  import '@robot-admin/naive-ui-components/C_WorkFlow/style.css'
+  } from '@robot-admin/element-plus-components/C_WorkFlow'
+  import '@robot-admin/element-plus-components/C_WorkFlow/style.css'
 
   const definition = ref<WorkflowData>({
     nodes: [
@@ -100,7 +100,7 @@ const edges: WorkflowEdge[] = [
 ]
 ```
 
-此处类型从 `@robot-admin/naive-ui-components/C_WorkFlow` 导入。选择目标定义条件含义，画布连线定义图结构，两者须一致。默认分支不是必填项；配置它时才检查唯一性，组件不推断条件是否覆盖所有业务输入。优先级不会在前端执行规则求值或重排已保存数组。
+此处类型从 `@robot-admin/element-plus-components/C_WorkFlow` 导入。选择目标定义条件含义，画布连线定义图结构，两者须一致。默认分支不是必填项；配置它时才检查唯一性，组件不推断条件是否覆盖所有业务输入。优先级不会在前端执行规则求值或重排已保存数组。
 
 兼容规则：
 
@@ -134,7 +134,7 @@ const edges: WorkflowEdge[] = [
 
 插槽得到 `{ node, readonly, edit, remove }`。`node` 是隔离的公开快照，按 `node.type` 即可缩窄数据类型，直接改它不会改动图。需要交互的按钮加 `nodrag nopan` 并阻止点击冒泡，避免拖动画布或重复打开配置。操作方法会再次检查只读状态，发起节点仍不能删除。
 
-`allowedNodeTypes` 只控制添加菜单，不删除或拒绝已有节点；省略时保留原菜单。主题默认跟随 Naive UI，也可用 `theme="light" / "dark"` 明确指定。节点样式变量限制在本组件容器内。
+`allowedNodeTypes` 只控制添加菜单，不删除或拒绝已有节点；省略时保留原菜单。主题默认继承宿主的 Element Plus 颜色变量，也可用 `theme="light" / "dark"` 明确指定。节点样式变量限制在本组件容器内。
 
 ## 只读、校验与快照
 

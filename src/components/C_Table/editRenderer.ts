@@ -2,9 +2,7 @@ import { h, createVNode, nextTick, type VNodeChild } from 'vue'
 import type { TableColumn, ColumnWithKey, DataRecord } from './types'
 import { EDIT_COMPONENTS } from './editComponents'
 import { C_Select, C_AutoComplete } from '../../internal/sourceControls'
-import { resolveSingleTemporalInput } from '../../core/temporalField'
 import { nativeSize } from '../../adapters/element-plus/fieldProps'
-import { bindElementTemporalField } from '../../adapters/element-plus/temporalField'
 
 export interface EditComponentContext {
   size?: 'small' | 'medium' | 'large'
@@ -36,18 +34,7 @@ function resolveEditProps(
     modelValue: value,
     'onUpdate:modelValue': onUpdate,
   }
-  if (column.editType === 'date') {
-    return {
-      ...props,
-      type: 'date',
-      ...bindElementTemporalField(
-        resolveSingleTemporalInput(value, valueMode ?? 'timestamp'),
-        { ...attrs, format },
-        'yyyy-MM-dd',
-        onUpdate
-      ),
-    }
-  }
+  if (column.editType === 'date') return { ...props, valueMode, format }
   if (column.editType === 'number') {
     return {
       ...props,

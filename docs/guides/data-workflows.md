@@ -59,8 +59,8 @@ const config = defineTableConfig<Shipment>({
 ```vue
 <script setup lang="ts">
   import { ref } from 'vue'
-  import { C_Select } from '@robot-admin/naive-ui-components/C_Select'
-  import '@robot-admin/naive-ui-components/C_Select/style.css'
+  import { C_Select } from '@robot-admin/element-plus-components/C_Select'
+  import '@robot-admin/element-plus-components/C_Select/style.css'
 
   const deliveryMethods = ref<string[]>(['ROAD'])
   const options = [
@@ -100,7 +100,7 @@ const condition = { prop: 'startTime', type: 'time', valueMode: 'formatted' }
 ## 数值：存储、显示和校验分别定义
 
 ```ts
-import { createNumberCodec } from '@robot-admin/naive-ui-components/data'
+import { createNumberCodec } from '@robot-admin/element-plus-components/data'
 import { numeric } from '@robot-admin/form-validate'
 
 const weight = createNumberCodec({
@@ -118,12 +118,12 @@ weight.format('12.5004') // '12.500 t'，只舍入显示，不改原值
 
 `fractionDigits: 0` 有效；HALF_UP 处理负数中点。parse 接收普通十进制原始值，format 可加千分位、前后缀；带单位/货币符号的显示文本不是接口值。合计、精确排序、汇率和税费按业务数值策略处理，不拿格式化文本计算。
 
-MachTable 使用侧可在全局列类型中一次接入 `valueParser` 和 `valueFormatter`；精确字符串字段提供相应业务 comparator。输出策略通过公开的列格式化与导出选项定义，`summarizeRows` 可注入已有精确运算策略。Naive 库不会依赖或代替网格内核。
+MachTable 使用侧可在全局列类型中一次接入 `valueParser` 和 `valueFormatter`；精确字符串字段提供相应业务 comparator。输出策略通过公开的列格式化与导出选项定义，`summarizeRows` 可注入已有精确运算策略。
 
 ## 主从资源：本地空值与迟到响应
 
 ```ts
-import { useDataResource } from '@robot-admin/naive-ui-components/workflows'
+import { useDataResource } from '@robot-admin/element-plus-components/workflows'
 
 const details = useDataResource({
   key: () => activeOrderId.value,
@@ -145,7 +145,7 @@ const details = useDataResource({
 
 ```ts
 import { computed } from 'vue'
-import { useTabbedQuery } from '@robot-admin/naive-ui-components/workflows'
+import { useTabbedQuery } from '@robot-admin/element-plus-components/workflows'
 
 const { data, loading, pagination, setQuery, setPage, appliedQuery } =
   useTabbedQuery({
@@ -168,7 +168,7 @@ const tableConfig = computed(() => ({
 ## 多区域校验和导航
 
 ```ts
-import { useValidationScope } from '@robot-admin/naive-ui-components/workflows'
+import { useValidationScope } from '@robot-admin/element-plus-components/workflows'
 
 const validation = useValidationScope()
 const unregister = validation.register({

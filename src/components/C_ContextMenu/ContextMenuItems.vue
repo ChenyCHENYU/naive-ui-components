@@ -26,9 +26,9 @@
       :aria-expanded="
         item.children?.length ? activeSubKey === item.key : undefined
       "
-      @click.stop="handleItemClick(item)"
-      @keydown.enter.stop.prevent="handleKeyboardSelect(item, $event)"
-      @keydown.space.stop.prevent="handleKeyboardSelect(item, $event)"
+      @click.stop="activate(item, $event)"
+      @keydown.enter.stop.prevent="activate(item, $event)"
+      @keydown.space.stop.prevent="activate(item, $event)"
       @keydown.arrow-right.stop.prevent="openSubmenu(item, $event)"
       @keydown.arrow-left.stop.prevent="focusParentMenu($event)"
       @mouseenter="handleMouseEnter(item)"
@@ -56,6 +56,8 @@
       <span
         v-if="item.children?.length"
         class="c-context-menu__arrow"
+        :class="{ 'is-left': subMenuPlacement === 'left' }"
+        aria-hidden="true"
       >
         <C_Icon
           name="mdi:chevron-right"
@@ -66,14 +68,12 @@
       <div
         v-if="item.children?.length && activeSubKey === item.key"
         class="c-context-menu c-context-menu__submenu"
-        :class="`is-${subMenuPlacement}`"
-        :style="submenuStyle"
+        v-place-submenu="subMenuPlacement"
+        :style="{ zIndex }"
         role="menu"
       >
         <ContextMenuItems
           :items="item.children"
-          :min-width="minWidth"
-          :max-width="maxWidth"
           :sub-menu-placement="subMenuPlacement"
           :z-index="zIndex + 1"
           @select="emit('select', $event)"
@@ -86,6 +86,7 @@
 
 <script setup lang="ts">
   import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+  import { vPlaceSubmenu } from './submenuPlacement'
   import C_Icon from '../C_Icon/index.vue'
   import type { ContextMenuItem } from './types'
 
@@ -93,8 +94,6 @@
 
   const props = defineProps<{
     items: ContextMenuItem[]
-    minWidth: number
-    maxWidth: number
     subMenuPlacement: 'right' | 'left'
     zIndex: number
   }>()
@@ -108,24 +107,13 @@
   let subTimer: ReturnType<typeof setTimeout> | undefined
 
   const visibleItems = computed(() => props.items.filter(item => !item.hidden))
-  const submenuStyle = computed(() => ({
-    minWidth: `${props.minWidth}px`,
-    maxWidth: `${props.maxWidth}px`,
-    zIndex: props.zIndex,
-  }))
-
   const clearSubTimer = () => {
     if (subTimer === undefined) return
     clearTimeout(subTimer)
     subTimer = undefined
   }
 
-  const handleItemClick = (item: ContextMenuItem) => {
-    if (item.disabled || item.children?.length) return
-    emit('select', item)
-  }
-
-  function openSubmenu(item: ContextMenuItem, event: KeyboardEvent) {
+  function openSubmenu(item: ContextMenuItem, event: Event) {
     if (item.disabled || !item.children?.length) return
     clearSubTimer()
     activeSubKey.value = item.key
@@ -139,9 +127,9 @@
     })
   }
 
-  function handleKeyboardSelect(item: ContextMenuItem, event: KeyboardEvent) {
+  function activate(item: ContextMenuItem, event: Event) {
     if (item.children?.length) openSubmenu(item, event)
-    else handleItemClick(item)
+    else if (!item.disabled) emit('select', item)
   }
 
   function focusParentMenu(event: KeyboardEvent) {
@@ -162,6 +150,7 @@
 
   const handleMouseEnter = (item: ContextMenuItem) => {
     clearSubTimer()
+    if (activeSubKey.value === item.key) return
     activeSubKey.value = null
     if (!item.disabled && item.children?.length) {
       subTimer = setTimeout(() => {

@@ -11,7 +11,7 @@
     validateFilter,
     type FilterField,
     type FilterGroup,
-  } from '@robot-admin/naive-ui-components/C_FilterBuilder'
+  } from '@robot-admin/element-plus-components/C_FilterBuilder'
 
   const fields = [
     { key: 'customer', label: '客户', type: 'text' },

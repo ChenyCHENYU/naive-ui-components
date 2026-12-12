@@ -172,15 +172,15 @@
   )
   const theme = useComponentTheme()
   const menuStyle = computed(() => {
-    const overrides = props.themeOverrides
+    const overrides = props.themeOverrides ?? {}
     const text =
-      overrides?.itemTextColor ?? 'var(--c-text-2, var(--c-theme-text-2))'
+      overrides.itemTextColor ?? 'var(--c-text-2, var(--c-theme-text-2))'
     const accent =
-      overrides?.itemTextColorActive ??
-      overrides?.common?.primaryColor ??
+      overrides.itemTextColorActive ??
+      overrides.common?.primaryColor ??
       'var(--c-primary, var(--c-theme-primary))'
     const active =
-      overrides?.itemColorActive ??
+      overrides.itemColorActive ??
       'var(--c-bg-active, var(--c-theme-bg-active))'
     return {
       ...theme.value,
@@ -188,43 +188,42 @@
       '--el-menu-level-padding': `${props.indent}px`,
       '--c-menu-collapsed-width': `${props.collapsedWidth}px`,
       '--el-menu-bg-color': props.inverted
-        ? (overrides?.colorInverted ??
+        ? (overrides.colorInverted ??
           'var(--c-bg-surface, var(--c-theme-bg-surface))')
-        : (overrides?.color ?? 'var(--c-bg-card, var(--c-theme-bg-card))'),
+        : (overrides.color ?? 'var(--c-bg-card, var(--c-theme-bg-card))'),
       '--el-menu-text-color': text,
       '--el-menu-active-color': accent,
-      '--el-menu-hover-text-color': overrides?.itemTextColorHover ?? text,
+      '--el-menu-hover-text-color': overrides.itemTextColorHover ?? text,
       '--el-menu-hover-bg-color':
-        overrides?.itemColorHover ?? 'var(--c-theme-bg-hover)',
-      '--el-menu-item-font-size': overrides?.fontSize,
-      '--el-menu-item-height': overrides?.itemHeight,
-      '--el-menu-sub-item-height': overrides?.itemHeight,
-      '--el-menu-horizontal-sub-item-height': overrides?.itemHeight,
-      '--c-menu-radius': overrides?.borderRadius ?? 'var(--c-theme-radius)',
-      '--c-menu-divider': overrides?.dividerColor ?? 'var(--c-theme-border)',
-      '--c-menu-group': overrides?.groupTextColor,
+        overrides.itemColorHover ?? 'var(--c-theme-bg-hover)',
+      '--el-menu-item-font-size': overrides.fontSize,
+      '--el-menu-item-height': overrides.itemHeight,
+      '--el-menu-sub-item-height': overrides.itemHeight,
+      '--el-menu-horizontal-sub-item-height': overrides.itemHeight,
+      '--c-menu-radius': overrides.borderRadius ?? 'var(--c-theme-radius)',
+      '--c-menu-divider': overrides.dividerColor ?? 'var(--c-theme-border)',
+      '--c-menu-group': overrides.groupTextColor,
       '--c-menu-active-bg': active,
-      '--c-menu-active-hover-bg': overrides?.itemColorActiveHover ?? active,
+      '--c-menu-active-hover-bg': overrides.itemColorActiveHover ?? active,
       '--c-menu-collapsed-active-bg':
-        overrides?.itemColorActiveCollapsed ?? active,
-      '--c-menu-active-hover': overrides?.itemTextColorActiveHover ?? accent,
-      '--c-menu-child-active': overrides?.itemTextColorChildActive ?? accent,
+        overrides.itemColorActiveCollapsed ?? active,
+      '--c-menu-active-hover': overrides.itemTextColorActiveHover ?? accent,
+      '--c-menu-child-active': overrides.itemTextColorChildActive ?? accent,
       '--c-menu-child-active-hover':
-        overrides?.itemTextColorChildActiveHover ?? accent,
-      '--c-menu-icon': overrides?.itemIconColor,
-      '--c-menu-icon-hover': overrides?.itemIconColorHover,
-      '--c-menu-icon-active': overrides?.itemIconColorActive,
-      '--c-menu-icon-active-hover': overrides?.itemIconColorActiveHover,
-      '--c-menu-icon-child': overrides?.itemIconColorChildActive,
-      '--c-menu-icon-child-hover': overrides?.itemIconColorChildActiveHover,
-      '--c-menu-icon-collapsed': overrides?.itemIconColorCollapsed,
-      '--c-menu-arrow': overrides?.arrowColor,
-      '--c-menu-arrow-hover': overrides?.arrowColorHover,
+        overrides.itemTextColorChildActiveHover ?? accent,
+      '--c-menu-icon': overrides.itemIconColor,
+      '--c-menu-icon-hover': overrides.itemIconColorHover,
+      '--c-menu-icon-active': overrides.itemIconColorActive,
+      '--c-menu-icon-active-hover': overrides.itemIconColorActiveHover,
+      '--c-menu-icon-child': overrides.itemIconColorChildActive,
+      '--c-menu-icon-child-hover': overrides.itemIconColorChildActiveHover,
+      '--c-menu-icon-collapsed': overrides.itemIconColorCollapsed,
+      '--c-menu-arrow': overrides.arrowColor,
+      '--c-menu-arrow-hover': overrides.arrowColorHover,
       '--c-menu-arrow-child':
-        overrides?.arrowColorChildActive ?? overrides?.arrowColorActive,
+        overrides.arrowColorChildActive ?? overrides.arrowColorActive,
       '--c-menu-arrow-child-hover':
-        overrides?.arrowColorChildActiveHover ??
-        overrides?.arrowColorActiveHover,
+        overrides.arrowColorChildActiveHover ?? overrides.arrowColorActiveHover,
     }
   })
   const popperStyle = useElementOverlayTheme(

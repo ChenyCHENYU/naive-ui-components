@@ -260,6 +260,8 @@ export interface EditProps<T extends object = DataRecord> {
   valueFormat?: string
   /** 日期编辑的模型值类型，默认使用时间戳。 */
   valueMode?: 'timestamp' | 'formatted'
+  /** 禁用日期按本地日历判断，回调接收 Element Plus 的 Date。 */
+  disabledDate?: (date: Date) => boolean
   clearable?: boolean
   disabled?: boolean
   readonly?: boolean

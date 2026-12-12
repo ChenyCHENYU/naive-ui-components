@@ -37,18 +37,18 @@
 
 ## 表格、记录与操作
 
-| 组件             | 能力                                     | 指南                                                            |
-| ---------------- | ---------------------------------------- | --------------------------------------------------------------- |
-| `C_Table`        | 表格编辑、远程分页、跨页选择、导出与打印 | [表格配置](./guides/table-density.md)                           |
-| `C_ActionBar`    | 预设动作、异步执行锁与工具栏溢出         | [场景用法](./guides/scene-components.md#记录详情列表和窄工具栏) |
-| `C_BatchResult`  | 批量结果、状态筛选与显式重试             | [批量结果](./guides/batch-results.md)                           |
-| `C_ChangeReview` | 字段差异、审阅和选择采纳                 | [字段审阅](./guides/change-review.md)                           |
-| `C_Descriptions` | 类型化详情、分组与复制                   | [场景用法](./guides/scene-components.md#记录详情列表和窄工具栏) |
-| `C_RecordList`   | 受控记录列表或卡片、状态与行级操作       | [场景用法](./guides/scene-components.md#记录详情列表和窄工具栏) |
-| `C_ErrorSummary` | 跨区域错误摘要与定位                     | [多区域校验](./guides/data-workflows.md#多区域校验和导航)       |
-| `C_ContextMenu`  | 上下文菜单、子菜单与快捷键               |                                                                 |
-| `C_Draggable`    | 同列表排序与可选的跨列表拖动             |                                                                 |
-| `C_WaterFall`    | 瀑布流、变高卡片与长列表窗口化           | [瀑布流](./guides/waterfall.md)                                 |
+| 组件             | 能力                                             | 指南                                                            |
+| ---------------- | ------------------------------------------------ | --------------------------------------------------------------- |
+| `C_Table`        | 表格编辑、远程分页、跨页选择、导出与打印         | [表格配置](./guides/table-density.md)                           |
+| `C_ActionBar`    | 预设动作、异步执行锁与工具栏溢出                 | [场景用法](./guides/scene-components.md#记录详情列表和窄工具栏) |
+| `C_BatchResult`  | 批量结果、状态筛选与显式重试                     | [批量结果](./guides/batch-results.md)                           |
+| `C_ChangeReview` | 字段差异、审阅和选择采纳                         | [字段审阅](./guides/change-review.md)                           |
+| `C_Descriptions` | 类型化详情、分组与复制                           | [场景用法](./guides/scene-components.md#记录详情列表和窄工具栏) |
+| `C_RecordList`   | 受控记录列表或卡片、状态与行级操作               | [场景用法](./guides/scene-components.md#记录详情列表和窄工具栏) |
+| `C_ErrorSummary` | 跨区域错误摘要与定位                             | [多区域校验](./guides/data-workflows.md#多区域校验和导航)       |
+| `C_ContextMenu`  | 右键菜单，支持点击展开、键盘导航和子菜单边缘避让 |                                                                 |
+| `C_Draggable`    | 同列表排序与可选的跨列表拖动                     |                                                                 |
+| `C_WaterFall`    | 瀑布流、变高卡片与长列表窗口化                   | [瀑布流](./guides/waterfall.md)                                 |
 
 ## 流程、任务与消息
 

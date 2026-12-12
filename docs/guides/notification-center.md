@@ -56,7 +56,7 @@
 `controller?: NotificationCenterController` 是可选的公开协议，所有状态为 Ref 或 computed Ref。传入后，组件不再创建内部 core，不额外请求、轮询或建连，也不会在卸载时销毁应用数据源。
 
 ```ts
-import { useNotificationCore } from '@robot-admin/naive-ui-components'
+import { useNotificationCore } from '@robot-admin/element-plus-components'
 
 // 在应用拥有的 setup/effectScope 中创建；Store 的身份隔离和退出清理由应用管理。
 const controller = useNotificationCore({
@@ -116,7 +116,12 @@ const wsConfig = {
   @action="handleAction"
 >
   <template #footer>
-    <NPagination v-model:page="page" :item-count="total" :page-size="pageSize" />
+    <ElPagination
+      v-model:current-page="page"
+      :total="total"
+      :page-size="pageSize"
+      layout="prev, pager, next"
+    />
   </template>
 </C_NotificationInbox>
 ```

@@ -37,6 +37,7 @@ import {
 import {
   hierarchyFieldProps,
   isFieldTeleported,
+  nativeFieldOptions,
   nativeSize,
 } from '../../../adapters/element-plus/fieldProps'
 import { useComponentLocale } from '../../../composables/useComponentLocale'
@@ -601,14 +602,14 @@ export function useFormRenderer(opts: UseFormRendererOptions) {
     ) {
       return asyncOptionsCache.value[item.prop] ?? []
     }
-    const nativeOptions = item.attrs?.options
     if (
-      (item.type === 'select' ||
-        item.type === 'cascader' ||
-        item.type === 'treeSelect') &&
-      Array.isArray(nativeOptions)
-    )
-      return nativeOptions as FieldOptions
+      item.type === 'select' ||
+      item.type === 'cascader' ||
+      item.type === 'treeSelect'
+    ) {
+      const options = nativeFieldOptions(item.type, item.attrs)
+      if (options) return options as FieldOptions
+    }
     return item.children ?? EMPTY_OPTIONS
   }
 
@@ -764,12 +765,10 @@ export function useFormRenderer(opts: UseFormRendererOptions) {
 
   const formItems = computed(() =>
     visibleOptions.value.map(item => {
-      const isRequired = Boolean(
-        item.required || item.rules?.some(rule => rule.required)
-      )
       const label = renderLabel(item)
       const control = computed(() => renderFormItem(item))
 
+      // 让 ElFormItem 从当前表单规则推导必填标记，随 rulesWhen 联动。
       return h(
         C.ElFormItem,
         {
@@ -778,7 +777,6 @@ export function useFormRenderer(opts: UseFormRendererOptions) {
           class: 'c-form-field',
           key: item.prop,
           labelWidth: !label ? 0 : undefined,
-          required: isRequired,
           ref: (instance: FormItemInstance | null) =>
             setFormItemRef?.(item.prop, instance),
         },

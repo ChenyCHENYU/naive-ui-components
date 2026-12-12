@@ -8,8 +8,8 @@
   import {
     C_ImageAnnotator,
     type ImageAnnotation,
-  } from '@robot-admin/naive-ui-components/C_ImageAnnotator'
-  import '@robot-admin/naive-ui-components/C_ImageAnnotator/style.css'
+  } from '@robot-admin/element-plus-components/C_ImageAnnotator'
+  import '@robot-admin/element-plus-components/C_ImageAnnotator/style.css'
 
   defineProps<{ photo: string | File; photoName: string }>()
   const annotations = ref<readonly ImageAnnotation[]>([])

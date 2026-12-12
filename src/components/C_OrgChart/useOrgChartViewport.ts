@@ -106,14 +106,19 @@ export function useOrgChartViewport<T extends object>(
     } else elements.delete(key)
     scheduleMeasure()
   }
-  const zoomIn = () => {
+  const nextZoom = (direction: 1 | -1) =>
+    clampZoom((zoom.value * 10 + direction) / 10)
+  const canZoomIn = computed(() => nextZoom(1) > zoom.value)
+  const canZoomOut = computed(() => nextZoom(-1) < zoom.value)
+  const changeZoom = (direction: 1 | -1) => {
+    const next = nextZoom(direction)
+    if (next === zoom.value) return false
     interruptView()
-    zoom.value = clampZoom(zoom.value + 0.1)
+    zoom.value = next
+    return true
   }
-  const zoomOut = () => {
-    interruptView()
-    zoom.value = clampZoom(zoom.value - 0.1)
-  }
+  const zoomIn = () => changeZoom(1)
+  const zoomOut = () => changeZoom(-1)
   const resetView = () => {
     interruptView()
     zoom.value = clampZoom(props.initialZoom ?? 1)
@@ -184,10 +189,9 @@ export function useOrgChartViewport<T extends object>(
     return isCurrentView(operation) && snapshot === index.value
   }
   const handleWheel = (event: WheelEvent) => {
-    if (!props.zoomable) return
-    event.preventDefault()
-    interruptView()
-    zoom.value = clampZoom(zoom.value + (event.deltaY > 0 ? -0.1 : 0.1))
+    if (!props.zoomable || Math.abs(event.deltaY) <= Math.abs(event.deltaX))
+      return
+    if (event.deltaY < 0 ? zoomIn() : zoomOut()) event.preventDefault()
   }
   const handlePanStart = (event: MouseEvent) => {
     if (!props.pannable || event.button !== 0) return
@@ -207,6 +211,7 @@ export function useOrgChartViewport<T extends object>(
   const handlePanEnd = () => {
     drag = undefined
   }
+  // 缩放作用在卡片和 SVG 的共同父元素上，连线的本地坐标只需在布局变化时重算。
   watch(
     [
       index,
@@ -215,7 +220,6 @@ export function useOrgChartViewport<T extends object>(
       () => props.lineStyle,
       () => props.nodeSpacing,
       () => props.levelSpacing,
-      zoom,
     ],
     scheduleMeasure,
     { flush: 'post' }
@@ -265,6 +269,8 @@ export function useOrgChartViewport<T extends object>(
     zoom,
     connectors,
     viewportStyle,
+    canZoomIn,
+    canZoomOut,
     register,
     zoomIn,
     zoomOut,

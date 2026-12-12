@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
+import { parse } from 'postcss'
 import { createSSRApp, h, inject } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import { getRelativeCssAssets, LEAFLET_IMAGE_FILES } from './leaflet-assets.js'
@@ -101,11 +102,24 @@ for (const styleEntry of [
   'style.css',
 ]) {
   const css = readPublishedStyle(distDir, styleEntry)
-  if (css.includes(':deep(') || /\.n-steps--vertical\)\s*(?:\{|\.)/.test(css)) {
-    console.error(
-      `❌ Published stylesheet ${styleEntry} contains an invalid scoped selector`
+  if (css.includes(':deep(')) {
+    throw new Error(
+      `Published stylesheet ${styleEntry} contains an uncompiled :deep selector`
     )
-    process.exit(1)
+  }
+  // 检查最终选择器，覆盖单独的 SCSS 和 Vue scoped 样式。
+  if (styleEntry === 'style.css') {
+    parse(css).walkRules(rule => {
+      if (
+        /\.n-(?:color-picker|pagination|steps|tag)(?:__|--|(?![\w-]))/.test(
+          rule.selector
+        )
+      ) {
+        throw new Error(
+          `Published stylesheet targets a retired Naive UI control: ${rule.selector}`
+        )
+      }
+    })
   }
 }
 

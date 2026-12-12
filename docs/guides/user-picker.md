@@ -11,8 +11,8 @@
     C_UserPicker,
     type UserPickerSource,
     type UserPickerOrganization,
-  } from '@robot-admin/naive-ui-components/C_UserPicker'
-  import '@robot-admin/naive-ui-components/C_UserPicker/style.css'
+  } from '@robot-admin/element-plus-components/C_UserPicker'
+  import '@robot-admin/element-plus-components/C_UserPicker/style.css'
 
   interface Person {
     userNo: string
@@ -92,7 +92,7 @@
 ```vue
 <script setup lang="ts">
   import { ref } from 'vue'
-  import type { UserPickerExpose } from '@robot-admin/naive-ui-components/C_UserPicker'
+  import type { UserPickerExpose } from '@robot-admin/element-plus-components/C_UserPicker'
   const picker = ref<UserPickerExpose>()
   const draft = ref<string[]>([])
   async function save() {

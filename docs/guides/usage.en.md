@@ -696,13 +696,12 @@ In a sortable list with multiple items, press Tab to focus an item and use Alt+U
 
 ## Table loading
 
-`C_Table` uses a data-orbit SVG indicator in the theme's primary color, with an orbit, data rows, and a subtle beam to indicate waiting. It retains existing data and respects reduced-motion preferences without page configuration. Built-in asynchronous expansion also uses `C_Loading`; custom expansion renderers retain control of their content. Override the `loading` slot for custom content. The standalone `C_Loading` accepts `size` (16–120, default 48), optional `label`, and optional `color`. Disable rotation when using it with native `NSpin`:
+`C_Table` uses a data-orbit SVG indicator in the theme's primary color, with an orbit, data rows, and a subtle beam to indicate waiting. It retains existing data and respects reduced-motion preferences without page configuration. Built-in asynchronous expansion also uses `C_Loading`; custom expansion renderers retain control of their content. Override the `loading` slot for custom content. The standalone `C_Loading` accepts `size` (16–120, default 48), optional `label`, and optional `color`. Use the slot to describe what the table is loading.
 
 ```vue
-<NSpin :show="loading" :size="48" :rotate="false">
-  <template #icon><C_Loading /></template>
-  <section>Page content</section>
-</NSpin>
+<C_Table :columns="columns" :data="rows" :loading="loading">
+  <template #loading><C_Loading label="Loading orders" /></template>
+</C_Table>
 ```
 
 ## C_Login form extension

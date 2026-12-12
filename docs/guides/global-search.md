@@ -7,7 +7,7 @@
   import {
     C_GlobalSearch,
     type GlobalSearchOptions,
-  } from '@robot-admin/naive-ui-components/C_GlobalSearch'
+  } from '@robot-admin/element-plus-components/C_GlobalSearch'
 
   const options: GlobalSearchOptions = {
     menuItems: () => authorizedMenus.value,

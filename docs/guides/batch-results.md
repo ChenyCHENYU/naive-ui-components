@@ -4,9 +4,9 @@
 
 ```vue
 <script setup lang="ts">
-  import { C_BatchResult } from '@robot-admin/naive-ui-components/C_BatchResult'
-  import type { BatchOperationResult } from '@robot-admin/naive-ui-components/data'
-  import '@robot-admin/naive-ui-components/C_BatchResult/style.css'
+  import { C_BatchResult } from '@robot-admin/element-plus-components/C_BatchResult'
+  import type { BatchOperationResult } from '@robot-admin/element-plus-components/data'
+  import '@robot-admin/element-plus-components/C_BatchResult/style.css'
 
   const results: BatchOperationResult<string>[] = [
     { key: 'ORDER-1', status: 'success' },

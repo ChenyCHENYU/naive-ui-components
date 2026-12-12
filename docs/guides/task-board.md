@@ -9,7 +9,7 @@
     C_TaskBoard,
     type TaskBoardColumn,
     type TaskBoardMove,
-  } from '@robot-admin/naive-ui-components/C_TaskBoard'
+  } from '@robot-admin/element-plus-components/C_TaskBoard'
 
   type Status = 'waiting' | 'working' | 'done'
   interface Task {

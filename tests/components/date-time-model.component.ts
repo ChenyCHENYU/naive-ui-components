@@ -6,6 +6,38 @@ import C_Time from '../../src/components/C_Time/index.vue'
 import C_Form from '../../src/components/C_Form/index.vue'
 import C_FormSearch from '../../src/components/C_FormSearch/index.vue'
 
+test('搜索日期和时间字段保留提示文案并使用各自的尺寸', async () => {
+  const search = mount(
+    C_FormSearch<{ delivery: number | null; cutoff: number | null }>,
+    {
+      props: {
+        config: { density: 'compact' },
+        formItemList: [
+          {
+            type: 'date',
+            prop: 'delivery',
+            placeholder: '选择交付日',
+            attrs: { size: 'medium' },
+          },
+          {
+            type: 'time',
+            prop: 'cutoff',
+            placeholder: '选择截止时间',
+            attrs: { size: 'default' },
+          },
+        ],
+      },
+    }
+  )
+  await vi.dynamicImportSettled()
+  const date = search.getComponent(ElDatePicker)
+  const time = search.getComponent(ElTimePicker)
+  expect(date.get('input').attributes('placeholder')).toBe('选择交付日')
+  expect(time.get('input').attributes('placeholder')).toBe('选择截止时间')
+  expect(date.props('size')).toBe('default')
+  expect(time.props('size')).toBe('default')
+})
+
 test('default date mode keeps standard and legacy bindings in their original event order', async () => {
   const events: string[] = []
   const wrapper = mount(C_Date, {

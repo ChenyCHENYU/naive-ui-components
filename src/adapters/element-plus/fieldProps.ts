@@ -14,6 +14,15 @@ export function isFieldTeleported(attrs: Record<string, unknown>) {
     : attrs.to !== false
 }
 
+/** ElTreeSelect 用 data 接收节点。显式空数组也表示业务已经清空候选。 */
+export function nativeFieldOptions(
+  type: string,
+  attrs?: Record<string, unknown>
+): unknown[] | undefined {
+  if (type === 'treeSelect' && Array.isArray(attrs?.data)) return attrs.data
+  return Array.isArray(attrs?.options) ? attrs.options : undefined
+}
+
 /** 层级字段保留原有节点别名，并允许业务使用 Element Plus 的 props 配置。 */
 export function hierarchyFieldProps(
   tree: boolean,

@@ -5,7 +5,7 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved.
  */
 import { computed, ref, watch } from 'vue'
-import type { FormulaEditorProps, FormulaVariable } from '../types'
+import type { FormulaEditorConfig, FormulaEditorProps } from '../types'
 import { DEFAULT_FUNCTIONS, FORMULA_EDITOR_DEFAULTS } from '../constants'
 import { useFormulaParser } from './useFormulaParser'
 
@@ -13,39 +13,32 @@ type SampleValue = number | string | boolean
 
 /** 调整试算值只求值已编译的语法树，不改调用方数据、不重复解析公式。 */
 export function useFormulaEditor(props: FormulaEditorProps) {
-  const sampleSource = computed(
-    () => props.config?.sampleData ?? props.sampleData
-  )
+  const defaults: Required<FormulaEditorConfig> = {
+    ...FORMULA_EDITOR_DEFAULTS,
+    variables: [],
+    functions: DEFAULT_FUNCTIONS,
+    sampleData: {},
+    placeholder: '例如：[完成值] / [目标值] * 100',
+    height: 'auto',
+    templates: [],
+  }
+  // 每个配置项独立回退，保留 false、0、空字符串及显式空列表。
+  function option<K extends keyof FormulaEditorConfig>(key: K) {
+    return props.config?.[key] ?? props[key] ?? defaults[key]
+  }
+  const sampleSource = computed(() => option('sampleData'))
   const options = computed(() => ({
-    variables: props.config?.variables ?? props.variables ?? [],
-    functions: props.config?.functions ?? props.functions ?? DEFAULT_FUNCTIONS,
-    sampleData: sampleSource.value ?? {},
-    disabled:
-      props.config?.disabled ??
-      props.disabled ??
-      FORMULA_EDITOR_DEFAULTS.disabled,
-    placeholder:
-      props.config?.placeholder ??
-      props.placeholder ??
-      '例如：[完成值] / [目标值] * 100',
-    height: props.config?.height ?? props.height ?? 'auto',
-    showPreview:
-      props.config?.showPreview ??
-      props.showPreview ??
-      FORMULA_EDITOR_DEFAULTS.showPreview,
-    showKeyboard:
-      props.config?.showKeyboard ??
-      props.showKeyboard ??
-      FORMULA_EDITOR_DEFAULTS.showKeyboard,
-    showVariablePanel:
-      props.config?.showVariablePanel ??
-      props.showVariablePanel ??
-      FORMULA_EDITOR_DEFAULTS.showVariablePanel,
-    editableSampleData:
-      props.config?.editableSampleData ??
-      props.editableSampleData ??
-      FORMULA_EDITOR_DEFAULTS.editableSampleData,
-    templates: props.config?.templates ?? props.templates ?? [],
+    variables: option('variables'),
+    functions: option('functions'),
+    sampleData: sampleSource.value,
+    disabled: option('disabled'),
+    placeholder: option('placeholder'),
+    height: option('height'),
+    showPreview: option('showPreview'),
+    showKeyboard: option('showKeyboard'),
+    showVariablePanel: option('showVariablePanel'),
+    editableSampleData: option('editableSampleData'),
+    templates: option('templates'),
   }))
   const initialFormula = props.modelValue ?? ''
   const formula = ref(initialFormula)
@@ -55,37 +48,48 @@ export function useFormulaEditor(props: FormulaEditorProps) {
     computed(() => options.value.functions)
   )
   const analysis = computed(() => parser.analyze(formula.value))
-  const sampleData = computed(() => {
-    const data = new Map(Object.entries(options.value.sampleData))
-    for (const [field, value] of Object.entries(overrides.value)) {
-      if (value === null) data.delete(field)
-      else data.set(field, value)
-    }
-    return Object.fromEntries(data)
-  })
   const fields = computed(
     () =>
       new Map(
         options.value.variables.map(variable => [variable.name, variable.field])
       )
   )
-  const usedVariables = computed(() => {
-    const references = analysis.value.tokens
-      .filter(token => token.type === 'variable')
-      .map(token => token.value)
-    const directFields = analysis.value.tokens
-      .filter(token => token.type === 'text')
-      .map(token => token.value)
-    const used = options.value.variables.filter(
-      variable =>
-        references.includes(variable.name) ||
-        directFields.includes(variable.field)
+  // 引用只随表达式或变量目录变化；试算时只读取实际使用的字段。
+  const referencedVariables = computed(() => {
+    const names = new Set<string>()
+    const directFields = new Set<string>()
+    for (const token of analysis.value.tokens) {
+      if (token.type === 'variable') names.add(token.value)
+      if (token.type === 'text' && !/^(true|false)$/i.test(token.value))
+        directFields.add(token.value)
+    }
+    return options.value.variables.filter(
+      variable => names.has(variable.name) || directFields.has(variable.field)
     )
-    return used.map((variable: FormulaVariable) => ({
+  })
+  const sampleData = computed(() => {
+    const source = sampleSource.value
+    const edits = overrides.value
+    const values: Record<string, SampleValue> = Object.create(null)
+    for (const { field } of referencedVariables.value) {
+      if (Object.prototype.hasOwnProperty.call(edits, field)) {
+        const value = edits[field]
+        if (value !== null) values[field] = value
+      } else if (
+        field in source &&
+        Object.prototype.hasOwnProperty.call(source, field)
+      ) {
+        values[field] = source[field]
+      }
+    }
+    return values
+  })
+  const usedVariables = computed(() =>
+    referencedVariables.value.map(variable => ({
       ...variable,
       value: sampleData.value[variable.field],
     }))
-  })
+  )
   const evalResult = computed<{
     success: boolean
     result: unknown

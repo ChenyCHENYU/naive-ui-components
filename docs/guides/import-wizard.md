@@ -7,7 +7,7 @@
   import {
     C_ImportWizard,
     type ImportWizardField,
-  } from '@robot-admin/naive-ui-components/C_ImportWizard'
+  } from '@robot-admin/element-plus-components/C_ImportWizard'
   import { readWorkbook, validateImport, commitImport } from './api'
 
   const props = defineProps<{ warehouseId: string }>()
