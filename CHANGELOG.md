@@ -1,5 +1,14 @@
 # @robot-admin/naive-ui-components
 
+## 0.43.11
+
+### Patch Changes
+
+- `C_FormulaEditor` 正确区分引号内的文本、变量、中缀逻辑运算符和函数调用，试算只读取被引用的字段。
+- `C_DataPicker` 在输入法组词期间按 Esc 会保留选择草稿。默认多选摘要只计算前 30 项的标签，自定义插槽仍可读取完整已选列表。
+- `C_ContextMenu` 支持点按展开子菜单、屏幕边缘避让和 Tab 退出。再次打开时回到根菜单。`C_Menu` 的禁用项及禁用分组下的条目不会触发预取事件。
+- `C_OrgChart` 支持触控板横向滚动，到达缩放边界后可继续滚动页面。`C_FormSearch` 的单日期字段支持配置占位文案。`C_Tree` 内置图标可离线显示，保留自定义图标入口。
+
 ## 0.43.10
 
 ### Patch Changes

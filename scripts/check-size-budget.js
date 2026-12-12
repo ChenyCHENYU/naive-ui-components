@@ -16,7 +16,8 @@ const budgets = {
   // 0.42 的拖拽焦点与读屏样式使全量样式达到 728.3 KiB。
   // 活动行和排班区间状态使全量样式达到 730.3 KiB。
   // 搜索历史焦点、分隔器和排序拖拽提示的全量样式超出旧上限 518 B。
-  'style.css': { min: 430 * 1024, max: 732 * 1024 },
+  // 菜单焦点、子菜单避让和组织图缩放边界较 0.43.10 新增 431 B，合计超出旧限额 116 B。
+  'style.css': { min: 430 * 1024, max: 732 * 1024 + 256 },
   'C_Form.base.css': { min: 20 * 1024, max: 45 * 1024 },
   'C_Form.css': { min: 80 * 1024, max: 120 * 1024 },
   // 0.40 的 inline 模式字面量产生两条 scoped 工具类，闭包实增 84 B；保留 1 KiB 有界余量。
@@ -114,7 +115,8 @@ const totalSize = files.reduce(
 // Worker 复用 SheetJS，另受消费构建的独立下载体积上限约束。
 // Excel 行列分页及异步操作保护实测超出物理总量上限 6,486 B，补 7 KiB。
 // 各公开入口的首屏、首开及 CSS 闭包预算仍分别校验。
-const totalLimit = 5 * 1024 * 1024 + 308 * 1024
+// 0.43.11 的离线树图标和交互修复使双格式产物超出旧限额 6,919 B，追加 7 KiB。
+const totalLimit = 5 * 1024 * 1024 + 315 * 1024
 if (totalSize - sheetJsSize > totalLimit) {
   failures.push(
     `dist excluding reviewed SheetJS: ${totalSize - sheetJsSize} bytes > ${totalLimit} bytes`

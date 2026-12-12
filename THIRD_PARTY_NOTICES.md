@@ -16,4 +16,6 @@ The workflow stylesheet includes the required base styles from `@vue-flow/core` 
 - Upstream: https://vueflow.dev/
 - License: [licenses/VueFlow.txt](./licenses/VueFlow.txt)
 
+The built-in tree icons include SVG paths by Pictogrammers from `@iconify-json/mdi` 1.2.3 (Material Design Icons). See the [upstream project](https://github.com/Templarian/MaterialDesign) and the [included upstream license](./licenses/MaterialDesignIcons.txt).
+
 Other third-party dependencies retain their respective licenses.

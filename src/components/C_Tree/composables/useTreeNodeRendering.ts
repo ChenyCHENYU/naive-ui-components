@@ -1,11 +1,11 @@
 import { h, nextTick, toRaw, type Ref } from 'vue'
 import { NButton, NPopconfirm, NTag } from 'naive-ui'
 import C_Icon from '../../C_Icon/index.vue'
+import { treePresetIcon } from '../presetIcons'
 import type {
   ActionConfig,
   IconConfig,
   TreeNativeProps,
-  TreeNodeIcon,
   TreeNodeRenderContext,
   TreeProps,
   TreeRenderContext,
@@ -15,7 +15,8 @@ import type {
 interface RenderingOptions<T extends object> {
   props: TreeProps<T>
   native: Ref<TreeNativeProps<T>>
-  config: Ref<{ iconConfig: IconConfig<T>; actions: ActionConfig<T>[] }>
+  actions: Ref<ActionConfig<T>[]>
+  preset: Ref<{ iconConfig?: Omit<IconConfig<T>, 'resolve'> }>
   labelField: Ref<string>
   actionRevision: Ref<number>
   slots: TreeSlots<T>
@@ -29,33 +30,39 @@ interface RenderingOptions<T extends object> {
 export function useTreeNodeRendering<T extends object>(
   options: RenderingOptions<T>
 ) {
-  const { props, native, config, slots } = options
-  const defaultIcon = (node: T): TreeNodeIcon => {
-    const { iconConfig } = config.value
-    const nodeType: unknown = Reflect.get(node, props.typeField ?? 'type')
-    const type = typeof nodeType === 'string' ? nodeType : ''
-    const icon: unknown = Reflect.get(node, props.iconField ?? 'icon')
-    return {
-      name:
-        typeof icon === 'string'
-          ? icon
-          : (iconConfig.typeMap?.[type] ??
-            iconConfig.default ??
-            'mdi:circle-outline'),
-      size: 16,
-      color: iconConfig.colorMap?.[type] ?? 'currentColor',
-    }
+  const { props, native, slots } = options
+  const defaultIcon = (node: T, type: string) => {
+    const field: unknown = Reflect.get(node, props.iconField ?? 'icon')
+    if (typeof field === 'string') return { name: field }
+    const custom = props.iconConfig?.typeMap?.[type]
+    if (custom != null) return { name: custom }
+    const preset = options.preset.value.iconConfig
+    const mapped = preset?.typeMap?.[type]
+    if (mapped != null) return treePresetIcon(mapped)
+    const fallback = props.iconConfig?.default
+    return fallback != null
+      ? { name: fallback }
+      : treePresetIcon(preset?.default ?? 'mdi:circle-outline')
   }
   const resolveIcon = (context: TreeNodeRenderContext<T>) => {
-    const resolved = config.value.iconConfig.resolve?.(context)
+    const resolved = props.iconConfig?.resolve?.(context)
     if (resolved === null) return null
-    const fallback = defaultIcon(context.option)
     const descriptor =
       typeof resolved === 'string' ? { name: resolved } : resolved
+    const node = context.option
+    const nodeType: unknown = Reflect.get(node, props.typeField ?? 'type')
+    const type = typeof nodeType === 'string' ? nodeType : ''
+    // 显式名称始终交给项目的图标源，包括与内置名称相同的情况。
     return {
-      name: descriptor?.name ?? fallback.name,
-      size: descriptor?.size ?? fallback.size,
-      color: descriptor?.color ?? fallback.color,
+      ...(descriptor?.name != null
+        ? { name: descriptor.name }
+        : defaultIcon(node, type)),
+      size: descriptor?.size ?? 16,
+      color:
+        descriptor?.color ??
+        props.iconConfig?.colorMap?.[type] ??
+        options.preset.value.iconConfig?.colorMap?.[type] ??
+        'currentColor',
     }
   }
   const renderPrefix = (info: TreeRenderContext<T>) => {
@@ -119,7 +126,7 @@ export function useTreeNodeRendering<T extends object>(
     if (options.actionRevision.value !== revision) return false
     const current = options.currentNode(node)
     if (!current || toRaw(current) !== toRaw(node)) return false
-    const action = config.value.actions.find(item => item.key === key)
+    const action = options.actions.value.find(item => item.key === key)
     if (!action || actionState(action, current).disabled) return false
     if (action.show && !action.show(current)) return false
     const rawNode = toRaw(current)
@@ -152,7 +159,15 @@ export function useTreeNodeRendering<T extends object>(
             if (!action.confirm) invokeAction(action.key, target, revision)
           },
         },
-        { icon: () => h(C_Icon, { name: action.icon, size: 14 }) }
+        {
+          icon: () =>
+            h(C_Icon, {
+              ...(props.actions
+                ? { name: action.icon }
+                : treePresetIcon(action.icon)),
+              size: 14,
+            }),
+        }
       )
     return action.confirm
       ? h(
@@ -173,7 +188,7 @@ export function useTreeNodeRendering<T extends object>(
     if (native.value.renderSuffix) return native.value.renderSuffix(context)
     const suffix: unknown = Reflect.get(context.option, 'suffix')
     if (typeof suffix === 'function') return suffix()
-    const actions = config.value.actions.filter(
+    const actions = options.actions.value.filter(
       action => !action.show || action.show(context.option)
     )
     return actions.length

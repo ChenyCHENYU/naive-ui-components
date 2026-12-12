@@ -42,6 +42,10 @@ export interface MenuProps<
   O extends MenuOption[] | undefined = MenuOption[] | undefined,
 > {
   options?: O
+  /** 与原生 NMenu 使用相同的字段映射。 */
+  keyField?: string
+  childrenField?: string
+  disabledField?: string
   routes?: RouteItem[]
   adapterConfig?: MenuAdapterConfig
   labelFormatter?: (label: string) => string

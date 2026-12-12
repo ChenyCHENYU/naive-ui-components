@@ -35,7 +35,7 @@ export interface ContextMenuProps {
   minWidth?: number
   /** 菜单最大宽度 */
   maxWidth?: number
-  /** 子菜单展开方向 */
+  /** 子菜单首选展开方向，靠近视口边缘时自动避让 */
   subMenuPlacement?: 'right' | 'left'
   /** 点击菜单项后是否自动关闭 */
   autoClose?: boolean

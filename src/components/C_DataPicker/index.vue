@@ -458,8 +458,10 @@
   }
   function panelKeydown(event: KeyboardEvent) {
     if (event.key !== 'Escape' || event.defaultPrevented) return
-    event.preventDefault()
     event.stopPropagation()
+    // 让输入法优先取消组词，同时避免外层弹窗关闭选择会话。
+    if (event.isComposing) return
+    event.preventDefault()
     dismiss()
   }
   const popupWidth = computed(() => {

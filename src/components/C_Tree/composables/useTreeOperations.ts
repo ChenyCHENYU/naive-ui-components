@@ -87,26 +87,6 @@ export function useTreeOperations<T extends object = TreeNodeData>(
           : undefined,
       }))
   )
-  const mergedConfig = computed(() => ({
-    ...preset.value,
-    ...props,
-    draggable: draggable.value,
-    showLine: showLine.value,
-    iconConfig: {
-      default: 'mdi:circle-outline',
-      ...preset.value.iconConfig,
-      ...props.iconConfig,
-      typeMap: {
-        ...preset.value.iconConfig?.typeMap,
-        ...props.iconConfig?.typeMap,
-      },
-      colorMap: {
-        ...preset.value.iconConfig?.colorMap,
-        ...props.iconConfig?.colorMap,
-      },
-    },
-    actions: actions.value,
-  }))
   const keyField = computed(
     () => props.keyField ?? native.value.keyField ?? 'id'
   )
@@ -320,7 +300,8 @@ export function useTreeOperations<T extends object = TreeNodeData>(
   const { renderPrefix, renderLabel, renderSuffix } = useTreeNodeRendering({
     props,
     native,
-    config: mergedConfig,
+    actions,
+    preset,
     labelField,
     actionRevision,
     slots,
@@ -519,8 +500,8 @@ export function useTreeOperations<T extends object = TreeNodeData>(
         keyField: keyField.value,
         labelField: labelField.value,
         childrenField: childrenField.value,
-        draggable: mergedConfig.value.draggable,
-        showLine: mergedConfig.value.showLine,
+        draggable: draggable.value,
+        showLine: showLine.value,
         blockLine: native.value.blockLine ?? true,
         blockNode: native.value.blockNode ?? true,
         pattern: props.searchSource ? '' : currentSearchPattern.value,
