@@ -294,6 +294,21 @@ export interface UseTableColumnsReturn {
 
 /* ================= 主函数 ================= */
 
+/** 表头完整展示优先，声明宽度和内容上限不能压缩标题。 */
+function widthsWithHeader(
+  column: TableColumn,
+  width: number | string,
+  floor: number,
+  defaultMin = 0
+) {
+  return {
+    width: (columnPixels({ width }) ?? Infinity) < floor ? floor : width,
+    minWidth: Math.max(column.minWidth ?? defaultMin, floor),
+    maxWidth:
+      column.maxWidth == null ? undefined : Math.max(column.maxWidth, floor),
+  }
+}
+
 const isUtilityColumn = (column: DataTableColumn) =>
   column.type === 'selection' ||
   column.type === 'expand' ||
@@ -621,10 +636,6 @@ export function useTableColumns(
     return cached.width.value
   }
 
-  // 表头完整展示优先，声明宽度和内容上限不能压缩标题。
-  const widthWithHeader = (width: number | string, floor: number) =>
-    (columnPixels({ width }) ?? Infinity) < floor ? floor : width
-
   /** 序号列 */
   const mapIndexColumn = (
     column: TableColumn,
@@ -638,10 +649,7 @@ export function useTableColumns(
       type: undefined,
       key: '_index',
       title,
-      width: widthWithHeader(col.width ?? 50, floor),
-      minWidth: Math.max(col.minWidth ?? 0, floor),
-      maxWidth:
-        col.maxWidth == null ? undefined : Math.max(col.maxWidth, floor),
+      ...widthsWithHeader(col, col.width ?? 50, floor),
       className: [col.className, 'c-table-index-column']
         .filter(Boolean)
         .join(' '),
@@ -667,10 +675,7 @@ export function useTableColumns(
       (autoWidth ? getContentWidth(column) : (options.columnWidth ?? 180))
     const base: Record<string, unknown> = {
       ...col,
-      width: widthWithHeader(width, floor),
-      minWidth: Math.max(col.minWidth ?? (automatic ? 80 : 0), floor),
-      maxWidth:
-        col.maxWidth == null ? undefined : Math.max(col.maxWidth, floor),
+      ...widthsWithHeader(col, width, floor, automatic ? 80 : 0),
       ellipsis: col.ellipsis ?? (automatic ? { tooltip: true } : undefined),
       titleAlign: col.titleAlign || ('center' as const),
       align: col.align || ('center' as const),
@@ -692,6 +697,40 @@ export function useTableColumns(
 
     return base as unknown as DataTableColumn
   }
+
+  const mapActionsColumn = (
+    getHeaderFloor: (column: TableColumn) => number
+  ): DataTableColumn => {
+    const meta: TableColumn = reactiveColumns.value.find(
+      column => column.key === '_actions'
+    ) ?? { key: '_actions', title: '操作' }
+    const title = meta.title ?? '操作'
+    const width = meta.width ?? 180
+    const floor = getHeaderFloor({ ...meta, key: '_actions', title, width })
+    return {
+      ...meta,
+      type: undefined,
+      key: '_actions',
+      title,
+      ...widthsWithHeader(meta, width, floor),
+      className: [meta.className, 'c-table-actions-column']
+        .filter(Boolean)
+        .join(' '),
+      align: meta.align ?? 'center',
+      titleAlign: meta.titleAlign ?? 'center',
+      render: actionsRenderer,
+      fixed: meta.fixed,
+    }
+  }
+
+  const needsRowNumber = computed(
+    () =>
+      options.rowNumber?.value &&
+      rawColumns.value.length > 0 &&
+      !flattenTableColumns(rawColumns.value).some(
+        column => column.type === 'index' || column.key === '_index'
+      )
+  )
 
   /* ================= 计算列 ================= */
 
@@ -733,13 +772,7 @@ export function useTableColumns(
       })
     let cols = mapColumns(reactiveColumns.value)
 
-    if (
-      options.rowNumber?.value &&
-      rawColumns.value.length &&
-      !flattenTableColumns(rawColumns.value).some(
-        column => column.type === 'index' || column.key === '_index'
-      )
-    ) {
+    if (needsRowNumber.value) {
       const index = cols.findIndex(column => !column.type)
       cols.splice(
         index < 0 ? cols.length : index,
@@ -771,38 +804,7 @@ export function useTableColumns(
       )
     }
 
-    if (showActionsColumn.value) {
-      const actionsMeta = reactiveColumns.value.find(
-        c => (c as ColumnWithKey).key === '_actions'
-      )
-      const title = actionsMeta?.title ?? '操作'
-      const width = actionsMeta?.width ?? 180
-      const floor = getHeaderFloor({
-        ...actionsMeta,
-        key: '_actions',
-        title,
-        width,
-      })
-      cols.push({
-        ...actionsMeta,
-        type: undefined,
-        key: '_actions',
-        title,
-        width: widthWithHeader(width, floor),
-        minWidth: Math.max(actionsMeta?.minWidth ?? 0, floor),
-        maxWidth:
-          actionsMeta?.maxWidth == null
-            ? undefined
-            : Math.max(actionsMeta.maxWidth, floor),
-        className: [actionsMeta?.className, 'c-table-actions-column']
-          .filter(Boolean)
-          .join(' '),
-        align: actionsMeta?.align ?? 'center',
-        titleAlign: actionsMeta?.titleAlign ?? 'center',
-        render: actionsRenderer,
-        fixed: (actionsMeta as ColumnWithKey)?.fixed,
-      })
-    }
+    if (showActionsColumn.value) cols.push(mapActionsColumn(getHeaderFloor))
 
     return { columns: cols, hasHeaderFloor, hasAutomatic }
   })

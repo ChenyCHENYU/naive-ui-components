@@ -318,6 +318,7 @@
     nextTick,
     onMounted,
     onBeforeUnmount,
+    toRaw,
     useAttrs,
   } from 'vue'
   import { useTableWidth } from './composables/useTableWidth'
@@ -1076,37 +1077,55 @@
       )
   )
   let sortableInstance: Sortable | null = null
+  let pendingHeader: MutationObserver | undefined
   let columnDragVersion = 0
   let cancelColumnGesture: (() => void) | undefined
 
   const destroyColumnDrag = () => {
     columnDragVersion += 1
+    pendingHeader?.disconnect()
+    pendingHeader = undefined
     cancelColumnGesture?.()
     cancelColumnGesture = undefined
     sortableInstance?.destroy()
     sortableInstance = null
   }
 
+  function getColumnDragHeader(wrapper: HTMLElement) {
+    if (
+      resolved.value.error?.show ||
+      reactiveColumns.value.some(column => column.type === 'group')
+    )
+      return
+    const selector = '.n-data-table-thead tr'
+    const header = wrapper.querySelector(selector)
+    if (header) return header
+
+    // 虚拟表头在首次测量后才插入，找到表头即停止观察。
+    pendingHeader = new MutationObserver(() => {
+      if (!wrapper.querySelector(selector)) return
+      pendingHeader?.disconnect()
+      pendingHeader = undefined
+      void initColumnDrag()
+    })
+    pendingHeader.observe(wrapper, { childList: true, subtree: true })
+  }
+
   const initColumnDrag = async () => {
     const version = columnDragVersion
-    if (!resolved.value.enableColumnDrag || !tableWrapperRef.value) return
+    const wrapper = tableWrapperRef.value
+    if (!resolved.value.enableColumnDrag || !wrapper) return
     try {
       const { default: Sortable } = await import('sortablejs')
-      if (version !== columnDragVersion || !tableWrapperRef.value) return
-      const headerRow = tableWrapperRef.value.querySelector(
-        '.n-data-table-thead tr'
-      )
-      if (
-        !headerRow ||
-        reactiveColumns.value.some(column => column.type === 'group')
-      )
-        return
+      if (version !== columnDragVersion) return
+      const headerRow = getColumnDragHeader(wrapper)
+      if (!headerRow) return
       const rawColumn = (column: (typeof computedColumns.value)[number]) => {
         if (!column || column.type || column.key === '_actions') return
         const source = columnByKey.value.get(column.key)
         return source?.type ? undefined : source
       }
-      const headerIndex = (element: HTMLElement) => {
+      const headerIndex = (element: Element) => {
         const key = element
           .closest('[data-col-key]')
           ?.getAttribute('data-col-key')
@@ -1114,19 +1133,24 @@
           column => 'key' in column && String(column.key) === key
         )
       }
-      // Sortable 已移动 item；落点取其后继的原逻辑位置，装饰列不参与排序。
-      const dropHeaderIndex = (
+      // 只按实际越过的可见表头定位；虚拟窗口末端后面可能还有未挂载的列。
+      const adjacentHeaderIndex = (
         item: HTMLElement,
-        from: number,
-        count: number
+        side: 'previousElementSibling' | 'nextElementSibling'
       ) => {
-        let next = item.nextElementSibling as HTMLElement | null
-        while (next) {
-          const index = headerIndex(next)
-          if (index >= 0) return index - (from < index ? 1 : 0)
-          next = next.nextElementSibling as HTMLElement | null
+        let adjacent = item[side]
+        while (adjacent) {
+          const index = headerIndex(adjacent)
+          if (index >= 0) return index
+          adjacent = adjacent[side]
         }
-        return count - 1
+        return -1
+      }
+      const dropHeaderIndex = (item: HTMLElement, from: number) => {
+        const before = adjacentHeaderIndex(item, 'previousElementSibling')
+        if (before > from) return before
+        const after = adjacentHeaderIndex(item, 'nextElementSibling')
+        return after >= 0 && after < from ? after : from
       }
       const canMoveHeaders = (
         from: number,
@@ -1154,15 +1178,27 @@
             nextSibling: ChildNode | null
           }
         | undefined
+      const nativeHeaderTools =
+        '[data-data-table-resizable],[data-data-table-filter]'
+      const protectedControls = resolved.value.columnDragHandleClass
+        ? nativeHeaderTools
+        : nativeHeaderTools +
+          ',button,a[href],input,select,textarea,label,[role="button"]'
       sortableInstance = new Sortable(headerRow as HTMLElement, {
         animation: resolved.value.columnDragAnimationDuration,
         handle: resolved.value.columnDragHandleClass
           ? `.${resolved.value.columnDragHandleClass}`
           : undefined,
         // 辅助列留在原位；动态行会额外插入单选列，不能拿 DOM 下标索引原始列。
-        filter: (_event, target) =>
-          !rawColumn(computedColumns.value[headerIndex(target)]),
-        preventOnFilter: true,
+        filter: (event, target) => {
+          // Sortable 的 target 已归一为 th，具体控件须从原始按下位置识别。
+          const origin = event.target as Element | null
+          return (
+            !rawColumn(computedColumns.value[headerIndex(target)]) ||
+            Boolean(origin?.closest?.(protectedControls))
+          )
+        },
+        preventOnFilter: false,
         ghostClass: 'column-drag-ghost',
         onMove: evt =>
           canMoveHeaders(
@@ -1186,11 +1222,7 @@
         onEnd: (evt: SortableEvent) => {
           const snapshot = dragSnapshot
           if (!snapshot) return
-          const toHeaderIndex = dropHeaderIndex(
-            evt.item,
-            snapshot.fromIndex,
-            snapshot.rendered.length
-          )
+          const toHeaderIndex = dropHeaderIndex(evt.item, snapshot.fromIndex)
           // Vue 仍持有拖动前的 VNode 顺序，先还原 Sortable 修改的 DOM 再提交列状态。
           cancelColumnGesture?.()
           cancelColumnGesture = undefined
@@ -1505,10 +1537,19 @@
     exposedApi satisfies TableInstance as unknown as TableInstance<T, C>
   defineExpose(publicApi)
 
-  /* 自动连接 crud.tableRef */
   onMounted(() => {
-    const crudRef = props.crud?.tableRef
-    if (crudRef) crudRef.value = publicApi
+    watch(
+      () => props.crud?.tableRef,
+      (target, _previous, onCleanup) => {
+        if (!target) return
+        target.value = publicApi
+        onCleanup(() => {
+          // 同一个 CRUD 可在切页时先挂载新表，再卸载旧表。
+          if (toRaw(target.value) === publicApi) target.value = null
+        })
+      },
+      { immediate: true }
+    )
     if (tableWrapperRef.value) {
       void rowDragState.initRowDrag(tableWrapperRef.value)
       columnFontSet = tableWrapperRef.value.ownerDocument.fonts
@@ -1521,6 +1562,7 @@
       resolved.value.enableColumnDrag
         ? JSON.stringify([
             nativeTableVersion.value,
+            attrs.virtualScrollHeader ?? attrs['virtual-scroll-header'],
             reactiveColumns.value.some(column => column.type === 'group'),
             flattenTableColumns(computedColumns.value).map(column => [
               'key' in column ? column.key : undefined,

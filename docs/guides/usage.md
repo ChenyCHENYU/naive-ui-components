@@ -552,7 +552,9 @@ const config = defineTableConfig({
 </style>
 ```
 
-选择列须显式配置 `{ type: 'selection' }`，通过 `@selection-change="(keys, rows) => ..."` 接收结果；主动清空时使用公开实例方法 `clearSelection()`，不观察内部 manager 状态。
+勾选行使用 `{ type: 'selection' }`，批量操作直接读取 `@selection-change="(keys, rows) => ..."` 的结果。普通单页选择中，替换同一主键的记录会通知新的行对象，删除记录或将其设为禁选会同步移出选择。主动清空调用 `clearSelection()`。
+
+使用 `:crud="orders"` 时，表格挂载后自动绑定 `orders.tableRef`。切换数据源或卸载表格会释放原绑定，页面无需手动清理实例。
 
 展开子表的 `selectChildRow`、`unselectChildRow`、`selectAllChildren`、`clearChildrenSelection` 与界面勾选遵循同一规则：只处理已加载且允许选择的子行，并复用父子联动及父表数量上限。`child-selection-change` 同时提供当前选中子行的 key 和完整记录；重复选择或无效 key 不产生额外事件。
 

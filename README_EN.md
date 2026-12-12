@@ -28,7 +28,7 @@
 
 **Naive UI Components** is a Vue 3 library extracted from [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) and published independently as `@robot-admin/naive-ui-components`. It provides typed configuration for forms, tables, entity pickers, and workspaces. The host application owns endpoints, permissions, and task execution.
 
-The current repository version is **0.43.9**. Tables keep pagination, selection, and expanded details in sync as data changes. Exports support numeric field keys and group exclusions. [Usage guide](./docs/guides/usage.en.md) · [Changelog](./CHANGELOG.md)
+The current repository version is **0.43.10**. Tables support dragging virtual headers, bind delete confirmation to the original record, and locate the edited row once per validation. [Usage guide](./docs/guides/usage.en.md) · [Changelog](./CHANGELOG.md)
 
 ## Quick start
 

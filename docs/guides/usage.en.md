@@ -428,7 +428,9 @@ For fixed-height tables, use `flex-height` with `wrapper-class`. The root wrappe
 </style>
 ```
 
-Add `{ type: 'selection' }` explicitly. Receive keys and rows through `@selection-change="(keys, rows) => ..."`; use the public `clearSelection()` instance method instead of observing internal manager state.
+Use `{ type: 'selection' }` for checkboxes and read the current records from `@selection-change="(keys, rows) => ..."` for batch actions. With single-page selection, replacing a selected record with the same key emits the new row object. Removing it or making it ineligible drops it from the selection. Call `clearSelection()` to clear the selection explicitly.
+
+With `:crud="orders"`, the table binds `orders.tableRef` on mount and releases the old binding when the source changes or the table unmounts.
 
 `C_Table` remains owned by its current Naive UI table implementation. A MachTable mode should render MachTable with its native columns, events, and instance API as a complete engine boundary rather than translating between the two engines. They only share engine-neutral page actions such as `C_ActionBar`.
 

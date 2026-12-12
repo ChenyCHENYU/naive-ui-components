@@ -28,7 +28,7 @@
 
 **Naive UI Components** 是从 [Robot Admin](https://github.com/ChenyCHENYU/Robot_Admin) 提炼的 Vue 3 组件库，以 `@robot-admin/naive-ui-components` 独立发布。表单、表格、实体选择和工作台可以通过类型化的配置接入。业务接口、权限和任务执行由宿主应用负责。
 
-当前仓库版本 **0.43.9**。表格在异步查询和数据替换后保持分页、勾选与展开明细一致，导出支持数字字段键及分组排除。 [使用指南](./docs/guides/usage.md) · [变更记录](./CHANGELOG.md)
+当前仓库版本 **0.43.10**。表格支持虚拟表头拖动，删除确认绑定原记录，宽表行校验复用行位置。 [使用指南](./docs/guides/usage.md) · [变更记录](./CHANGELOG.md)
 
 ## 快速开始
 
